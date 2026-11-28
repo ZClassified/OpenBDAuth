@@ -194,6 +194,7 @@ class PrepareInspector(QScrollArea):
         self.lbl_range.setWordWrap(True)
         self.lbl_range.setStyleSheet(INFO_STYLE)
         self.row_range = _row(self.lbl_range_caption, self.lbl_range)
+        self.lbl_uhd_source_hint = hint_label()     # Übertragung angenommen, ProRes LT (uhd.source_notes)
         self.box_hdr = self._build_hdr_box()
         self.lbl_disc_mismatch = hint_label()
         self.lbl_disc_mismatch.setStyleSheet(NONSTANDARD_STYLE)
@@ -201,9 +202,10 @@ class PrepareInspector(QScrollArea):
         self.btn_fit_disc.clicked.connect(self._fit_disc)
         self.row_bitrate = _row(self.lbl_bitrate, self.combo_bitrate)
         for w in (self.lbl_disc_mismatch, self.btn_fit_disc, self.row_kind, self.row_uhd_res, self.row_bitrate,
-                  self.lbl_fit, self.row_uhd_mode, self.lbl_uhd_mode_hint, self.row_range, self.box_hdr,
-                  self.row_resolution, self.row_25p, self.lbl_25p_hint, self.row_conform, self.lbl_conform_hint,
-                  self.lbl_conform_tip, self.lbl_ntsc_hint, self.lbl_no_audio):
+                  self.lbl_fit, self.row_uhd_mode, self.lbl_uhd_mode_hint, self.row_range,
+                  self.lbl_uhd_source_hint, self.box_hdr, self.row_resolution, self.row_25p, self.lbl_25p_hint,
+                  self.row_conform, self.lbl_conform_hint, self.lbl_conform_tip, self.lbl_ntsc_hint,
+                  self.lbl_no_audio):
             self.sec_video.layout_.addWidget(w)
         layout.addWidget(self.sec_video)
 
@@ -380,6 +382,9 @@ class PrepareInspector(QScrollArea):
         for w in (self.row_uhd_res, self.lbl_fit, self.row_uhd_mode, self.lbl_uhd_mode_hint, self.row_range):
             w.setVisible(is_uhd)
         self.box_hdr.setVisible(False)
+        notes = sorted({n for t in sel if t.video for n in uhd.source_notes(t.video)}) if is_uhd else []
+        self.lbl_uhd_source_hint.setVisible(bool(notes))
+        self.lbl_uhd_source_hint.setText("\n".join(self.t(f"prep_hint_{n}") for n in notes))
         if is_uhd:
             self.row_kind.setVisible(False)
             for w in (self.row_resolution, self.row_25p, self.lbl_25p_hint, self.row_conform, self.lbl_conform_hint,

@@ -5,6 +5,8 @@ Ultra HD Blu-ray: HEVC-Kodierung mit x265 (docs/plaene/uhd.md, Phase 3; Datenrat
   1920×1080 (für 1080p), progressiv, Bildrate 23,976 / 24 / 25 / 50 / 59,94. Dynamikbereich aus der
   Farbkennzeichnung (SDR BT.709, SDR BT.2020, HDR10); HLG, Dolby Vision und fehlende Kennzeichnung werden abgelehnt,
   umgewandelt wird nichts. HDR10 braucht Mastering-Display und MaxCLL/MaxFALL (aus der Datei oder angegeben).
+  BT.709 ohne gekennzeichnete Übertragung (Resolve „Rec.709 Gamma 2.4“) gilt als SDR BT.709, mit Hinweis.
+  ProRes Proxy wird abgelehnt, ProRes LT angenommen, mit Hinweis.
 - Kodierung: x265 mit --uhd-bd, Datenrate als feste Stufe, „Genau“ (zwei Durchläufe) oder „Schnell“ (einer); die
   Spitzenrate legt das Programm fest. x265 schaltet --uhd-bd bei unpassenden Angaben nur ab und kodiert weiter –
   deshalb prüft hevctools jedes Ergebnis.
@@ -48,6 +50,12 @@ RANGE_X265 = {SDR709: ("bt709", "bt709", "bt709"),
               SDR2020: ("bt2020", "bt2020-10", "bt2020nc"),
               HDR10: ("bt2020", "smpte2084", "bt2020nc")}
 
+# Übertragung nicht gekennzeichnet (ffprobe lässt sie weg oder meldet „unknown“). Bei BT.709-Primärfarben und -Matrix
+# ist das eindeutig SDR BT.709 (Resolve „Rec.709 Gamma 2.4“ schreibt Übertragung 2 und ein gama-Atom 2.4; BT.1886
+# ist die Wiedergabe von BT.709-Material). Bei BT.2020 bleibt es abgelehnt: SDR, PQ und HLG wären alle möglich.
+TRC_UNSPECIFIED = ("", "unknown", "unspecified")
+PRORES_PROXY, PRORES_LT = "apco", "apcs"
+
 
 @dataclass(frozen=True)
 class HdrMeta:
@@ -79,7 +87,27 @@ def detect_range(src):
     for name, (prim, transfers, matrix) in RANGE_PROBE.items():
         if src.color_primaries == prim and src.color_transfer in transfers and src.color_space == matrix:
             return name
-    return None
+    return SDR709 if transfer_assumed(src) else None
+
+
+def transfer_assumed(src):
+    """True: BT.709 ohne gekennzeichnete Übertragung, wird als SDR BT.709 angenommen (Hinweis im Auftrag)."""
+    return (src.color_primaries == "bt709" and src.color_space == "bt709"
+            and (src.color_transfer or "") in TRC_UNSPECIFIED)
+
+
+def _is_prores(src, tag):
+    return src.codec == "PRORES" and src.codec_tag == tag
+
+
+def source_notes(src):
+    """Hinweise zur Quelle, die nichts blockieren, als Liste von Codes: uhd_trc_assumed, uhd_prores_lt."""
+    notes = []
+    if transfer_assumed(src):
+        notes.append("uhd_trc_assumed")
+    if _is_prores(src, PRORES_LT):
+        notes.append("uhd_prores_lt")
+    return notes
 
 
 def _scaled(value, factor):
@@ -122,8 +150,8 @@ def source_problems(src, resolution=RES_2160, dynamic_range=None, hdr=None):
     """
     Gründe, warum eine Quelle für UHD nicht angenommen wird, als Liste von (Code, Details); leer = in Ordnung.
     dynamic_range: Bereich der Disc (None = der Quelle folgen). hdr: HdrMeta der Quelle oder angegeben.
-    Codes: uhd_size, uhd_fps, uhd_bit_depth, interlaced, uhd_hlg, uhd_dolby_vision, uhd_colour, uhd_range,
-    uhd_hdr_meta.
+    Codes: uhd_size, uhd_fps, uhd_bit_depth, uhd_prores_proxy, interlaced, uhd_hlg, uhd_dolby_vision, uhd_colour,
+    uhd_range, uhd_hdr_meta.
     """
     problems = []
     allowed = [SIZES[RES_2160]] + ([SIZES[RES_1080]] if resolution == RES_1080 else [])
@@ -134,6 +162,8 @@ def source_problems(src, resolution=RES_2160, dynamic_range=None, hdr=None):
         problems.append(("uhd_fps", {"fps": src.fps_str}))
     if src.bit_depth < 10:
         problems.append(("uhd_bit_depth", {"bits": src.bit_depth}))
+    if _is_prores(src, PRORES_PROXY):
+        problems.append(("uhd_prores_proxy", {}))
     if src.field_order in ("tt", "bb", "tb", "bt"):
         problems.append(("interlaced", {"order": src.field_order}))
     detected = detect_range(src)

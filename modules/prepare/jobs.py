@@ -148,6 +148,7 @@ class SourceInfo:
     has_audio: bool = False        # v1.29.1: nur für den Hinweis, dass der Ton nicht übernommen wird
     pix_fmt: str = ""              # UHD (modules/prepare/uhd.py): Bittiefe und Farbunterabtastung der Quelle
     bit_depth: int = 8
+    codec_tag: str = ""            # UHD: ProRes-Variante (apco Proxy, apcs LT, apcn 422, apch HQ, ap4h, ap4x)
 
 
 def parse_fps(video):
@@ -272,7 +273,8 @@ def probe_video(path):
                       color_primaries=video.get('color_primaries', ''),
                       color_space=video.get('color_space', ''), dolby_vision=dovi,
                       has_audio=any(s.get('codec_type') == 'audio' for s in data.get('streams', [])),
-                      pix_fmt=video.get('pix_fmt', ''), bit_depth=_bit_depth(video))
+                      pix_fmt=video.get('pix_fmt', ''), bit_depth=_bit_depth(video),
+                      codec_tag=video.get('codec_tag_string', ''))
 
 
 def stereo_layout(width, height):

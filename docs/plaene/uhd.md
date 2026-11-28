@@ -201,6 +201,34 @@ BT.2020, PQ (SMPTE ST 2084) und die Metadaten aus dem Grading: Mastering Display
 Helligkeit), MaxCLL, MaxFALL. Die Metadaten werden aus der Datei gelesen, sonst im Inspektor eingegeben (Pflicht).
 Fehlende oder widersprüchliche Kennzeichnung (z. B. PQ ohne BT.2020) führt zur Ablehnung.
 
+**Stand (2026-11-28, `feature/uhd`): Anlieferung gelockert, nach Test mit Resolve-Clips (ProRes 422, 2160p25).**
+
+- **ProRes:** angenommen werden 422, 422 HQ, 4444 und 4444 XQ, dazu LT mit Hinweis (bei viel Korn sind 422 oder HQ
+  sicherer). Abgelehnt wird nur Proxy. Grund: 422 hat bei 2160p25 etwa 470 Mbit/s, auf der Disc sind es 25–60 Mbit/s
+  HEVC in 4:2:0. Der Verlust durch die Kodierung ist um ein Vielfaches größer als der Unterschied zu HQ, und 422
+  spart Platz.
+- **BT.709 ohne gekennzeichnete Übertragung** (Resolve „Rec.709 Gamma 2.4“: `colr` 1-2-1 und ein `gama`-Atom 2.4)
+  gilt als SDR BT.709, mit Hinweis im Auftrag. Das ist der übliche Export für Broadcast und Disc (BT.1886 ist die
+  Wiedergabe von BT.709-Material). Die Kodierung schreibt die Übertragung ohnehin immer ausdrücklich als BT.709.
+  Bei BT.2020 ohne gekennzeichnete Übertragung bleibt es bei der Ablehnung, weil SDR, PQ und HLG möglich wären.
+- Tests: `tests/test_prepare_uhd.py` (`test_bt709_without_transfer`, `test_prores_variants`).
+- Hardware: beide Clips als UHD-Disc ohne Menü auf dem Sony UBP-X700 bestätigt, HDR10 und SDR BT.709
+  (`HARDWARE_TESTS.md`, 2026-11-28).
+
+**Offen (später genauer anfassen): Farbraum wählen, wenn er nicht gelesen werden kann.** Heute gibt es eine Auswahl
+nur bei den HDR10-Metadaten: Fehlen sie, wählt der User die Primärfarben des Mastering-Displays (P3-D65 oder
+BT.2020) und trägt Helligkeit und MaxCLL/MaxFALL ein. Fehlt dagegen schon die Kennzeichnung des Videos oder ist sie
+mehrdeutig (z. B. BT.2020 ohne Übertragung: SDR BT.2020, HDR10 oder HLG), wird die Datei abgelehnt. Idee: Der User
+legt in diesem Fall den Bereich selbst fest (SDR BT.709 / SDR BT.2020 / HDR10), mit deutlichem Hinweis, dass er für
+die Angabe verantwortlich ist. Dazu zu klären:
+
+- welche Lagen eindeutig genug für eine Auswahl sind und welche weiter abgelehnt werden (z. B. Primärfarben und
+  Matrix widersprechen sich);
+- ob die Auswahl je Auftrag gespeichert und im Log und in der Vorprüfung sichtbar ist;
+- weitere Mastering-Displays zur Auswahl (z. B. DCI-P3 mit DCI-Weißpunkt) und Vorgaben für die Helligkeit (1000 /
+  4000 cd/m²);
+- eine Vorschau (Testbild oder Histogramm), damit sich eine falsche Wahl vor der Kodierung erkennen lässt.
+
 **B – Fertiger HEVC-Strom** (`.hevc`/`.h265` als Elementarstrom): wird nicht neu kodiert, sondern geprüft:
 
 - Profil Main10, Level und Tier passend zur Auflösung (zu prüfen: Level 5.1 High Tier für 2160p), 4:2:0, 10 Bit.

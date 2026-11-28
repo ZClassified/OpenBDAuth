@@ -58,6 +58,31 @@ class Source(unittest.TestCase):
         self.assertEqual(uhd.detect_range(source(colour="", color_primaries="bt2020", color_transfer="bt709",
                                                  color_space="bt2020nc")), "sdr2020")
 
+    def test_bt709_without_transfer(self):
+        # Resolve „Rec.709 Gamma 2.4“: Übertragung nicht gekennzeichnet → SDR BT.709 mit Hinweis
+        for trc in ("", "unknown"):
+            resolve = source(colour="sdr709", color_transfer=trc)
+            self.assertEqual(uhd.detect_range(resolve), "sdr709")
+            self.assertEqual(uhd.source_problems(resolve), [])
+            self.assertEqual(uhd.source_notes(resolve), ["uhd_trc_assumed"])
+        self.assertEqual(uhd.source_notes(source(colour="sdr709")), [])
+        # BT.2020 ohne Übertragung bleibt abgelehnt (SDR, PQ oder HLG wären möglich)
+        bt2020 = source(colour="sdr2020", color_transfer="")
+        self.assertIsNone(uhd.detect_range(bt2020))
+        self.assertEqual(codes(uhd.source_problems(bt2020)), {"uhd_colour"})
+        # gemischte Kennzeichnung auch nicht
+        self.assertEqual(codes(uhd.source_problems(source(colour="sdr709", color_transfer="",
+                                                          color_space="bt2020nc"))), {"uhd_colour"})
+
+    def test_prores_variants(self):
+        for tag in ("apcs", "apcn", "apch", "ap4h", "ap4x"):           # LT, 422, HQ, 4444, 4444 XQ
+            self.assertEqual(uhd.source_problems(source(codec="PRORES", codec_tag=tag), hdr=HDR), [], tag)
+        self.assertEqual(codes(uhd.source_problems(source(codec="PRORES", codec_tag="apco"), hdr=HDR)),
+                         {"uhd_prores_proxy"})
+        self.assertEqual(uhd.source_notes(source(codec="PRORES", codec_tag="apcs")), ["uhd_prores_lt"])
+        self.assertEqual(uhd.source_notes(source(codec="PRORES", codec_tag="apcn")), [])
+        self.assertEqual(uhd.source_problems(source(codec="DNXHD", codec_tag="AVdh"), hdr=HDR), [])
+
     def test_good_sources(self):
         self.assertEqual(uhd.source_problems(source(), "2160", "hdr10", HDR), [])
         self.assertEqual(uhd.source_problems(source(colour="sdr709"), "2160"), [])
