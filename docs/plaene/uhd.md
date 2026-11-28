@@ -162,6 +162,20 @@ nur die technischen Angaben (Codec, Auflösung, Bildrate, Dynamikbereich, Metada
 - Ein zweiter UHD-Player (andere Marke) wäre für die Abnahme in Phase 8 sehr wertvoll, weil die Spezifikation Raum für
   Auslegung lässt.
 
+**Stand (2026-11-28, Sony UBP-X700 an LG OLED55C27LA, `HARDWARE_TESTS.md`):**
+
+| Schritt | Ergebnis |
+|---|---|
+| 0.2 | ✅ HDR10 und SDR BT.709 ohne Menü, BD-RE 25. Offen: SDR BT.2020 |
+| 0.4 | ✅ Feldliste in Anhang A. Offen: `disc_type` für BD-25/50, `hdr_flags` bei gemischten Discs, IG-PID auf HDR |
+| 0.5 | ✅ IGS-Menü auf UHD-Disc, Hintergrund HEVC 2160p und 1080p |
+| 0.6 | ✅ H.264-Hintergrund (1080i25) geht auch |
+| 0.7 | (a) ✅ SDR-Menü ↔ HDR-Film schaltet richtig, ca. 2 s schwarz beim Wechsel. (b) HDR10-Menü, (c) PG über HDR: offen |
+| 0.9 | erster Hinweis: HDR- und SDR-Film auf einer Disc mit SDR-Menü laufen beide richtig |
+| 0.1, 0.3, 0.8, 0.10, 0.11 | offen |
+
+Für die Entscheidung fehlt damit nur noch 0.7 (b) und (c).
+
 ---
 
 ## Phase 1 – Disc-Modell und Projekt
@@ -383,7 +397,8 @@ Erst wenn alles besteht, wird `feature/uhd` in `main` übernommen und als eine V
 
 ## Offene Fragen (Sammlung, wird in Phase 0 abgearbeitet)
 
-1. Aufbau der UHD-Zusatzdaten in `index.bdmv`, `.mpls`, `.clpi` (Anhang A).
+1. ~~Aufbau der UHD-Zusatzdaten in `index.bdmv`, `.mpls`, `.clpi`~~ – Anhang A (2026-11-28). Offen daraus:
+   `disc_type` für BD-25/50, `hdr_flags` bei gemischten Discs, IG-PID auf HDR-Discs.
 2. Erlaubte Video-Kombinationen auf einer UHD-Disc: HD-Filme als 1080p HEVC oder H.264 (0.8), H.264 als
    Menü-Hintergrund (0.6).
 3. Bildraten für 2160p und 1080p HEVC.
@@ -400,4 +415,74 @@ Erst wenn alles besteht, wird `feature/uhd` in `main` übernommen und als eine V
 
 ## Anhang A – Feldliste Version 3
 
-Wird in Phase 0.4 aus den Dateien von tsMuxeR und den Quelltexten von libbluray erstellt.
+Stand 2026-11-28 (Phase 0.4). Quellen: die Dateien, die tsMuxeR 2.7.0 mit `--blu-ray-v3` für die beiden Testdiscs
+aus 0.2 geschrieben hat (2160p25, HDR10 und SDR BT.709, ohne Ton), gegengelesen mit libbluray (`index_parse.c`,
+`mpls_parse.c`, `clpi_parse.c`) und den Schreibern in tsMuxeR (`blurayHelper.cpp`, `tsPacket.cpp`). Feldnamen wie
+in libbluray. Alles, was hier nicht steht, ist gleich wie in Version 2.
+
+### Kennung
+
+Alle vier Dateiarten tragen `0300` statt `0200`: `INDX0300`, `MOBJ0300`, `MPLS0300`, `HDMV0300` (CLPI).
+`MovieObject.bdmv` unterscheidet sich sonst nicht (HDR- und SDR-Disc bytegleich, gleiche Befehle wie Version 2).
+
+### index.bdmv
+
+- `extension_data_start_address` = `0x78` (Version 2: 0). Die Datei wird 36 Bytes länger (156 statt 120 Bytes).
+- Erweiterung **3.1** (UHD-Disc-Info), 8 Byte Nutzdaten:
+
+| Feld | Bits | HDR10-Disc | SDR-Disc | Bedeutung |
+|---|---|---|---|---|
+| `disc_type` | 4 | 5 | 5 | tsMuxeR: „4K → 66/100 GB Disc, 109 MB/s“; ohne 4K-Strom 2. Lief auf BD-RE 25 trotzdem |
+| reserviert | 3 | 0 | 0 | |
+| `exist_4k_flag` | 1 | 1 | 1 | ein 2160p-Strom auf der Disc |
+| reserviert | 8 | 0 | 0 | |
+| reserviert | 3 | 0 | 0 | |
+| `hdrplus_flag` | 1 | 0 | 0 | HDR10+ |
+| reserviert | 1 | 0 | 0 | |
+| `dv_flag` | 1 | 0 | 0 | Dolby Vision |
+| `hdr_flags` | 2 | 2 | 1 | 1 = SDR, 2 = HDR10. tsMuxeR setzt 2, sobald ein HDR10-Strom vorkommt, sonst 1 (gemischte Disc zu prüfen, 0.9) |
+| reserviert | 8 + 32 | 0 | 0 | |
+
+- `app_info`: `initial_dynamic_range_type` (4 Bit) bleibt 0, wie `video_format` und `frame_rate`.
+
+### .mpls
+
+- `UO_mask_table` in `AppInfoPlayList` **und** in jedem `PlayItem`: `0000000f 40000000` statt 0. tsMuxeR sperrt
+  damit die Bedienung sekundärer Ströme (Bits 28–31 und 33: sekundäres Video/Audio, sekundäre PG). Ohne
+  Bild-in-Bild ohne Wirkung; übernommen, weil so belegt.
+- STN, Video `0x24` (HEVC): nach `video_format`/`frame_rate` ein Byte `dynamic_range_type` (4) / `color_space` (4),
+  dann `cr_flag` (1), `hdr_plus_flag` (1). HDR10: `0x12` (1 = HDR10, 2 = BT.2020); SDR BT.709: `0x00`.
+  `video_format` 8 = 2160p, 6 = 1080p; `frame_rate` 3 = 25.
+- Erweiterung **3.5** (statische HDR-Metadaten), in **jeder** Playlist, auch bei SDR: Länge 32, Anzahl 1, dann
+  `dynamic_range_type` = 1 und die Werte aus der SEI des Stroms: Primärfarben (G, B, R) und Weißpunkt in
+  0,00002, max. Helligkeit in cd/m², min. in 0,0001 cd/m², MaxCLL, MaxFALL. Bei SDR schreibt tsMuxeR ebenfalls
+  `dynamic_range_type` = 1, alle Werte 0 (Eigenheit von tsMuxeR, lief auf dem X700).
+- Sonst unverändert (PlayItem, Marks, Längen der STN-Einträge 9/5 Bytes).
+
+### .clpi
+
+- `StreamCodingInfo`, Video `0x24`: nach `video_format`/`frame_rate`/`aspect_ratio` und `oc_flag` folgen `cr_flag`
+  (1), `dynamic_range_type` (4), `color_space` (4), `hdr_plus_flag` (1), wie in der Playlist: HDR10 1/2,
+  SDR 0/0.
+- `extension_data_start_address` zeigt auf ein leeres Erweiterungsfeld (Länge 0).
+- `TS_recording_rate` = 0 wie bei Version 2.
+
+### Strom (m2ts)
+
+- Video-PID `0x1011`, HEVC `stream_type` `0x24`. Die PIDs der Untertitel (PG) beginnen bei tsMuxeR auf HDR-Discs bei
+  `0x12A0` statt `0x1200` (`V3_flags & 0x1e`; HDR10, DV, HDR10+). Für IG gibt es in tsMuxeR keine eigene Regel;
+  OpenBDAuth nimmt weiter `0x1400` (zu prüfen auf HDR-Discs, Phase 5).
+
+### Folgerungen für Phase 4 (eigene Schreiber)
+
+- `index_generator`: `0300` und Erweiterung 3.1 aus Disc-Typ, 4K und Dynamikbereich der Filme. Offen: `disc_type`
+  für BD-25/50 (2 oder 5).
+- `movie_object_generator`: nur die Kennung.
+- `mpls_generator` (Menü-Playlists): `0300`, UO-Maske wie oben, Video `0x24` mit Dynamikbereich-Byte, Erweiterung
+  3.5.
+- `clpi_generator` (IG-Clip): nur die Kennung.
+- `menu_author.get_clpi_video_format_code` liest nur `0100`/`0200` und sucht `0x1B`: Bei einem HEVC-Hintergrund
+  liefert es `None`, und `fps_to_bd_video_attr` nimmt bei 25 fps dann 1080i an (in der Playlist stand 4 statt 8).
+  Muss Version 3 und `0x24` lesen.
+- Menü-Hintergrund: tsMuxeR mit `--blu-ray-v3` (HEVC-Spur `V_MPEGH/ISO/HEVC`), die Clip-Info kommt dann schon in
+  Version 3.

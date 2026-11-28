@@ -11,7 +11,7 @@ Letzte Version, mit der eine Funktion auf dem Gerät bestätigt wurde.
 
 | Player | Baujahr | Zuletzt getestet | Filme 2D | Filme 3D | Menü | Menüseiten wechseln | Kapitelsprung | Ton-/Untertitelwahl im Menü | Ultra HD Blu-ray |
 |---|---|---|---|---|---|---|---|---|---|
-| Sony UBP-X700 | 2018 | v1.40.1 | ✅ v1.13.0 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, ohne Menü, BD-RE) |
+| Sony UBP-X700 | 2018 | v1.40.1 | ✅ v1.13.0 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, BD-RE; Version 3 noch von Hand) |
 | Sony BDP-S4200 | 2014 | v1.18.1 | ✅ v1.17.7 | ✅ v1.4.0 | ✅ v1.18.1 (7 Menüs; Filmende im Extras-Menü, Trailer vor dem Menü) | ✅ v1.17.7 (zwischen 7 Menü-Playlists) | ✅ v1.17.7 | ✅ v1.17.7 (Ton und Untertitel) | – |
 | Sony PlayStation 3 | – | v1.9.7 | ⚠ v1.9.7 (kein Ton) | – | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 (Untertitel an/aus; Ton nicht prüfbar) | – |
 | Panasonic DMP-BDT111EG | – | v1.40.1 | ❌ v1.17.7 (ruckelt, wie schon immer) | ❌ bleibt stehen | ✅ v1.40.1 (6 Menü-Varianten, `IG_VARIANTEN.iso`) | ✅ v1.17.7 | ✅ v1.17.7 | – | – |
@@ -35,6 +35,23 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 
 ## Testläufe (neueste zuerst)
 
+### 2026-11-28 · v1.40.1-dev (Branch `feature/uhd`) · `UHD_MENU_TEST.iso` · erste UHD-Disc mit HDMV-Menü (UHD-Plan, Phase 0.5 / 0.6 / 0.7a)
+
+- **Inhalt:** Über den normalen Export gebaut (Skript `uhd_menu_test_disc.py`), danach die Dateien von OpenBDAuth von Hand auf Version 3 gebracht, wie tsMuxeR sie schreibt (Plan, Anhang A): `index.bdmv` `0300` mit Erweiterung 3.1 (`disc_type` 5, 4K, `hdr_flags` 2), `MovieObject.bdmv` `0300`, Menü-Playlists `0300` mit UO-Maske wie tsMuxeR, Video `0x24` bei HEVC und Erweiterung 3.5, IG-Clip-Infos `0300`. Am IG-Strom nichts geändert (PID `0x1400`). Zwei Filme aus dem Test zuvor (HDR10 und SDR BT.709, 2160p25, je 11 s). Drei Menüs mit je drei Text-Buttons (HDR MOVIE, SDR MOVIE, NEXT), 30 s, stummer AC-3-Ton, Hintergrund SDR BT.709 mit Graustufen-Treppe, von tsMuxeR mit `--blu-ray-v3` gemuxt: Variante 1 HEVC 2160p, Variante 2 HEVC 1080p, Variante 3 H.264 1080i25. Beide Filme enden in Variante 1. BD-RE (25 GB) mit OpenBDAuth (IMAPI2, 2x), geprüft: gleich der ISO.
+- **Simulator:** liest Version 3 noch nicht (Phase 7).
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Menü | **In allen drei Varianten erscheinen die Buttons**, NEXT wechselt zwischen den Menüs. Aus jedem Menü starten HDR MOVIE und SDR MOVIE den richtigen Film. |
+| Sony UBP-X700 | LG OLED55C27LA | ✅ SDR ↔ HDR | Der HDR-Film schaltet den Fernseher auf HDR. Zurück im Menü und dann SDR MOVIE: Der Film läuft in SDR. Zwischen den Menüs bleibt der Fernseher ca. 2 s schwarz. |
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Grafik | Die Graustufen-Treppe im SDR-Menü ist sauber von Schwarz bis Weiß abgestuft. |
+
+- **Folgerung:**
+  - **0.5:** Unser HDMV/IGS-Menü läuft auf einer UHD-Disc, mit Hintergrund in HEVC 2160p und 1080p.
+  - **0.6:** H.264 (1080i) als Menü-Hintergrund geht auf dem X700 ebenfalls. tsMuxeR muxt H.264 mit `--blu-ray-v3` ohne Warnung.
+  - **0.7a:** SDR-Menü → HDR-Film → SDR-Menü → SDR-Film schaltet jedes Mal richtig um.
+  - Die Felder aus Anhang A reichen also aus, damit der Player die Disc mit Menü annimmt. Mit HDR- und SDR-Film auf derselben Disc ist das auch ein erster Hinweis für 0.9.
+
 ### 2026-11-28 · v1.40.1-dev (Branch `feature/uhd`) · `Untitled_Project.iso` (HDR10 und SDR) · erste Ultra HD Blu-ray (UHD-Plan, Phase 0.2)
 
 - **Inhalt:** Eigenes Material aus DaVinci Resolve Studio, je 11,12 s (278 Bilder), ProRes 422 (`apcn`), 3840×2160, 25p, 10 Bit 4:2:2, ohne Ton. Zwei Discs ohne Menü, je über den normalen Ablauf (Vorbereiten → Export) per Skript gebaut: x265 4.3 `--uhd-bd`, „Genau“ (zwei Durchläufe), Stufe 45 Mbit/s, Spitze 72 Mbit/s (VBV), GOP 25; tsMuxeR 2.7.0 `--blu-ray-v3` schreibt die ISO direkt. hevctools-Prüfung beider Ströme ohne Befund. BD-RE (25 GB) mit OpenBDAuth (IMAPI2, 2x), geprüft: gleich der ISO.
@@ -44,8 +61,8 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 
 | Player | Fernseher | Ergebnis | Beobachtung |
 |---|---|---|---|
-| Sony UBP-X700 | nicht erfasst | ✅ HDR10 | **Die unverschlüsselte, selbst gebrannte UHD-Disc läuft.** 2160p 25 ruckelfrei, Wiedergabe in HDR. Info-Anzeige des Players: 35 bis 58 Mbit/s. |
-| Sony UBP-X700 | nicht erfasst | ✅ SDR | **Läuft ohne Probleme** (dieselbe BD-RE, überschrieben). Damit ist auch die Annahme „Rec.709 Gamma 2.4 = SDR BT.709“ auf Hardware bestätigt. |
+| Sony UBP-X700 | LG OLED55C27LA | ✅ HDR10 | **Die unverschlüsselte, selbst gebrannte UHD-Disc läuft.** 2160p 25 ruckelfrei, Wiedergabe in HDR. Info-Anzeige des Players: 35 bis 58 Mbit/s. |
+| Sony UBP-X700 | LG OLED55C27LA | ✅ SDR | **Läuft ohne Probleme** (dieselbe BD-RE, überschrieben). Damit ist auch die Annahme „Rec.709 Gamma 2.4 = SDR BT.709“ auf Hardware bestätigt. |
 
 - **Folgerung:** Die Kernfrage aus Phase 0.2 ist für HDR10 und SDR BT.709 beantwortet: Der X700 spielt eine unverschlüsselte UHD-Disc auf BD-RE 25 ab. Offen aus 0.2: SDR BT.2020. Bis 58 Mbit/s liest er vom gebrannten Rohling ohne Ruckeln; die Grenze nach oben klärt Phase 0.10.
 
