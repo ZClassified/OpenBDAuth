@@ -35,6 +35,19 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 
 ## Testläufe (neueste zuerst)
 
+### 2026-11-28 · v1.40.1-dev (Branch `feature/uhd`) · `UHD_HDR_GRAPHICS.iso` · Grafik und Untertitel über HDR (UHD-Plan, Phase 0.7 b und c)
+
+- **Inhalt:** Wie `UHD_MENU_TEST.iso` gebaut (Version 3 von Hand, Plan Anhang A), zwei Menüs mit HEVC-2160p-Hintergrund: Variante 1 **HDR10** (BT.2020, PQ, Mastering P3-D65 1000/0,0001 cd/m², MaxCLL/MaxFALL 1000/203; Playlist mit Bereich/Farbraum `0x12` und Erweiterung 3.5 aus tsMuxeR), Variante 2 dasselbe in **SDR** BT.709. Im Bild eine Treppe mit 13 Feldern 0 … 1000 cd/m² (Signalwerte im Strom nachgemessen, ±3 Codewerte), Titel in 203 cd/m², Beschriftung in 100 cd/m². Text-Buttons wie heute (Palette: weiß, gewählt gelb, BT.709-Werte). Beide Filme mit SRT-Untertiteln (PG 1920×1080, weißer Text wie heute); tsMuxeR legt PG im HDR-Film auf PID `0x12A0`, im SDR-Film auf `0x1200`. BD-RE (25 GB) mit OpenBDAuth (IMAPI2, 2x), geprüft: gleich der ISO.
+- **Simulator:** liest Version 3 noch nicht (Phase 7).
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Menü | Variante 1 läuft als HDR, Variante 2 als SDR. Aus beiden Menüs starten HDR- und SDR-Film richtig. Wechsel zwischen HDR- und SDR-Menü: nur ein kurzer schwarzer Blitz (beim Test zuvor, SDR-Menüs mit verschiedenen Hintergründen: ca. 2 s). |
+| Sony UBP-X700 | LG OLED55C27LA | ⚠ Grafik | **Das Weiß der Buttons im HDR-Menü wirkt so hell wie die beiden obersten Felder (750 / 1000 cd/m²)**, der Titel im Bild (203 cd/m²) etwa wie das Feld 100. Der Player rechnet die IG-Palette also nicht von SDR nach HDR um, sondern liest sie als PQ: Y = 235 liegt nahe am Spitzenwert. |
+| Sony UBP-X700 | LG OLED55C27LA | ⚠ Untertitel | Untertitel erscheinen in beiden Filmen (auch auf PID `0x12A0`). Im HDR-Film deutlich heller als im SDR-Film, „hell, aber nicht störend“: gleiche Ursache wie bei den Buttons. |
+
+- **Folgerung:** 0.7 ist beantwortet. Über HDR-Video gilt die Palette von IG und PG als BT.2020/PQ, der Player passt nichts an. OpenBDAuth muss sie bei HDR-Menüs und HDR-Filmen selbst umrechnen (Plan Phase 5). Die SUBS-Buttons schalten „Untertitel Nr. 1“ ein; welche Spur das ist, entscheidet der laufende Film (erwartetes Verhalten).
+
 ### 2026-11-28 · v1.40.1-dev (Branch `feature/uhd`) · `UHD_MENU_TEST.iso` · erste UHD-Disc mit HDMV-Menü (UHD-Plan, Phase 0.5 / 0.6 / 0.7a)
 
 - **Inhalt:** Über den normalen Export gebaut (Skript `uhd_menu_test_disc.py`), danach die Dateien von OpenBDAuth von Hand auf Version 3 gebracht, wie tsMuxeR sie schreibt (Plan, Anhang A): `index.bdmv` `0300` mit Erweiterung 3.1 (`disc_type` 5, 4K, `hdr_flags` 2), `MovieObject.bdmv` `0300`, Menü-Playlists `0300` mit UO-Maske wie tsMuxeR, Video `0x24` bei HEVC und Erweiterung 3.5, IG-Clip-Infos `0300`. Am IG-Strom nichts geändert (PID `0x1400`). Zwei Filme aus dem Test zuvor (HDR10 und SDR BT.709, 2160p25, je 11 s). Drei Menüs mit je drei Text-Buttons (HDR MOVIE, SDR MOVIE, NEXT), 30 s, stummer AC-3-Ton, Hintergrund SDR BT.709 mit Graustufen-Treppe, von tsMuxeR mit `--blu-ray-v3` gemuxt: Variante 1 HEVC 2160p, Variante 2 HEVC 1080p, Variante 3 H.264 1080i25. Beide Filme enden in Variante 1. BD-RE (25 GB) mit OpenBDAuth (IMAPI2, 2x), geprüft: gleich der ISO.

@@ -170,11 +170,14 @@ nur die technischen Angaben (Codec, Auflösung, Bildrate, Dynamikbereich, Metada
 | 0.4 | ✅ Feldliste in Anhang A. Offen: `disc_type` für BD-25/50, `hdr_flags` bei gemischten Discs, IG-PID auf HDR |
 | 0.5 | ✅ IGS-Menü auf UHD-Disc, Hintergrund HEVC 2160p und 1080p |
 | 0.6 | ✅ H.264-Hintergrund (1080i25) geht auch |
-| 0.7 | (a) ✅ SDR-Menü ↔ HDR-Film schaltet richtig, ca. 2 s schwarz beim Wechsel. (b) HDR10-Menü, (c) PG über HDR: offen |
+| 0.7 | (a) ✅ SDR-Menü ↔ HDR-Film schaltet richtig. (b) ✅ HDR10-Menü läuft, Wechsel HDR ↔ SDR-Menü nur ein kurzer schwarzer Blitz; **die IG-Palette wird über HDR als PQ gelesen** (Weiß ≈ 750–1000 cd/m²). (c) ✅ PG über HDR läuft (PID `0x12A0`), gleiche Ursache: Untertitel deutlich heller |
 | 0.9 | erster Hinweis: HDR- und SDR-Film auf einer Disc mit SDR-Menü laufen beide richtig |
 | 0.1, 0.3, 0.8, 0.10, 0.11 | offen |
 
-Für die Entscheidung fehlt damit nur noch 0.7 (b) und (c).
+**Entscheidung (2026-11-28): Weiter.** 0.2, 0.4, 0.5 und 0.7 sind auf dem X700 belegt. Aus 0.7 folgt eine Pflicht
+für Phase 5: Über HDR-Video rechnet der Player die Palette von Menü-Buttons und Untertiteln nicht um, sondern liest sie
+als BT.2020/PQ. OpenBDAuth muss sie selbst umrechnen (Helligkeit für Weiß, z. B. 203 cd/m² nach ITU-R BT.2408, und
+Farben nach BT.2020). Gegenprobe mit umgerechneter Palette steht noch aus.
 
 ---
 
@@ -354,7 +357,10 @@ das ab). Die Feldliste aus Anhang A (Phase 0.4) ist die Vorlage.
   Weißwert für Grafik (Ausgangspunkt 203 Nits nach ITU-R BT.2408; endgültiger Wert nach Phase 0.7). Das Ergebnis
   bekommt eigene HDR10-Metadaten.
 - **Palette der Buttons** (`modules/igs/palette.py`): Umrechnung so, dass Buttons auf HDR-Hintergrund und über dem
-  HDR-Film in der gewünschten Helligkeit erscheinen. Abhängig davon, was Phase 0.7 zur Abbildung von Grafik belegt.
+  HDR-Film in der gewünschten Helligkeit erscheinen. Belegt durch 0.7 (X700): Über HDR wird die Palette als
+  BT.2020/PQ gelesen, ohne Umrechnung durch den Player; heutiges Weiß (Y = 235) erscheint mit ca. 750–1000 cd/m².
+  Die Palette wird deshalb bei HDR selbst umgerechnet: Helligkeit über PQ, Farben von BT.709 nach BT.2020
+  (Matrix BT.2020nc für YCbCr). Über SDR-Video bleibt sie wie heute.
 - **PG-Untertitel** (`modules/subtitles/srt_to_sup.py`): dieselbe Regel für die Helligkeit wie bei den Buttons. Für
   User einstellbar: Helligkeit der Untertitel in Nits (mit Vorgabe).
 - **Vorschau im Viewer** (`gui/studio/viewer.py`): Der Bildschirm der Oberfläche ist SDR. HDR-Hintergründe und
@@ -405,7 +411,9 @@ Erst wenn alles besteht, wird `feature/uhd` in `main` übernommen und als eine V
 4. Bitraten-Grenzen je Disc-Größe (Video und Transportstrom), BD-25 überhaupt zulässig.
 5. Grenzen für GOP, Level und Tier. Teilweise belegt durch x265 `--uhd-bd` (Level 5.1 High Tier, geschlossene
    GOPs, höchstens eine Sekunde, höchstens 6 Referenzen); Gegenprobe mit tsMuxeR/libbluray offen.
-6. Wie der Player SDR-Grafik (IG, PG) auf HDR abbildet; ob die Palette BT.2020 sein darf.
+6. ~~Wie der Player SDR-Grafik (IG, PG) auf HDR abbildet~~ – gar nicht: Über HDR liest der X700 die Palette als
+   BT.2020/PQ (0.7, 2026-11-28). Offen: welcher Wert für Weiß (Gegenprobe mit 100 / 203 / 300 cd/m²), ob ein
+   zweiter Player das genauso macht.
 7. Player-Register für UHD im Simulator.
 8. BDXL unter IMAPI2, macOS und Linux; Profil und Abschluss bei BD-R XL.
 9. Enthält die mitgelieferte ffmpeg-Version auf allen Systemen `libx265` mit 10 Bit? Windows: ja; Linux/macOS: CI-Lauf.
