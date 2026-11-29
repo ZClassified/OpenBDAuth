@@ -22,7 +22,7 @@ from modules.burn.macos import (
 )
 from modules.burn.model import (
     BurnOptions, Drive, Media, PHASE_ERASE, PHASE_PREPARE, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_speed,
-    resolve_speed, slower_speed, speed_factor,
+    drive_labels, resolve_speed, slower_speed, speed_factor,
 )
 
 app_instance = QApplication.instance() or QApplication(sys.argv)
@@ -681,6 +681,28 @@ class TestMacMount(TempDirCase):
         finally:
             unmount()
         self.assertFalse(os.path.exists(mount))
+
+
+class TestDriveLabels(unittest.TestCase):
+    def test_single_drive_keeps_its_name(self):
+        drives = [Drive(key="/dev/sr0", name="ASUS BW-16D1HT", device="/dev/sr0")]
+        self.assertEqual(drive_labels(drives), {"/dev/sr0": "ASUS BW-16D1HT"})
+
+    def test_two_identical_drives_get_their_device(self):
+        """Rückmeldung eines Testers (Linux, 2026-11-29): zwei gleiche Brenner, in der Liste nicht unterscheidbar."""
+        drives = [Drive(key="/dev/sr0", name="ASUS BW-16D1HT", device="/dev/sr0"),
+                  Drive(key="/dev/sr1", name="PIONEER BD-RW BDR-S12U", device="/dev/sr1"),
+                  Drive(key="/dev/sr2", name="ASUS BW-16D1HT", device="/dev/sr2")]
+        self.assertEqual(drive_labels(drives), {"/dev/sr0": "ASUS BW-16D1HT (/dev/sr0)",
+                                                "/dev/sr1": "PIONEER BD-RW BDR-S12U",
+                                                "/dev/sr2": "ASUS BW-16D1HT (/dev/sr2)"})
+
+    def test_windows_letter_interconnect_and_unknown_location(self):
+        drives = [Drive(key="a", name="HL-DT-ST BP40NS20", device="\\\\.\\E:", interconnect="USB"),
+                  Drive(key="b", name="HL-DT-ST BP40NS20", device="\\\\.\\F:", interconnect="USB"),
+                  Drive(key="1", name="X"), Drive(key="2", name="X")]
+        self.assertEqual(drive_labels(drives), {"a": "HL-DT-ST BP40NS20 (USB, E:)", "b": "HL-DT-ST BP40NS20 (USB, F:)",
+                                                "1": "X (#1)", "2": "X (#2)"})
 
 
 if __name__ == "__main__":

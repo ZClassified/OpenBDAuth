@@ -6,7 +6,9 @@ FSCTL_ALLOW_EXTENDED_DASD_IO) blockweise zurücklesen und mit der ISO vergleiche
 gelesen; der erste abweichende Sektor wird genannt.
 
 Direkt nach dem Brennen kennt das System die neue Größe der Disc manchmal noch nicht (das Gerät ist dann kürzer als
-die ISO). Dann wird kurz gewartet; bleibt es dabei, ist die Disc „gebrannt, aber nicht geprüft“ – kein Fehler.
+die ISO; Linux meldet nach einem Brand mit xorriso oft 1 073 741 312 Byte, bis es einen Medienwechsel bemerkt). Dann
+wird kurz gewartet und, wenn das Backend es kann, die Disc einmal ausgeworfen und wieder eingezogen (reload); bleibt es
+dabei, ist die Disc „gebrannt, aber nicht geprüft“ – kein Fehler.
 """
 
 import os
@@ -18,6 +20,7 @@ from modules.burn.model import BurnCancelled, BurnError, PHASE_VERIFY, SECTOR
 
 BLOCK = 4 * 1024 * 1024
 SIZE_WAIT = 60.0             # so lange auf die neue Größe der Disc warten
+RELOAD_AFTER = 10.0          # nach so langer Wartezeit die Disc neu einlesen lassen (reload)
 
 
 IOCTL_DISK_GET_LENGTH_INFO = 0x7405C
@@ -160,16 +163,28 @@ def compare_streams(disc, iso, size: int, report) -> None:
 
 
 def compare_with_device(device: str, iso_path: str, report, size_wait: float = SIZE_WAIT,
-                        retry_wait: float = READ_RETRY_WAIT) -> bool:
-    """True: geprüft und identisch. False: nicht prüfbar (Grund im Protokoll). Fehler bei Abweichung."""
+                        retry_wait: float = READ_RETRY_WAIT, reload=None, reload_after: float = RELOAD_AFTER) -> bool:
+    """True: geprüft und identisch. False: nicht prüfbar (Grund im Protokoll). Fehler bei Abweichung.
+    reload: optional, ohne Argumente; wirft die Disc aus und zieht sie wieder ein, damit das System ihre Größe neu
+    liest. Gibt True zurück, wenn das geklappt hat. Wird höchstens einmal aufgerufen, nach reload_after Sekunden."""
     size = os.path.getsize(iso_path)
-    deadline = time.monotonic() + size_wait
+    start = time.monotonic()
+    deadline = start + size_wait
+    reloaded = False
     while True:
         available = device_size(device)
         if available is not None and available >= size:
             break
         if report.cancelled():
             raise BurnCancelled(PHASE_VERIFY)
+        if reload is not None and not reloaded and time.monotonic() - start >= reload_after:
+            reloaded = True
+            report.log(tr("burn_verify_reload", size=available if available is not None else "?"))
+            if not reload():
+                report.log(tr("burn_verify_reload_failed"))
+            # Zeit zum Einlesen (bzw. zum Einlegen von Hand, wenn die Schublade nicht von selbst zugeht)
+            deadline = max(deadline, time.monotonic() + size_wait)
+            continue
         if time.monotonic() > deadline:
             report.log(tr("burn_verify_unavailable", size=available if available is not None else "?"))
             return False

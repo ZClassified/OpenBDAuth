@@ -5,6 +5,17 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Brennen: gleiche Laufwerke unterscheidbar, Prüfen unter Linux nach dem Neu-Einlesen
+
+Anlass: Rückmeldung eines Testers unter Linux (xorriso 1.5.6) mit zwei gleichen Brennern (ASUS BW-16D1HT) und einem Pioneer. Die Disc lief, OpenBDAuth meldete aber „gebrannt, aber nicht geprüft“.
+
+- **Laufwerksliste:** Haben zwei Laufwerke denselben Namen, steht die Stelle dahinter, z. B. „ASUS BW-16D1HT (/dev/sr0)“, unter Windows der Laufwerksbuchstabe, ohne bekannte Stelle eine laufende Nummer (`drive_labels` in `modules/burn/model.py`). Im Protokoll steht das Gerät bei jedem Brennvorgang.
+- **Prüfen nach dem Brennen (Linux):** Der Kernel meldet die Disc nach dem Brennen oft noch mit 1 073 741 312 Byte und liest ihre Größe erst nach einem Medienwechsel neu. Bleibt die Größe 10 s lang zu klein, wird die Disc jetzt einmal ausgeworfen und wieder eingezogen (`eject`, `eject -t`, ohne `eject` über xorriso; eine eingehängte Disc wird vorher ausgehängt), danach wird geprüft. Klappt das Einziehen nicht (Slot-Laufwerk), bleibt eine Minute Zeit, die Disc von Hand wieder einzulegen.
+- **Meldung:** „Brennen erfolgreich, aber nicht geprüft“ statt „Disc gebrannt, aber nicht geprüft“, damit es nicht wie ein Fehler klingt.
+- **Tests:** `tests/test_burn.py` (Namen bei einem, zwei gleichen und Windows-Laufwerken), `tests/test_burn_linux.py` (Neu-Einlesen macht die Größe sichtbar, gescheitertes Neu-Einlesen wird gemeldet und nur einmal versucht, Befehle mit und ohne `eject`).
+
 ## [1.40.1] - 2026-11-28
 
 ### Untertitel in der Größe des Films

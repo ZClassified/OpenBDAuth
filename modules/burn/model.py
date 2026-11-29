@@ -7,7 +7,7 @@ Medien und rufen den Brenner des Systems auf; Dateisystem und 3D-Interleaving ko
 """
 
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 SECTOR = 2048
 
@@ -82,6 +82,32 @@ class Drive:
     can_write_bd: Optional[bool] = None   # None = unbekannt
     device: str = ""                 # Kennung für den Brenner des Systems (z. B. IOService-Pfad)
     interconnect: str = ""           # USB, SATA …
+
+    @property
+    def location(self) -> str:
+        """Kurze, für Nutzer lesbare Stelle des Laufwerks: „/dev/sr0“ (Linux), „E:“ (Windows); sonst leer."""
+        if self.device.startswith("/dev/"):
+            return self.device
+        if self.device.startswith("\\\\.\\"):
+            return self.device[4:]
+        return ""
+
+
+def drive_labels(drives: List[Drive]) -> Dict[str, str]:
+    """Anzeigenamen je Laufwerk (key → Text). Haben zwei Laufwerke denselben Namen (zwei gleiche Brenner), kommt die
+    Stelle dazu („ASUS BW-16D1HT (/dev/sr0)“), ohne bekannte Stelle eine laufende Nummer („… (#2)“)."""
+    counts: Dict[str, int] = {}
+    for drive in drives:
+        counts[drive.name] = counts.get(drive.name, 0) + 1
+    seen: Dict[str, int] = {}
+    labels = {}
+    for drive in drives:
+        parts = [drive.interconnect] if drive.interconnect else []
+        if counts[drive.name] > 1:
+            seen[drive.name] = seen.get(drive.name, 0) + 1
+            parts.append(drive.location or f"#{seen[drive.name]}")
+        labels[drive.key] = drive.name + (f" ({', '.join(parts)})" if parts else "")
+    return labels
 
 
 @dataclass
