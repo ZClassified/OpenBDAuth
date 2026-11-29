@@ -31,8 +31,8 @@ from modules.burn import checks
 from modules.burn.iso_info import IsoInfo, read_iso_info
 from modules.burn.job import BurnRun, MAX_COPIES, should_eject
 from modules.burn.model import (
-    BurnOptions, Drive, Media, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_speed, resolve_speed, slower_speed,
-    speed_factor,
+    BurnOptions, Drive, Media, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_speed, drive_labels, resolve_speed,
+    slower_speed, speed_factor,
 )
 
 POLL_MS = 200
@@ -604,7 +604,8 @@ class BurnPage(QWidget):
 
     def _update_drive_combo(self):
         current = self.combo_drive.currentData()
-        entries = [(d.key, d.name + (f" ({d.interconnect})" if d.interconnect else "")) for d in self.drives]
+        labels = drive_labels(self.drives)
+        entries = [(d.key, labels[d.key]) for d in self.drives]
         fill_combo(self.combo_drive, entries or [("", "")], current)
         several = len(self.drives) > 1
         self.combo_drive.setVisible(several)
@@ -809,7 +810,8 @@ class BurnPage(QWidget):
         eject = should_eject(self._copy, self._copies, self.eject_after)
         if self._copies > 1:
             self._log(self.t("burn_log_copy", n=self._copy, total=self._copies))
-        self._log(self.t("burn_log_start", iso=self.iso_path, drive=drive.name))
+        self._log(self.t("burn_log_start", iso=self.iso_path,
+                         drive=drive.name + (f" ({drive.location})" if drive.location else "")))
         if not speed:
             self._log(self.t("burn_log_speed_drive"))
         elif self.speed:

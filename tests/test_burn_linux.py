@@ -217,6 +217,56 @@ class TestVerify(unittest.TestCase):
         with self.assertRaises(BurnCancelled):
             verify.compare_with_device(self.copy(), self.iso, FakeReport(cancel_after=0), size_wait=0)
 
+    def test_reload_makes_the_new_size_visible(self):
+        """Nach dem Brennen meldet Linux die Disc zu klein; nach Auswerfen und Einziehen stimmt die Größe."""
+        disc = os.path.join(self.tmp, "disc.img")
+        with open(disc, "wb") as f:
+            f.write(b"\0" * 2048)                 # wie die 1 073 741 312 Byte des Kernels: kleiner als die ISO
+        calls = []
+
+        def reload():
+            calls.append(1)
+            shutil.copy(self.iso, disc)
+            return True
+
+        report = FakeReport()
+        self.assertTrue(verify.compare_with_device(disc, self.iso, report, size_wait=5, reload=reload, reload_after=0))
+        self.assertEqual(calls, [1])
+        self.assertEqual(report.shares[-1], 1.0)
+
+    def test_failed_reload_is_reported_and_tried_once(self):
+        disc = os.path.join(self.tmp, "short.img")
+        with open(disc, "wb") as f:
+            f.write(b"\0" * 2048)
+        calls = []
+        report = FakeReport()
+        self.assertFalse(verify.compare_with_device(disc, self.iso, report, size_wait=0,
+                                                    reload=lambda: calls.append(1) or False, reload_after=0))
+        self.assertEqual(calls, [1])
+        self.assertEqual(len(report.lines), 3)      # neu einlesen, gescheitert, nicht prüfbar
+
+    def _reload(self, which, codes):
+        import subprocess
+        backend = linux.LinuxBackend.__new__(linux.LinuxBackend)
+        backend._xorriso = "/usr/bin/xorriso"
+        results = iter(subprocess.CompletedProcess([], code, "", "eject: tray close failed") for code in codes)
+        with mock.patch.object(linux, "mount_points", return_value=[]), \
+                mock.patch.object(linux.shutil, "which", return_value=which), \
+                mock.patch.object(linux, "_run", side_effect=lambda cmd: next(results)) as run:
+            ok = backend._reload(Drive(key="/dev/sr0", name="ASUS", device="/dev/sr0"), FakeReport())
+        return ok, [c.args[0] for c in run.call_args_list]
+
+    def test_reload_ejects_and_closes_the_tray(self):
+        ok, cmds = self._reload("/usr/bin/eject", [0, 0])
+        self.assertTrue(ok)
+        self.assertEqual(cmds, [["/usr/bin/eject", "/dev/sr0"], ["/usr/bin/eject", "-t", "/dev/sr0"]])
+
+    def test_reload_without_eject_uses_xorriso_and_reports_failure(self):
+        ok, cmds = self._reload(None, [0, 1])
+        self.assertFalse(ok)
+        self.assertEqual(cmds, [["/usr/bin/xorriso", "-outdev", "/dev/sr0", "-eject", "all"],
+                                ["/usr/bin/xorriso", "-outdev", "/dev/sr0", "-toc"]])
+
 
 def _xorriso_for_tests():
     return os.environ.get("OPENBDAUTH_TEST_XORRISO") or shutil.which("xorriso")

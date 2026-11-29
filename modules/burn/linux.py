@@ -23,7 +23,10 @@ stderr; Zeilen mit „FAILURE“ oder „SORRY“ sind Fehler.
   vor einem kill -9 abzuwarten – deshalb lange Wartezeit (CANCEL_GRACE).
 - Eingehängte Disc (Desktop hängt eine BD-RE mit Daten ein): vor dem Brennen mit udisksctl bzw. umount aushängen,
   sonst bekommt xorriso das Laufwerk nicht exklusiv.
-- Prüfen: die Disc über /dev/srN zurücklesen und mit der ISO vergleichen (verify.compare_with_device).
+- Prüfen: die Disc über /dev/srN zurücklesen und mit der ISO vergleichen (verify.compare_with_device). Nach dem
+  Brennen meldet der Kernel oft noch die alte Größe (1 073 741 312 Byte, Rückmeldung eines Testers mit xorriso 1.5.6,
+  2026-11-29): Er liest die Kapazität erst nach einem Medienwechsel neu. Dann wird die Disc einmal ausgeworfen und
+  wieder eingezogen (`eject`, `eject -t`; ohne eject über xorriso), bei Slot-Laufwerken geht das nicht.
 - Auswerfen: `xorriso -outdev <dev> -eject all`.
 """
 
@@ -242,6 +245,36 @@ class LinuxBackend:
                 raise BurnError(f"Die Disc ist unter {point} eingehängt und lässt sich nicht aushängen.",
                                 PHASE_PREPARE)
 
+    def _reload(self, drive: Drive, report) -> bool:
+        """Disc auswerfen und wieder einziehen, damit der Kernel ihre neue Größe liest. True, wenn die Schublade
+        wieder zu ist."""
+        try:
+            self._unmount(drive, report)          # der Desktop hängt die frisch gebrannte Disc oft gleich ein
+        except BurnError as e:
+            report.log(str(e))
+            return False
+        eject = shutil.which("eject")
+        if eject:
+            steps = [[eject, drive.device], [eject, "-t", drive.device]]
+        elif self._xorriso:
+            steps = [[self._xorriso, "-outdev", drive.device, "-eject", "all"],
+                     [self._xorriso, "-outdev", drive.device, "-toc"]]          # zieht die Schublade beim Öffnen ein
+        else:
+            return False
+        for cmd in steps:
+            report.log("$ " + " ".join(shlex.quote(c) for c in cmd))
+            try:
+                result = _run(cmd)
+            except (OSError, subprocess.SubprocessError) as e:
+                report.log(str(e))
+                return False
+            if result.returncode != 0:
+                output = _output(result).strip()
+                if output:
+                    report.log(output.splitlines()[-1])
+                return False
+        return True
+
     def burn(self, drive: Drive, iso_path: str, options: BurnOptions, report) -> BurnResult:
         if self._xorriso is None:
             raise BurnError("xorriso fehlt", PHASE_PREPARE)
@@ -309,7 +342,7 @@ class LinuxBackend:
             return BurnResult(verified=False)
         from modules.burn.verify import compare_with_device
         report.phase(PHASE_VERIFY)
-        verified = compare_with_device(drive.device, iso_path, report)
+        verified = compare_with_device(drive.device, iso_path, report, reload=lambda: self._reload(drive, report))
         return BurnResult(verified=verified)
 
     def diagnose(self) -> str:
