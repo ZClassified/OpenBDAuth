@@ -20,7 +20,7 @@
 
 **OpenBDAuth** ist ein freies Blu-ray-Authoring-Programm. Es macht aus eigenem Videomaterial **2D- und 3D-Blu-rays (MVC)** mit **echten HDMV-Menüs** – Pfeiltasten-Navigation, mehrere Menüseiten, Kapitel-, Ton- und Untertitelmenüs – als BDMV-Ordner oder brennfertige ISO. Ein eingebauter Encoder bereitet beliebiges Material (MP4, MOV, MKV, 3D als Full-TAB/SBS) Blu-ray-gerecht vor.
 
-Alles geschieht in einer grafischen Oberfläche: Die Disc entsteht als Knoten-Graph, Menüs werden direkt im Viewer gestaltet. Die Oberfläche gibt es auf Deutsch und Englisch.
+Alles geschieht in einer grafischen Oberfläche: Die Disc entsteht als Knoten-Graph, die Buttons der Menüs werden direkt im Viewer platziert. Die Oberfläche gibt es auf Deutsch und Englisch.
 
 ![Hauptfenster von OpenBDAuth: oben das Tonmenü im Viewer, unten die Disc als Knoten-Graph, rechts der Inspektor](docs/screenshots/main-window.jpg)
 
@@ -55,7 +55,8 @@ Bevor du viele Discs brennst, teste eine auf deinem Player – dafür eignet sic
 - **Disc** – baut die Blu-ray als Knoten-Graph:
   - Start-, Film- und Menü-Knoten; eine Verbindung ist ein Sprung (Button → Film, Film-Ende → Menü, Film → Film)
   - Viewer als Menü-Designer: Buttons frei platzieren, Hilfslinien, Abstands- und Ausrichtungshilfe, Title-Safe-Rahmen; Fernbedienungs-Modus zum Durchprobieren
-  - Kapitel- und Sprachmenüs aus Vorlagen, eigene Hintergründe (Bild oder Video, mit Musik) pro Menü
+  - Menü-Design: Das Aussehen kommt aus deinem eigenen Hintergrund pro Menü – Bild oder Video, auf Wunsch mit Musik, gestaltet in deinem Grafik- oder Schnittprogramm. OpenBDAuth legt die Buttons darüber: als Text-Buttons mit eigenen Farben für normal, ausgewählt und aktiviert, oder als schlichtes Highlight (Linie, Kreis, Dreieck), wenn die Beschriftung schon im Hintergrund steht
+  - Kapitel- und Sprachmenüs in einem Schritt, angelegt aus den Kapiteln, Ton- und Untertitelspuren des Films, mit fertig verdrahteten Buttons, Seiten und Navigation. Danach sind es normale Menüs, die du frei bearbeitest; es gibt keine Design-Vorlagen und keine Bindung an eine Vorgabe
   - 3D-Filme wahlweise in 2D starten („Play 2D“)
   - Prüfung vor dem Export und **Disc-Simulator**: das Projekt oder eine fertige Disc mit virtueller Fernbedienung durchklicken, ohne zu brennen
 - **Brennen** – schreibt eine fertige ISO 1:1 auf Blu-ray (Windows, macOS und Linux):
@@ -187,6 +188,7 @@ Ein Teil der Tests braucht ffmpeg mit libx264 und tsMuxeR (sonst übersprungen).
 | [HARDWARE_TESTS.md](HARDWARE_TESTS.md) | Brenntests je Version, Player und Fernseher |
 | [docs/mvc/](docs/mvc/README.md) | eigener MVC-Encoder für Blu-ray 3D: Wissen, Phasen, Messungen |
 | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | mitgelieferte Fremdkomponenten und ihre Lizenzen |
+| [NOTICE](NOTICE) | Copyright und Namensnennung, in Forks zu behalten |
 
 ## Projektstruktur
 
@@ -204,6 +206,7 @@ Ein Teil der Tests braucht ffmpeg mit libx264 und tsMuxeR (sonst übersprungen).
 
 ## Rechtliches
 
+- **Copyright:** © 2026 ZClassified – Original-Repository: [github.com/ZClassified/OpenBDAuth](https://github.com/ZClassified/OpenBDAuth). Forks und abgeleitete Werke müssen die Datei [NOTICE](NOTICE) behalten und OpenBDAuth und dieses Repository als Ursprung nennen.
 - **Lizenz:** Apache License 2.0 mit Commons Clause ([LICENSE](LICENSE)). Du darfst OpenBDAuth kostenlos nutzen, auch kommerziell, und die damit erstellten Discs verkaufen. Nicht erlaubt ist, OpenBDAuth selbst, eine veränderte Version oder Teile davon zu verkaufen. Versionen bis einschließlich 1.36.0 sind unter GPL-3.0 erschienen und bleiben unter dieser Lizenz verfügbar. Mitgelieferte Fremdkomponenten (FFmpeg mit x264, tsMuxeR, Qt, Pillow, Python, Schriften) stehen unter ihren eigenen Lizenzen, siehe [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - **Warum „Open“?** Der Quellcode ist offen und OpenBDAuth ist kostenlos, für alle und für immer. Du darfst ihn lesen, ändern und weitergeben. Nur verkaufen darf ihn niemand. Deshalb gilt OpenBDAuth formal als „Source Available“ und nicht als „Open Source“ im Sinne der OSI.
 - **Kein Kopierschutz:** OpenBDAuth erstellt Discs aus eigenem Material. Es umgeht keinen Kopierschutz und entschlüsselt keine Inhalte.

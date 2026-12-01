@@ -12,7 +12,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from PySide6 import QtGui
 from PySide6.QtWidgets import QApplication, QLabel
 
-from core.constants import APP_VERSION
+from core.constants import APP_AUTHOR, APP_COPYRIGHT, APP_URL, APP_VERSION
 from core.release_notes import RELEASES, Notes, Release
 from gui.studio.about_dialog import (
     AboutDialog, TAB_LICENSES, TAB_NEWS, TAB_OVERVIEW, TAB_SHORTCUTS, components, news_html, shortcut_groups,
@@ -58,6 +58,23 @@ class TestAboutDialog(unittest.TestCase):
         for name in ("Qt / PySide6", "Pillow", "tsMuxeR", "FFmpeg", "Liberation Sans", "Noto Sans", "Python"):
             self.assertIn(name, names)
         self.assertTrue(all(len(c) == 4 and all(c) for c in components("en")))
+
+    def test_copyright_and_repository(self):
+        """Kopfzeile und Lizenzseite nennen Rechteinhaber und Original-Repository; NOTICE liegt bei."""
+        for lang in ("de", "en"):
+            dialog = AboutDialog(lang, TAB_LICENSES)
+            self.addCleanup(dialog.close)
+            credit = dialog.findChild(QLabel, "about_credit")
+            self.assertIn(APP_COPYRIGHT, credit.text())
+            self.assertIn(f'href="{APP_URL}"', credit.text())
+            self.assertTrue(credit.openExternalLinks())
+            texts = " ".join(label.text() for label in dialog.findChildren(QLabel))
+            self.assertIn(f"OpenBDAuth {APP_COPYRIGHT}, {APP_URL}", texts)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "NOTICE"), encoding="utf-8") as f:
+            notice = f.read()
+        self.assertIn(APP_AUTHOR, notice)
+        self.assertIn(APP_URL, notice)
 
     def test_both_languages_have_the_same_shortcuts(self):
         de, en = shortcut_groups(True), shortcut_groups(False)
