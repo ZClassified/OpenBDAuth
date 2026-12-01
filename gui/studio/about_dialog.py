@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QHeaderView, QAbstractItemView, QWidget, QScrollArea, QFrame, QButtonGroup, QTextBrowser,
 )
 
-from core.constants import APP_NAME, APP_VERSION
+from core.constants import APP_COPYRIGHT, APP_NAME, APP_URL, APP_VERSION
 from core.release_notes import RELEASES, date_text
 from gui.icons import app_icon
 
@@ -28,7 +28,7 @@ QFrame#about_header { background-color: #202024; border-bottom: 1px solid #2E2E3
 QFrame#about_tabs { background-color: #1C1C1F; border-bottom: 1px solid #2E2E33; }
 QFrame#about_footer { background-color: #1C1C1F; border-top: 1px solid #2E2E33; }
 QLabel#about_title { font-size: 17px; font-weight: 600; color: #FAFAFA; background: transparent; }
-QLabel#about_version, QLabel#about_subtitle { color: #A1A1AA; background: transparent; }
+QLabel#about_version, QLabel#about_subtitle, QLabel#about_credit { color: #A1A1AA; background: transparent; }
 QLabel#about_section { color: #A1A1AA; font-size: 11px; font-weight: 600; letter-spacing: 1px; }
 QPushButton#about_tab {
     background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0;
@@ -177,7 +177,12 @@ def components(de: bool) -> List[Tuple[str, str, str, str]]:
 
 
 def licenses_text(de: bool) -> str:
-    return ("OpenBDAuth verwendet die folgenden Open-Source-Komponenten. FFmpeg und tsMuxeR liegen dem Programm bei "
+    own = (f"OpenBDAuth {APP_COPYRIGHT}, {APP_URL}. Lizenz: Apache-2.0 mit Commons Clause "
+           "(LICENSE, NOTICE im Programmordner); Versionen bis 1.36.0 unter GPL-3.0.\n\n"
+           if de else
+           f"OpenBDAuth {APP_COPYRIGHT}, {APP_URL}. License: Apache-2.0 with the Commons Clause "
+           "(LICENSE, NOTICE in the program folder); versions up to 1.36.0 under GPL-3.0.\n\n")
+    return own + ("OpenBDAuth verwendet die folgenden Open-Source-Komponenten. FFmpeg und tsMuxeR liegen dem Programm bei "
             "und werden als eigene Programme aufgerufen. Die vollständigen Lizenztexte liegen im Programmordner "
             "unter licenses/, Versionen und Quellen in THIRD_PARTY_LICENSES.md."
             if de else
@@ -257,6 +262,12 @@ class AboutDialog(QDialog):
         subtitle = QLabel("Blu-ray-Authoring mit Menüs" if de else "Blu-ray authoring with menus")
         subtitle.setObjectName("about_subtitle")
         head.addWidget(subtitle)
+        link = APP_URL.removeprefix("https://")
+        credit = QLabel(f'{APP_COPYRIGHT} · <a href="{APP_URL}" style="color: #FBBF24;">{link}</a>')
+        credit.setObjectName("about_credit")
+        credit.setTextFormat(Qt.RichText)
+        credit.setOpenExternalLinks(True)
+        head.addWidget(credit)
         layout.addWidget(header)
 
         tabs = QFrame()

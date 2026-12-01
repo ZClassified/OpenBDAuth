@@ -8,6 +8,9 @@ from typing import Dict, List, Tuple
 
 APP_NAME = "OpenBDAuth"
 APP_VERSION = "1.40.1"
+APP_AUTHOR = "ZClassified"
+APP_URL = "https://github.com/ZClassified/OpenBDAuth"
+APP_COPYRIGHT = f"© 2026 {APP_AUTHOR}"
 
 # ----------------------------------------------------------------------
 # 1. PINNED LANGUAGES (Häufigste Sprachen an oberster Stelle)

@@ -189,6 +189,7 @@ The documentation files are currently in German.
 | [HARDWARE_TESTS.md](HARDWARE_TESTS.md) | burn tests per version, player and TV |
 | [docs/mvc/](docs/mvc/README.md) | own MVC encoder for Blu-ray 3D: background, phases, measurements |
 | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | bundled third-party components and their licenses |
+| [NOTICE](NOTICE) | copyright and attribution, to be kept in forks |
 
 ## Project structure
 
@@ -206,6 +207,7 @@ The documentation files are currently in German.
 
 ## Legal
 
+- **Copyright:** © 2026 ZClassified – original repository: [github.com/ZClassified/OpenBDAuth](https://github.com/ZClassified/OpenBDAuth). Forks and derived works must keep the [NOTICE](NOTICE) file and name OpenBDAuth and this repository as their origin.
 - **License:** Apache License 2.0 with the Commons Clause ([LICENSE](LICENSE)). You may use OpenBDAuth for free, also commercially, and sell the discs you make with it. You may not sell OpenBDAuth itself, a modified version of it, or parts of it. Versions up to and including 1.36.0 were released under GPL-3.0 and stay available under it. Bundled third-party components (FFmpeg with x264, tsMuxeR, Qt, Pillow, Python, fonts) are under their own licenses, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - **Why "Open"?** The source code is open, and OpenBDAuth is free – for everyone, for good. You may read it, change it and share it. The only thing nobody may do is sell it. That is why OpenBDAuth is formally "source available" rather than "open source" as defined by the OSI.
 - **No copy protection:** OpenBDAuth creates discs from your own material. It does not circumvent copy protection and does not decrypt content.

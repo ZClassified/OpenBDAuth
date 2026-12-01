@@ -187,6 +187,7 @@ Ein Teil der Tests braucht ffmpeg mit libx264 und tsMuxeR (sonst übersprungen).
 | [HARDWARE_TESTS.md](HARDWARE_TESTS.md) | Brenntests je Version, Player und Fernseher |
 | [docs/mvc/](docs/mvc/README.md) | eigener MVC-Encoder für Blu-ray 3D: Wissen, Phasen, Messungen |
 | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | mitgelieferte Fremdkomponenten und ihre Lizenzen |
+| [NOTICE](NOTICE) | Copyright und Namensnennung, in Forks zu behalten |
 
 ## Projektstruktur
 
@@ -204,6 +205,7 @@ Ein Teil der Tests braucht ffmpeg mit libx264 und tsMuxeR (sonst übersprungen).
 
 ## Rechtliches
 
+- **Copyright:** © 2026 ZClassified – Original-Repository: [github.com/ZClassified/OpenBDAuth](https://github.com/ZClassified/OpenBDAuth). Forks und abgeleitete Werke müssen die Datei [NOTICE](NOTICE) behalten und OpenBDAuth und dieses Repository als Ursprung nennen.
 - **Lizenz:** Apache License 2.0 mit Commons Clause ([LICENSE](LICENSE)). Du darfst OpenBDAuth kostenlos nutzen, auch kommerziell, und die damit erstellten Discs verkaufen. Nicht erlaubt ist, OpenBDAuth selbst, eine veränderte Version oder Teile davon zu verkaufen. Versionen bis einschließlich 1.36.0 sind unter GPL-3.0 erschienen und bleiben unter dieser Lizenz verfügbar. Mitgelieferte Fremdkomponenten (FFmpeg mit x264, tsMuxeR, Qt, Pillow, Python, Schriften) stehen unter ihren eigenen Lizenzen, siehe [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - **Warum „Open“?** Der Quellcode ist offen und OpenBDAuth ist kostenlos, für alle und für immer. Du darfst ihn lesen, ändern und weitergeben. Nur verkaufen darf ihn niemand. Deshalb gilt OpenBDAuth formal als „Source Available“ und nicht als „Open Source“ im Sinne der OSI.
 - **Kein Kopierschutz:** OpenBDAuth erstellt Discs aus eigenem Material. Es umgeht keinen Kopierschutz und entschlüsselt keine Inhalte.
