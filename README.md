@@ -20,7 +20,7 @@
 
 **OpenBDAuth** is a free Blu-ray authoring tool. It turns your own footage into **2D and 3D Blu-rays (MVC)** with **real HDMV menus** – arrow-key navigation, multiple menu pages, chapter, audio and subtitle menus – as a BDMV folder or a ready-to-burn ISO. A built-in encoder prepares any source material (MP4, MOV, MKV, 3D as Full-TAB/SBS) for Blu-ray.
 
-Everything happens in a graphical interface: the disc is built as a node graph, menus are designed directly in the viewer. The interface is available in English and German.
+Everything happens in a graphical interface: the disc is built as a node graph, menu buttons are placed directly in the viewer. The interface is available in English and German.
 
 ![OpenBDAuth main window: audio menu in the viewer above, the disc as a node graph below, inspector on the right](docs/screenshots/main-window.jpg)
 
@@ -55,7 +55,8 @@ Before burning many discs, test one on your player – a BD-RE is ideal for that
 - **Disc** – builds the Blu-ray as a node graph:
   - Start, film and menu nodes; a connection is a jump (button → film, end of film → menu, film → film)
   - The viewer is the menu designer: place buttons freely, guide lines, spacing and alignment snapping, title-safe frame; remote-control mode to try it out
-  - Chapter and language menus from templates, custom backgrounds (image or video, with music) per menu
+  - Menu design: the look comes from your own background per menu – an image or video, optionally with music, made in your design or editing software. OpenBDAuth places the buttons on top: as text buttons with their own colors for normal, selected and activated, or as a plain highlight (line, circle, triangle) when the label is already part of the background
+  - Chapter and language menus in one step, created from the film's chapters, audio and subtitle tracks with buttons, pages and navigation already wired. Afterwards they are ordinary menus you edit freely; there are no design templates and no ties to a preset
   - 3D films can optionally start in 2D ("Play 2D")
   - Check before export and a **disc simulator**: click through the project or a finished disc with a virtual remote, without burning
 - **Burn** – writes a finished ISO 1:1 to Blu-ray (Windows, macOS and Linux):
