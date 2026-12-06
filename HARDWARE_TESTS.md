@@ -35,6 +35,18 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 
 ## Testläufe (neueste zuerst)
 
+### 2026-12-06 · v1.40.1-dev (Branch `feature/uhd`) · `UHD_PALETTE_TEST.iso`, `UHD_PALETTE_TEST2.iso` · Gegenprobe Weißwert der Grafik über HDR (UHD-Plan, Phase 0.7 / 5)
+
+- **Inhalt:** Wie `UHD_HDR_GRAPHICS.iso` gebaut (Version 3 von Hand, Plan Anhang A). Film: `4K HDR.mov` dreimal hintereinander (33 s, HEVC 2160p25 HDR10), vier PG-Spuren: A wie heute, B 100, C 203, D 300 cd/m². Menü-Hintergrund: Standbild aus dem Film (HDR10). Palette von IG und PG umgerechnet: RGB mit Gamma 2,4 linear, × Weißwert, BT.709 → BT.2020, PQ, YCbCr BT.2020nc begrenzt (Weiß 100 / 203 / 300 cd/m² → Y = 127 / 143 / 152). Disc 1: vier Menüs (203 / 100 / 300 / wie heute) mit Wechsel-Buttons. Disc 2: ein Menü in 300 cd/m² mit Untertitel-Buttons A–D und Aus, Untertitel alle 2 s neu. BD-RE (25 GB) mit OpenBDAuth (IMAPI2, 2x), geprüft: gleich der ISO.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Menü | Disc 1: Weiß der Buttons in **300 cd/m²** wirkt am besten. |
+| Sony UBP-X700 | LG OLED55C27LA | ❌ Untertitel (Disc 1) | Keine Untertitel zu sehen. Je Spur gab es nur einen Untertitel von 0,5 bis 33 s; vermutete Ursache: wird PG erst während des Untertitels eingeschaltet, zeigt der Player bis zum nächsten nichts. |
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Untertitel (Disc 2) | Untertitel sichtbar. **203 und 300 cd/m²** sehen am besten aus. |
+
+- **Folgerung:** Weißwert für Buttons über HDR: 300 cd/m². Untertitel: Vorgabe 203 cd/m², einstellbar (Plan Phase 5). Die Umrechnung oben ist damit auf Hardware belegt.
+
 ### 2026-11-28 · v1.40.1-dev (Branch `feature/uhd`) · `UHD_HDR_GRAPHICS.iso` · Grafik und Untertitel über HDR (UHD-Plan, Phase 0.7 b und c)
 
 - **Inhalt:** Wie `UHD_MENU_TEST.iso` gebaut (Version 3 von Hand, Plan Anhang A), zwei Menüs mit HEVC-2160p-Hintergrund: Variante 1 **HDR10** (BT.2020, PQ, Mastering P3-D65 1000/0,0001 cd/m², MaxCLL/MaxFALL 1000/203; Playlist mit Bereich/Farbraum `0x12` und Erweiterung 3.5 aus tsMuxeR), Variante 2 dasselbe in **SDR** BT.709. Im Bild eine Treppe mit 13 Feldern 0 … 1000 cd/m² (Signalwerte im Strom nachgemessen, ±3 Codewerte), Titel in 203 cd/m², Beschriftung in 100 cd/m². Text-Buttons wie heute (Palette: weiß, gewählt gelb, BT.709-Werte). Beide Filme mit SRT-Untertiteln (PG 1920×1080, weißer Text wie heute); tsMuxeR legt PG im HDR-Film auf PID `0x12A0`, im SDR-Film auf `0x1200`. BD-RE (25 GB) mit OpenBDAuth (IMAPI2, 2x), geprüft: gleich der ISO.

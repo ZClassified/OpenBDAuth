@@ -177,7 +177,8 @@ nur die technischen Angaben (Codec, Auflösung, Bildrate, Dynamikbereich, Metada
 **Entscheidung (2026-11-28): Weiter.** 0.2, 0.4, 0.5 und 0.7 sind auf dem X700 belegt. Aus 0.7 folgt eine Pflicht
 für Phase 5: Über HDR-Video rechnet der Player die Palette von Menü-Buttons und Untertiteln nicht um, sondern liest sie
 als BT.2020/PQ. OpenBDAuth muss sie selbst umrechnen (Helligkeit für Weiß, z. B. 203 cd/m² nach ITU-R BT.2408, und
-Farben nach BT.2020). Gegenprobe mit umgerechneter Palette steht noch aus.
+Farben nach BT.2020). Gegenprobe mit umgerechneter Palette (2026-12-06, `HARDWARE_TESTS.md`): Weiß der Buttons
+**300 cd/m²**, Untertitel **203 cd/m²** als Vorgabe (203 und 300 gut, 100 zu dunkel; Entscheidung 2026-12-06).
 
 ---
 
@@ -354,15 +355,23 @@ das ab). Die Feldliste aus Anhang A (Phase 0.4) ist die Vorlage.
 - Grafik bleibt 1920×1080; `modules/igs` ändert sich im Kern nicht.
 - **Menü-Hintergrund** (`modules/menu_author.py`): wird mit x265 statt x264 kodiert, in Auflösung (nach Phase 0.5)
   und Dynamikbereich der Disc. Bei HDR10 wird das Hintergrundbild aus SDR nach PQ umgerechnet, mit einem festen
-  Weißwert für Grafik (Ausgangspunkt 203 Nits nach ITU-R BT.2408; endgültiger Wert nach Phase 0.7). Das Ergebnis
+  Weißwert für Grafik (Ausgangspunkt 203 Nits nach ITU-R BT.2408; zu prüfen, ob 300 wie die Buttons besser passt). Das Ergebnis
   bekommt eigene HDR10-Metadaten.
 - **Palette der Buttons** (`modules/igs/palette.py`): Umrechnung so, dass Buttons auf HDR-Hintergrund und über dem
   HDR-Film in der gewünschten Helligkeit erscheinen. Belegt durch 0.7 (X700): Über HDR wird die Palette als
   BT.2020/PQ gelesen, ohne Umrechnung durch den Player; heutiges Weiß (Y = 235) erscheint mit ca. 750–1000 cd/m².
   Die Palette wird deshalb bei HDR selbst umgerechnet: Helligkeit über PQ, Farben von BT.709 nach BT.2020
-  (Matrix BT.2020nc für YCbCr). Über SDR-Video bleibt sie wie heute.
+  (Matrix BT.2020nc für YCbCr). Über SDR-Video bleibt sie wie heute. Weiß = **300 cd/m²** (Gegenprobe 2026-12-06,
+  X700: 100 / 203 / 300 / wie heute verglichen, 300 wirkte am besten). Umrechnung, auf Hardware belegt: RGB mit
+  Gamma 2,4 linearisieren, × Weißwert, Primärfarben BT.709 → BT.2020, PQ, YCbCr BT.2020nc mit begrenztem Bereich
+  (Weiß 100 / 203 / 300 cd/m² → Y = 127 / 143 / 152).
+  Für User wählbar (je Disc): **300 cd/m²** (Vorgabe) oder **„Hell“** = Palette wie bisher, nicht umgerechnet
+  (Weiß nahe am Spitzenwert des Fernsehers, ca. 750–1000 cd/m² auf dem X700; Farben bleiben BT.709-Werte).
+  Entscheidung 2026-12-06.
 - **PG-Untertitel** (`modules/subtitles/srt_to_sup.py`): dieselbe Regel für die Helligkeit wie bei den Buttons. Für
-  User einstellbar: Helligkeit der Untertitel in Nits (mit Vorgabe).
+  User einstellbar: Helligkeit der Untertitel in Nits (mit Vorgabe). Vorgabe **203 cd/m²** (Gegenprobe 2026-12-06: 203 und
+  300 cd/m² gut, 100 zu dunkel). Nebenbefund: `rgba_to_ycbcr_bt709` schreibt heute vollen Bereich (Weiß Y = 255), die IG-Palette
+  begrenzten (Y = 235).
 - **Vorschau im Viewer** (`gui/studio/viewer.py`): Der Bildschirm der Oberfläche ist SDR. HDR-Hintergründe und
   Filmbilder werden für die Anzeige heruntergerechnet (ffmpeg `zscale` + `tonemap`). Der Hinweis „Vorschau, auf dem
   Fernseher heller“ wird angezeigt. Die Grafik wird so gezeigt, wie sie relativ zum Bild wirkt.
@@ -412,8 +421,8 @@ Erst wenn alles besteht, wird `feature/uhd` in `main` übernommen und als eine V
 5. Grenzen für GOP, Level und Tier. Teilweise belegt durch x265 `--uhd-bd` (Level 5.1 High Tier, geschlossene
    GOPs, höchstens eine Sekunde, höchstens 6 Referenzen); Gegenprobe mit tsMuxeR/libbluray offen.
 6. ~~Wie der Player SDR-Grafik (IG, PG) auf HDR abbildet~~ – gar nicht: Über HDR liest der X700 die Palette als
-   BT.2020/PQ (0.7, 2026-11-28). Offen: welcher Wert für Weiß (Gegenprobe mit 100 / 203 / 300 cd/m²), ob ein
-   zweiter Player das genauso macht.
+   BT.2020/PQ (0.7, 2026-11-28). Weiß: Buttons 300 cd/m², Untertitel 203 cd/m² als Vorgabe (Gegenprobe 2026-12-06).
+   Offen: ob ein zweiter Player das genauso macht.
 7. Player-Register für UHD im Simulator.
 8. BDXL unter IMAPI2, macOS und Linux; Profil und Abschluss bei BD-R XL.
 9. Enthält die mitgelieferte ffmpeg-Version auf allen Systemen `libx265` mit 10 Bit? Windows: ja; Linux/macOS: CI-Lauf.
