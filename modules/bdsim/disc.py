@@ -5,6 +5,8 @@ Leser für eine fertige BDMV-Struktur (BD-ROM Part 3):
 - MovieObject.bdmv -> MovieObjects mit HDMV-Befehlen
 - PLAYLIST/*.mpls  -> PlayItems, Spuren (STN), SubPaths, Kapitelmarken, 3D-Erweiterung
 - IG-Menüstrom     -> Seiten, Buttons, Befehle, Paletten, Grafiken (ICS/PDS/ODS)
+- Ultra HD Blu-ray (Version 3): Kennung 0300 aller Dateien, UHD-Disc-Info aus index.bdmv (Erweiterung 3.1), Video
+  HEVC mit Dynamikbereich in der STN, statische HDR-Metadaten der Playlists (Erweiterung 3.5)
 
 Die Leser sind unabhängig von den Generatoren in modules/bdmv, modules/mpls und modules/igs,
 damit der Simulator prüft, was tatsächlich auf der Disc steht.
@@ -51,11 +53,40 @@ class IndexEntry:
 
 
 @dataclass
+class UhdInfo:
+    """Erweiterung 3.1 von index.bdmv (Ultra HD Blu-ray)."""
+    disc_type: int
+    exist_4k: bool
+    hdr_flags: int                    # Bit 0 SDR, Bit 1 HDR10 (libbluray: weitere Bits Dolby Vision, HDR10+)
+
+
+HDR_FLAG_SDR, HDR_FLAG_HDR10 = 1, 2
+
+
+@dataclass
 class DiscIndex:
     first_play: IndexEntry
     top_menu: IndexEntry
     titles: List[IndexEntry]          # titles[0] = Titel 1
     has_3d_content: bool = False
+    version: str = "0200"             # aus der Kennung, z. B. "0300" bei Ultra HD Blu-ray
+    uhd: Optional[UhdInfo] = None
+
+
+def _extension_entries(data: bytes, start: int) -> List[Tuple[int, int, bytes]]:
+    """ExtensionData (BD-ROM Part 3): (ID1, ID2, Daten) je Eintrag; Adressen zählen ab dem Längenfeld."""
+    if not start or start + 12 > len(data):
+        return []
+    entries = []
+    num_entries = data[start + 11]
+    pos = start + 12
+    for _ in range(num_entries):
+        if pos + 12 > len(data):
+            break
+        id1, id2, addr, length = struct.unpack(">HHII", data[pos:pos + 12])
+        entries.append((id1, id2, data[start + addr:start + addr + length]))
+        pos += 12
+    return entries
 
 
 def _read_index_entry(data: bytes, pos: int) -> IndexEntry:
@@ -81,7 +112,11 @@ def read_index(path: str) -> DiscIndex:
     top_menu = _read_index_entry(data, pos + 12)
     num_titles = struct.unpack(">H", data[pos + 24:pos + 26])[0]
     titles = [_read_index_entry(data, pos + 26 + 12 * i) for i in range(num_titles)]
-    return DiscIndex(first_play, top_menu, titles, has_3d)
+    uhd = None
+    for id1, id2, payload in _extension_entries(data, struct.unpack(">I", data[12:16])[0]):
+        if (id1, id2) == (3, 1) and len(payload) >= 7:          # Längenfeld, disc_type/4K, reserviert, hdr_flags
+            uhd = UhdInfo(payload[4] >> 4, bool(payload[4] & 1), payload[6])
+    return DiscIndex(first_play, top_menu, titles, has_3d, _version(data), uhd)
 
 
 # ─────────────────────────────── MovieObject.bdmv ───────────────────────────────
@@ -123,6 +158,9 @@ class StreamRef:
     subclip_id: int = 0
     coding_type: int = 0
     lang: str = ""
+    video_format: int = 0        # nur Video: 4 = 1080i, 6 = 1080p, 8 = 2160p …
+    dynamic_range: int = 0       # nur Video in Version 3: 0 = SDR, 1 = HDR10, 2 = Dolby Vision …
+    color_space: int = 0         # nur Video in Version 3: 1 = BT.709, 2 = BT.2020
 
 
 @dataclass
@@ -156,6 +194,22 @@ class Playlist:
     subpaths: List[SubPath]
     marks: List[PlaylistMark]
     is_3d: bool = False
+    version: str = "0200"
+    static_hdr: Optional[Tuple[int, ...]] = None    # Erweiterung 3.5: G, B, R, WP (je x, y), max/min, MaxCLL, MaxFALL
+
+    @property
+    def video(self) -> Optional[StreamRef]:
+        streams = self.items[0].streams if self.items else []
+        return next((s for s in streams if s.kind == "video"), None)
+
+    @property
+    def is_hdr10(self) -> bool:
+        video = self.video
+        return video is not None and video.dynamic_range == 1
+
+    @property
+    def max_cll(self) -> int:
+        return self.static_hdr[10] if self.static_hdr else 0
 
     @property
     def duration_sec(self) -> float:
@@ -198,6 +252,10 @@ def _read_stream_entry(data: bytes, pos: int, kind: str) -> Tuple[StreamRef, int
         elif kind == "pg" and ref.coding_type == 0x92 and len(attr) >= 5:
             lang = attr[2:5]
         ref.lang = lang.decode("ascii", "replace")
+        if kind == "video" and len(attr) >= 2:
+            ref.video_format = attr[1] >> 4
+            if len(attr) >= 3:
+                ref.dynamic_range, ref.color_space = attr[2] >> 4, attr[2] & 0x0F
     return ref, pos + 1 + attr_len
 
 
@@ -258,18 +316,17 @@ def read_playlist(path: str, playlist_id: int) -> Playlist:
         marks.append(PlaylistMark(mark_type, item_ref, stamp))
         mpos += 14
 
-    # ExtensionData: ID1 = 2 kennzeichnet die 3D-Erweiterungen (STN_table_SS, SubPath-Erweiterung für MVC)
-    is_3d = False
-    if ext_start and ext_start + 12 <= len(data):
-        num_entries = data[ext_start + 11]
-        epos = ext_start + 12
-        for _ in range(num_entries):
-            id1 = struct.unpack(">H", data[epos:epos + 2])[0]
-            if id1 == 2:
-                is_3d = True
-            epos += 12
+    # ExtensionData: ID1 = 2 kennzeichnet die 3D-Erweiterungen (STN_table_SS, SubPath-Erweiterung für MVC),
+    # 3/5 die statischen HDR-Metadaten (Länge, Anzahl + 3 reserviert, je Eintrag 4 Bytes Typ + 12 Werte)
+    is_3d, static_hdr = False, None
+    for id1, id2, payload in _extension_entries(data, ext_start):
+        if id1 == 2:
+            is_3d = True
+        elif (id1, id2) == (3, 5) and len(payload) >= 36 and payload[4]:
+            values = struct.unpack(">12H", payload[12:36])
+            static_hdr = values if any(values) else None          # Nullen = keine Metadaten (SDR, tsMuxeR)
 
-    return Playlist(playlist_id, items, subpaths, marks, is_3d)
+    return Playlist(playlist_id, items, subpaths, marks, is_3d, _version(data), static_hdr)
 
 
 # ─────────────────────────────── IG-Menüstrom ───────────────────────────────
@@ -519,6 +576,11 @@ class Disc:
     playlists: Dict[int, Playlist]
     compositions: Dict[int, Composition]           # playlist_id -> Menü
     read_problems: List[str] = field(default_factory=list)
+    versions: Dict[str, str] = field(default_factory=dict)     # Datei (z. B. "PLAYLIST/00000.mpls") -> "0300"
+
+    @property
+    def is_uhd(self) -> bool:
+        return self.index.version == "0300"
 
     @property
     def scratch_registers(self) -> frozenset:
@@ -594,7 +656,28 @@ def load_disc(path: str) -> Disc:
             except (DiscReadError, struct.error, IndexError) as ex:
                 problems.append(tr("sim_menu_unreadable", pl=f"{pl_id:05d}", err=ex))
 
-    return Disc(bdmv_dir, index, movie_objects, playlists, compositions, problems)
+    return Disc(bdmv_dir, index, movie_objects, playlists, compositions, problems, _file_versions(bdmv_dir))
+
+
+def _version(data: bytes) -> str:
+    return data[4:8].decode("ascii", "replace")
+
+
+def _file_versions(bdmv_dir: str) -> Dict[str, str]:
+    """Version aus der Kennung jeder Strukturdatei (index, MovieObject, Playlists, Clip-Infos)."""
+    names = ["index.bdmv", "MovieObject.bdmv"]
+    for folder, ext in (("PLAYLIST", ".mpls"), ("CLIPINF", ".clpi")):
+        path = os.path.join(bdmv_dir, folder)
+        if os.path.isdir(path):
+            names += [f"{folder}/{n}" for n in sorted(os.listdir(path)) if n.lower().endswith(ext)]
+    versions = {}
+    for name in names:
+        try:
+            with open(os.path.join(bdmv_dir, *name.split("/")), "rb") as f:
+                versions[name] = _version(f.read(8))
+        except OSError:
+            continue
+    return versions
 
 
 def _read_file(path: str) -> bytes:

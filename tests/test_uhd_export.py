@@ -116,9 +116,9 @@ class Export(unittest.TestCase):
         os.makedirs(out, exist_ok=True)
         project.settings.output_path, project.settings.export_format = out, fmt
         plan = build_export_plan(project)
-        logs = []
+        logs, self.ready = [], []
         ok, _msg = export_disc(plan.project_state, logs.append, lambda _r: None, plan.pages_specs,
-                               on_disc_ready=lambda _d: self.fail("Simulator darf UHD noch nicht lesen"))
+                               on_disc_ready=self.ready.append)
         self.assertTrue(ok, "\n".join(logs[-15:]))
         return out, logs
 
@@ -128,7 +128,7 @@ class Export(unittest.TestCase):
                            ("PLAYLIST/00000.mpls", b"MPLS0300"), ("CLIPINF/00000.clpi", b"HDMV0300")):
             with open(os.path.join(out, "BDMV", rel), "rb") as f:
                 self.assertEqual(f.read(8), magic, rel)
-        self.assertIn(tr("log_uhd_no_simulation", "de"), logs)
+        self.assertEqual(len(self.ready), 1)                                # Simulator prüft auch UHD (Phase 7)
 
     def test_folder_with_menu(self):
         """Menü auf einer UHD-Disc mit HDR10-Film: Film (tsMuxeR), Hintergrund (HEVC 2160p HDR10, tsMuxeR) und die
@@ -159,7 +159,28 @@ class Export(unittest.TestCase):
             index = f.read()
         self.assertEqual(index[-8:-6], bytes([0x51, 0]))                    # 4K
         self.assertEqual(index[-6], 2)                                      # HDR10 (der Film)
-        self.assertIn(tr("log_uhd_no_simulation", "de"), logs)
+        self.assertEqual(len(self.ready), 1)
+        self.check_simulator(out)
+
+    def check_simulator(self, out):
+        """Phase 7: der Simulator liest die fertige UHD-Disc, spielt sie ohne Fehler und Warnungen durch und zeigt
+        die Buttons in den entworfenen Farben (Weiß bei 300 cd/m² zurückgerechnet)."""
+        from modules.bdsim.disc import load_disc
+        from modules.bdsim.explore import describe_disc, explore
+        from modules.bdsim.graphics import ButtonImages, menu_hdr_white
+        disc = load_disc(out)
+        self.assertTrue(disc.is_uhd)
+        self.assertEqual(set(disc.versions.values()), {"0300"})
+        report = explore(disc)
+        self.assertTrue(report.ok, [f.text for f in report.findings])
+        self.assertIn(tr("sim_uhd_disc", range="HDR10"), describe_disc(disc))
+        white = menu_hdr_white(disc.playlists[0])
+        self.assertEqual(white, 300.0)
+        comp = disc.compositions[0]
+        page = comp.pages[0]
+        _w, _h, rgba = ButtonImages(comp, white).rgba(page.buttons()[0].normal[0], page.palette_id)
+        opaque = [rgba[i:i + 3] for i in range(0, len(rgba), 4) if rgba[i + 3] == 255]
+        self.assertGreaterEqual(max(max(px) for px in opaque), 250)
 
     def test_menu_bright(self):
         """„Hell“: Palette der Buttons wie bisher (BT.709, Weiß Y = 235), Hintergrund trotzdem HDR10."""

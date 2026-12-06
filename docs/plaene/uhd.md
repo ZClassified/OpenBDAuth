@@ -436,6 +436,28 @@ HDR10-Film hat (`disc_adapter.hdr_graphics`); sonst bleiben Menü und Untertitel
 - Prüfbericht des Simulators: Version aller Dateien einheitlich, Dynamikbereich einheitlich, Kennungen in `index.bdmv`
   passen zum Inhalt.
 
+**Stand 2026-12-06: umgesetzt.** Die Logik (Menüs, Buttons, Befehle) lief schon ohne Änderung, weil der Leser nur die
+ersten vier Bytes der Kennung prüft. Dazu kam:
+- `disc.py` liest die Version jeder Datei (`Disc.versions`), die UHD-Disc-Info (Erweiterung 3.1: Disc-Typ, 4K,
+  hdr_flags), Format und Dynamikbereich des Videos aus der STN und die statischen HDR-Metadaten (Erweiterung 3.5;
+  Nullen wie bei tsMuxeR-SDR gelten als keine).
+- Prüfbericht (`explore._check_uhd`):
+  - Fehler: gemischte Versionen; HEVC auf einer Disc der Version 2; Version 3 ohne Erweiterung 3.1.
+  - Warnung: HDR10-Video, aber die Disc ist nicht als HDR10 gekennzeichnet.
+  - Hinweise: 4K-Kennung passt nicht; Menü und Filme in verschiedenen Dynamikbereichen (der TV schaltet um).
+  - Die Beschreibung nennt „Ultra HD Blu-ray, Disc-Kennung HDR10“ und je Playlist „Video 2160p HDR10/SDR“.
+- Anzeige (`graphics.py`, nicht `source.py`):
+  - Paletten über HDR10 werden mit dem Weiß der Menü-Playlist (MaxCLL, bei uns 300) zurückgerechnet:
+    PQ → cd/m² → BT.709 → Gamma 2,4. Die Buttons erscheinen wie entworfen, „Hell“ erscheint weiß.
+  - Standbilder aus PQ-Videos gehen über eine umgekehrte 3D-LUT (ffmpeg lut3d, 33³):
+    - Menü-Hintergrund mit demselben Weiß, also genau wie das SDR-Original.
+    - Filmbilder mit Referenzweiß 203 cd/m² und weicher Schulter über 80 %.
+- Player-Register für UHD (hdmv.py): nicht nötig. Unsere Discs fragen keine 4K/HDR-PSR ab.
+- Der Export spielt UHD-Discs jetzt wie Blu-rays durch (`on_disc_ready`); `log_uhd_no_simulation` entfällt.
+  Die Projekt-Simulation (`sim_disc`) bleibt bei Version 2.
+- Geprüft an der Phase-5-Disc: 0 Fehler, 0 Warnungen. Hintergrund- und Filmbild sehen richtig aus.
+  Tests: `tests/test_sim_uhd.py` und Simulator-Durchlauf in `tests/test_uhd_export.py`.
+
 ## Phase 8 – Abnahme auf Hardware (Bedingung für das Release)
 
 Auf dem X700 am HDR-Fernseher, mit dem eigenen Testmaterial aus Phase 0, eingetragen in `HARDWARE_TESTS.md`:

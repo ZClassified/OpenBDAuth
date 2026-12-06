@@ -24,7 +24,7 @@ from core.translations import tr
 from gui.theme import ui_font
 from modules.bdsim.disc import Disc
 from modules.bdsim.explore import explore, format_report
-from modules.bdsim.graphics import ButtonImages, clip_position, extract_frame
+from modules.bdsim.graphics import ButtonImages, clip_position, extract_frame, menu_hdr_white
 from modules.bdsim.player import Player, STATE_MENU, STATE_FILM
 from modules.bdmv.movie_object_generator import GPR_AUDIO, GPR_SUBTITLE, GPR_SUBTITLE_MODE, SUB_ON, SUB_OFF
 
@@ -360,16 +360,22 @@ class SimulatorWindow(QWidget):
     def _frame(self, playlist_id: int, mark: Optional[int]) -> Optional[str]:
         if not self.frames or playlist_id not in self.disc.playlists:
             return None
-        path, seconds = clip_position(self.disc, self.disc.playlists[playlist_id], mark)
+        playlist = self.disc.playlists[playlist_id]
+        path, seconds = clip_position(self.disc, playlist, mark)
         if path is None:
             return None
-        return extract_frame(path, seconds + (1.0 if mark is None else 0.2))
+        # Menü über HDR10: Hintergrund mit dem Weiß der Grafik zurückrechnen, Filmbilder mit Referenzweiß
+        white = menu_hdr_white(playlist) if playlist_id in self.disc.compositions else None
+        return extract_frame(path, seconds + (1.0 if mark is None else 0.2), hdr_white=white)
 
     def _draw_menu(self):
         p = self.player
         self.screen_view.draw_background(self.menu_backgrounds.get(p.playlist_id) or self._frame(p.playlist_id, None))
         page = p.current_page()
-        images = self._images.setdefault(p.playlist_id, ButtonImages(p.composition))
+        images = self._images.get(p.playlist_id)
+        if images is None:
+            images = self._images[p.playlist_id] = ButtonImages(
+                p.composition, menu_hdr_white(self.disc.playlists.get(p.playlist_id)))
         for button in p.valid_buttons():
             selected = button.button_id == p.selected_button
             object_id = (button.selected if selected else button.normal)[0]

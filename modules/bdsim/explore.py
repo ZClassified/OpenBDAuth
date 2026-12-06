@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
 from core.translations import tr
-from modules.bdsim.disc import Disc, Composition, Page, NO_BUTTON
+from modules.bdsim.disc import Disc, Composition, Page, NO_BUTTON, HDR_FLAG_HDR10
 from modules.bdsim.hdmv import GRP_SET, SET_SETSYSTEM, PSR_PRIMARY_AUDIO, PSR_PG_STREAM
 from modules.bdsim.player import (
     Player, Finding, STATE_MENU, STATE_FILM, STATE_STOPPED, STATE_IDLE,
@@ -65,6 +65,7 @@ def explore(disc: Disc, tv_3d: bool = True, max_states: int = 50000) -> Report:
     for pl_id, comp in sorted(disc.compositions.items()):
         _check_composition(disc, pl_id, comp, out)
     _check_movie_objects(disc, out)
+    _check_uhd(disc, out)
 
     start = Player(disc, tv_3d=tv_3d)
     start.insert_disc()
@@ -300,6 +301,52 @@ def _check_audio_hint(disc: Disc, out: _Collector):
                 return
 
 
+CODING_HEVC = 0x24
+VIDEO_FORMAT_2160P = 8
+
+
+def _check_uhd(disc: Disc, out: _Collector):
+    """Ultra HD Blu-ray (Version 3): Versionen aller Dateien gleich, UHD-Disc-Info vorhanden und passend zum Inhalt,
+    Menü und Filme im selben Dynamikbereich."""
+    videos = [(pl_id, pl.video) for pl_id, pl in sorted(disc.playlists.items()) if pl.video is not None]
+    hevc = [pl_id for pl_id, v in videos if v.coding_type == CODING_HEVC]
+    if not disc.is_uhd:
+        if hevc:
+            out.new("fehler", "hevc_ohne_uhd", tr("sim_hevc_not_uhd", pls=_playlist_names(hevc)), [])
+        if any(v == "0300" for v in disc.versions.values()):
+            mixed = [name for name, v in disc.versions.items() if v == "0300"]
+            out.new("fehler", "uhd_versionen", tr("sim_uhd_versions_mixed", files=", ".join(mixed[:6])), [])
+        return
+
+    other = [f"{name} ({v})" for name, v in disc.versions.items() if v != "0300"]
+    if other:
+        out.new("fehler", "uhd_versionen", tr("sim_uhd_versions_mixed", files=", ".join(other[:6])), [])
+    info = disc.index.uhd
+    if info is None:
+        out.new("fehler", "uhd_ohne_disc_info", tr("sim_uhd_no_disc_info"), [])
+        return
+    hdr10 = [pl_id for pl_id, v in videos if v.dynamic_range == 1]
+    if hdr10 and not info.hdr_flags & HDR_FLAG_HDR10:
+        out.new("warnung", "uhd_hdr_kennung", tr("sim_uhd_hdr_flag_missing", pls=_playlist_names(hdr10)), [])
+    elif not hdr10 and info.hdr_flags & HDR_FLAG_HDR10:
+        out.new("hinweis", "uhd_hdr_kennung", tr("sim_uhd_hdr_flag_without_hdr"), [])
+    has_2160p = any(v.video_format == VIDEO_FORMAT_2160P for _, v in videos)
+    if has_2160p != info.exist_4k:
+        out.new("hinweis", "uhd_4k_kennung", tr("sim_uhd_4k_flag", flag=int(info.exist_4k)), [])
+
+    # Wechselt der Dynamikbereich zwischen Menü und Film, schaltet der Fernseher um (kurz schwarz)
+    menus = {pl_id for pl_id, comp in disc.compositions.items() if comp.ui_model == 0}
+    menu_ranges = {disc.playlists[pl_id].is_hdr10 for pl_id in menus}
+    film_ranges = {disc.playlists[pl_id].is_hdr10 for pl_id, _ in videos if pl_id not in menus}
+    if menu_ranges and film_ranges and menu_ranges != film_ranges:
+        out.new("hinweis", "uhd_dynamikbereich_wechselt", tr("sim_uhd_range_switch"), [])
+
+
+def _playlist_names(ids: List[int]) -> str:
+    names = ", ".join(f"{i:05d}.mpls" for i in ids[:6])
+    return names + (" …" if len(ids) > 6 else "")
+
+
 def _check_reachability(disc: Disc, report: Report, out: _Collector):
     for n, entry in enumerate(disc.index.titles, start=1):
         if not entry.is_hdmv:
@@ -341,12 +388,18 @@ def describe_disc(disc: Disc, detailed: bool = False) -> List[str]:
     lines = []
     idx = disc.index
     lines.append(tr("sim_titles", n=len(idx.titles)) + (tr("sim_has_3d") if idx.has_3d_content else ""))
+    if disc.is_uhd:
+        hdr = idx.uhd is not None and idx.uhd.hdr_flags & HDR_FLAG_HDR10
+        lines.append(tr("sim_uhd_disc", range="HDR10" if hdr else "SDR"))
     for pl_id, pl in sorted(disc.playlists.items()):
         comp = disc.compositions.get(pl_id)
         kind = tr("sim_kind_menu") if comp is not None and comp.ui_model == 0 else \
             (tr("sim_kind_3d_film") if pl.is_3d else tr("sim_kind_film"))
         detail = tr("sim_playlist_detail", s=f"{pl.duration_sec:.0f}", audio=pl.count("audio"), pg=pl.count("pg"),
                     marks=len(pl.chapter_marks))
+        if disc.is_uhd and pl.video is not None:
+            detail += tr("sim_video_range", range="HDR10" if pl.is_hdr10 else "SDR",
+                         res="2160p" if pl.video.video_format == VIDEO_FORMAT_2160P else "1080p")
         if pl.count("ig"):
             ig = pl.ig_streams()[0]
             where = tr("sim_ig_in_clip") if ig.entry_type == 1 else tr("sim_ig_subpath")

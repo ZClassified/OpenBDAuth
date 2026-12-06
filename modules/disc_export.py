@@ -147,8 +147,6 @@ def export_disc(
             return False, err_msg
 
         if direct_iso_mode:
-            if getattr(project, "uhd", False):
-                log(tr("log_uhd_no_simulation", project.app_lang))
             if getattr(project, "disc_title_meta", False):
                 log(tr("log_disc_title_direct_iso", project.app_lang))
             log(tr("log_iso_success", project.app_lang).format(path=mux_dest))
@@ -301,9 +299,7 @@ def export_disc(
             write_disc_title_meta(bdmv_dir, title)
             log(tr("log_disc_title", project.app_lang).format(name=title))
 
-        if uhd:
-            log(tr("log_uhd_no_simulation", project.app_lang))   # der Simulator liest Version 3 noch nicht
-        elif on_disc_ready is not None:
+        if on_disc_ready is not None:
             try:
                 on_disc_ready(dest)
             except Exception as ex:
