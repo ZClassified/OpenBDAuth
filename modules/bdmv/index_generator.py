@@ -9,12 +9,17 @@ Erzeugt die Master-Index-Datei für Blu-ray Discs:
 """
 
 import struct
+from typing import Optional
 
-def build_index_bdmv(num_titles: int = 1, has_3d: bool = False) -> bytes:
+from modules.bdmv.version3 import INDEX_V3, UhdDisc, index_extension
+
+
+def build_index_bdmv(num_titles: int = 1, has_3d: bool = False, uhd: Optional[UhdDisc] = None) -> bytes:
     """
     Erzeugt den vollständigen Binärinhalt für index.bdmv.
     - num_titles: Anzahl der Titel (Filme/Extras) auf der Disc
     - has_3d: Ob 3D-Stereoscopic (MVC) Inhalte auf der Disc vorhanden sind
+    - uhd: Ultra HD Blu-ray (UHD-Plan Phase 4): Version 3 mit Erweiterung 3.1; None = Blu-ray, unverändert
     """
     # 1. APP INFO (34 Bytes Payload)
     # Wenn 3D-Inhalte vorhanden sind:
@@ -60,19 +65,21 @@ def build_index_bdmv(num_titles: int = 1, has_3d: bool = False) -> bytes:
     # OFFSETS BERECHNEN
     header_len = 40
     indexes_start_address = header_len + len(app_info_payload) # 40 + 38 = 78 (0x4E)
-    extension_data_start_address = 0
+    body = app_info_payload + index_payload
+    extension_data_start_address = header_len + len(body) if uhd is not None else 0
 
     # HEADER (40 Bytes nach BD-ROM Part 3)
     # Magic (8B) + Indexes_start (4B) + ExtensionData_start (4B) + Reserved (24B) = 40 Bytes
     header = bytearray()
-    header.extend(b"INDX0200")
+    header.extend(INDEX_V3 if uhd is not None else b"INDX0200")
     header.extend(struct.pack(">II", indexes_start_address, extension_data_start_address))
     header.extend(b"\x00" * 24) # 24 Bytes Reserved
 
-    return bytes(header) + app_info_payload + index_payload
+    return bytes(header) + body + (index_extension(uhd) if uhd is not None else b"")
 
-def write_index_bdmv_file(output_path: str, num_titles: int = 1, has_3d: bool = False):
+def write_index_bdmv_file(output_path: str, num_titles: int = 1, has_3d: bool = False,
+                          uhd: Optional[UhdDisc] = None):
     """Schreibt die index.bdmv Datei auf die Festplatte."""
-    data = build_index_bdmv(num_titles=num_titles, has_3d=has_3d)
+    data = build_index_bdmv(num_titles=num_titles, has_3d=has_3d, uhd=uhd)
     with open(output_path, "wb") as f:
         f.write(data)

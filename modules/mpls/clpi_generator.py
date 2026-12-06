@@ -51,9 +51,11 @@ def build_igs_clpi(
     igs_pid: int = 0x1400,
     lang: str = "deu",
     pts_start_45k: int = 27000000,
-    pcr_pid: int = 0x1400
+    pcr_pid: int = 0x1400,
+    version3: bool = False
 ) -> bytes:
     """
+    version3: Ultra HD Blu-ray (UHD-Plan Phase 4) – Kennung HDMV0300, sonst gleich (so auf Hardware geprüft).
     Erzeugt eine standardkonforme .clpi Datei für einen preloaded IGS SubClip nach BD-ROM Part 3.
     - num_source_packets: Anzahl der 192-Byte M2TS-Pakete im SubClip
     - duration_sec: Dauer des Menü-Loops in Sekunden
@@ -126,7 +128,7 @@ def build_igs_clpi(
 
     # HEADER (40 Bytes)
     header = bytearray()
-    header.extend(b"HDMV0200")
+    header.extend(b"HDMV0300" if version3 else b"HDMV0200")
     header.extend(struct.pack(">IIIII", seq_offset, prog_offset, cpi_offset, mark_offset, 0))
     header.extend(b"\x00" * 12)
 
@@ -139,16 +141,18 @@ def write_clpi_file(
     fps: float = 23.976,
     lang: str = "deu",
     pts_start_45k: int = 27000000,
-    pcr_pid: int = 0x1400
+    pcr_pid: int = 0x1400,
+    version3: bool = False
 ):
-    """Schreibt eine .clpi Datei für IGS auf die Festplatte."""
+    """Schreibt eine .clpi Datei für IGS auf die Festplatte (version3: Ultra HD Blu-ray)."""
     clpi_bytes = build_igs_clpi(
         num_packets,
         duration_sec=duration_sec,
         fps=fps,
         lang=lang,
         pts_start_45k=pts_start_45k,
-        pcr_pid=pcr_pid
+        pcr_pid=pcr_pid,
+        version3=version3
     )
     with open(output_path, "wb") as f:
         f.write(clpi_bytes)

@@ -518,9 +518,11 @@ def build_standard_movie_objects(
     menu_resume: bool = True,
     title_ends: Optional[Dict[int, object]] = None,
     first_play_title: Optional[int] = None,
-    with_2d_choice: bool = False
+    with_2d_choice: bool = False,
+    version3: bool = False
 ) -> bytes:
     """
+    version3: Ultra HD Blu-ray (UHD-Plan Phase 4) – nur die Kennung MOBJ0300, Befehle wie in Version 2.
     menu_groups (v1.13): [(Playlist, keep_page)] je Menügruppe, Gruppe 0 = Menü-Playlist 0 im TopMenu-Objekt 1,
     weitere Gruppen bekommen Menü-Objekte hinter den Titeln (N+2 …). keep_page: Gruppe mit Startseite – die
     Schleife merkt sich Seite und Button (menu_loop_commands), First Play springt direkt ins TopMenu.
@@ -616,7 +618,7 @@ def build_standard_movie_objects(
 
     # File Header (40 Bytes)
     header = bytearray()
-    header.extend(b"MOBJ0200")
+    header.extend(b"MOBJ0300" if version3 else b"MOBJ0200")   # Version 3: nur die Kennung (Anhang A)
     header.extend(struct.pack(">I", 0)) # extension_data_start = 0
     header.extend(b"\x00" * 28) # 28 Bytes Reserved
 
@@ -644,9 +646,10 @@ def write_movie_object_file(
     menu_resume: bool = True,
     title_ends: Optional[Dict[int, object]] = None,
     first_play_title: Optional[int] = None,
-    with_2d_choice: bool = False
+    with_2d_choice: bool = False,
+    version3: bool = False
 ):
-    """Schreibt die MovieObject.bdmv Datei."""
+    """Schreibt die MovieObject.bdmv Datei. version3: Ultra HD Blu-ray (MOBJ0300)."""
     mobj_bytes = build_standard_movie_objects(
         num_titles=num_titles,
         auto_play_movie_after_menu=auto_play_movie_after_menu,
@@ -658,7 +661,8 @@ def write_movie_object_file(
         menu_resume=menu_resume,
         title_ends=title_ends,
         first_play_title=first_play_title,
-        with_2d_choice=with_2d_choice
+        with_2d_choice=with_2d_choice,
+        version3=version3
     )
     with open(output_path, "wb") as f:
         f.write(mobj_bytes)

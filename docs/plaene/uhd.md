@@ -350,6 +350,27 @@ das ab). Die Feldliste aus Anhang A (Phase 0.4) ist die Vorlage.
   Lage der Anker bei mehr Sektoren. Zu prüfen: ob UHD-Discs am UDF etwas anders erwarten als Blu-ray.
 - Tests: Bytevergleich mit Referenzdateien aus Phase 0.4, Gegenlesen mit dem Simulator.
 
+**Stand (2026-12-06, `feature/uhd`): umgesetzt, auf dem X700 belegt** (`HARDWARE_TESTS.md`: Menü, HDR-Film, Kapitel,
+Untertitelwahl, zweiter Titel, zurück ins Menü). UHD-Discs mit Menü, mehreren Filmen,
+Kapitel- und Sprachmenüs exportiert das Programm ohne Handarbeit; die Sperre in der Vorprüfung ist weg.
+
+- `modules/bdmv/version3.py` (neu): Kennungen, UO-Maske, Erweiterungsblöcke wie tsMuxeR (3.1 in `index.bdmv`, 3.5 in
+  Playlists, libbluray `_parse_static_metadata`), Lesen der Video-Attribute aus einer Clip-Info in Version 3.
+- Schreiber mit Version 3 als Parameter, ohne ihn byte-gleich wie bisher: `index_generator` (`uhd=UhdDisc`, HDR10,
+  sobald ein Film-Clip HDR10 ist; `disc_type` 5 und 4K immer, weil der Menü-Hintergrund 2160p ist),
+  `movie_object_generator` und `clpi_generator` (IG-Clip; nur die Kennung, wie auf Hardware geprüft),
+  `mpls_generator` (Menü- und Movie-Playlists: UO-Maske, Video-Attribute aus der Clip-Info des Hintergrunds,
+  Erweiterung 3.5).
+- `menu_author`: Hintergrund auf UHD immer **HEVC 2160p SDR BT.709** (x265 `--uhd-bd`, 15 Mbit/s, Preset fast,
+  aus Bild oder Video neu kodiert), gemuxt mit tsMuxeR `--blu-ray-v3`; ohne ffmpeg/tsMuxeR bricht der Export mit
+  Meldung ab. `get_clpi_stc_range` liest Version 3 (vorher fiel ein HEVC-Hintergrund auf 10 s Menüdauer zurück).
+  HDR-Hintergründe und durchgereichte HEVC-Videos folgen mit der Palette in Phase 5.
+- Die Simulation aus dem Projekt baut UHD-Discs weiter in Version 2 (gleiche Navigation), bis der Simulator
+  Version 3 liest (Phase 7). Filme (auch Titel 2 … N) schreibt tsMuxeR schon in Version 3.
+- Tests: `tests/test_version3.py` (Bytevergleich mit tsMuxeR, Blu-ray unverändert), `tests/test_uhd_export.py`
+  (Export mit Menü: alle Dateien in Version 3, auch in BACKUP).
+- Offen: UDF über 50 GB (BD-66/100) erst mit BDXL-Rohlingen (Phase 6).
+
 ## Phase 5 – Menüs und Untertitel auf UHD
 
 - Grafik bleibt 1920×1080; `modules/igs` ändert sich im Kern nicht.

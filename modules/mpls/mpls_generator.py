@@ -11,6 +11,8 @@ Erzeugt standardkonforme Playlists mit Out-of-Mux SubPath-Verknüpfung:
 import struct
 from typing import Optional
 
+from modules.bdmv.version3 import ClipVideo, PLAYLIST_V3, UO_MASK_V3, playlist_hdr_extension
+
 # BD-ROM Part 3: Video Attribute Byte = (video_format << 4) | frame_rate_code
 # video_format: 4=1080i, 5=720p, 6=1080p, 7=576p
 # frame_rate_code: 1=23.976, 2=24, 3=25, 4=29.97, 6=50, 7=59.94
@@ -73,6 +75,27 @@ def _stream_attributes(body: bytes) -> bytes:
     """stream_attributes(): Länge + coding_type/Format/Sprache, aufgefüllt auf 5 Bytes."""
     return bytes([STREAM_ATTR_LEN]) + body.ljust(STREAM_ATTR_LEN, b"\x00")
 
+def _video_attributes(fps: float, video_format: Optional[int], uhd_video: Optional[ClipVideo]) -> bytes:
+    """Video in der STN-Tabelle: H.264 mit Format/Bildrate aus den Projektwerten, bei Ultra HD Blu-ray die Werte
+    aus der Clip-Info des Hintergrunds (HEVC, Format/Bildrate, Dynamikbereich/Farbraum; Anhang A)."""
+    if uhd_video is not None:
+        return _stream_attributes(uhd_video.stream_attributes_body())
+    return _stream_attributes(bytes([0x1B, fps_to_bd_video_attr(fps, video_format=video_format)]))
+
+def _uo_mask(uhd_video: Optional[ClipVideo]) -> bytes:
+    """UO-Maske: 0 (keine Einschränkungen); Version 3 wie tsMuxeR (sekundäre Ströme gesperrt)."""
+    return UO_MASK_V3 if uhd_video is not None else b"\x00" * 8
+
+def _header(playlist_offset: int, mark_offset: int, end_offset: int, uhd_video: Optional[ClipVideo]) -> bytes:
+    """40 Bytes Kopf: Kennung, Adressen von PlayList, PlayListMark und ExtensionData (Version 3: Erweiterung 3.5
+    direkt hinter den Marken, sonst 0), 20 Bytes reserviert."""
+    magic = PLAYLIST_V3 if uhd_video is not None else b"MPLS0200"
+    ext = end_offset if uhd_video is not None else 0
+    return magic + struct.pack(">III", playlist_offset, mark_offset, ext) + b"\x00" * 20
+
+def _extension(uhd_video: Optional[ClipVideo]) -> bytes:
+    return playlist_hdr_extension(uhd_video.hdr) if uhd_video is not None else b""
+
 def build_menu_mpls(
     bg_clip_id: str = "00000",
     igs_clip_id: str = "00001",
@@ -84,10 +107,13 @@ def build_menu_mpls(
     lang: str = "deu",
     pts_in: int = 27000000,
     subpath_type: int = 3,
-    video_format: Optional[int] = None
+    video_format: Optional[int] = None,
+    uhd_video: Optional[ClipVideo] = None
 ) -> bytes:
     """
     Erzeugt eine standardkonforme 00000.mpls Menü-Playlist mit Out-of-Mux SubPath.
+    - uhd_video: Ultra HD Blu-ray (UHD-Plan Phase 4): Video des Hintergrunds aus seiner Clip-Info; die Playlist
+      bekommt Version 3, die UO-Maske von tsMuxeR und die Erweiterung 3.5. None = Blu-ray, unverändert.
     - bg_clip_id: 5-stellige Clip-ID des Hintergrundvideos (z.B. "00000")
     - igs_clip_id: 5-stellige Clip-ID des IGS-SubClips (z.B. "00001")
     - duration_sec: Menü-Dauer in Sekunden
@@ -102,7 +128,7 @@ def build_menu_mpls(
     app_info.append(0) # reserved
     app_info.append(1) # playback_type = 1 (Sequential Playback nach BD-ROM Part 3; Typ 2 ist Random und verbietet SubPaths!)
     app_info.extend(struct.pack(">H", 0)) # playback_count = 0 (nur für Random/Shuffle)
-    app_info.extend(b"\x00" * 8) # uo_mask = 0 (keine Einschränkungen)
+    app_info.extend(_uo_mask(uhd_video)) # uo_mask = 0 (keine Einschränkungen)
     app_info.extend(struct.pack(">H", 0)) # flags
     app_info_payload = struct.pack(">I", len(app_info)) + bytes(app_info)
 
@@ -123,8 +149,8 @@ def build_menu_mpls(
     # Video Stream Entry (PID 0x1011)
     # Stream-Type 1 = In-Mux PlayItem
     stn_data.extend(_stream_entry(bytes([1]) + struct.pack(">H", video_pid)))
-    # Stream Attributes: 0x1B (H.264), video format 1080p (6), frame rate dynamisch
-    stn_data.extend(_stream_attributes(bytes([0x1B, fps_to_bd_video_attr(fps, video_format=video_format)])))
+    # Stream Attributes: 0x1B (H.264), video format 1080p (6), frame rate dynamisch (UHD: aus der Clip-Info)
+    stn_data.extend(_video_attributes(fps, video_format, uhd_video))
 
     # Audio Stream Entry (PID 0x1100 falls vorhanden)
     if audio_pid:
@@ -150,7 +176,7 @@ def build_menu_mpls(
     pi_data.extend(struct.pack(">H", 0x0001))
     pi_data.append(0) # stc_id = 0
     pi_data.extend(struct.pack(">II", pts_in, pts_out))
-    pi_data.extend(b"\x00" * 8) # uo_mask
+    pi_data.extend(_uo_mask(uhd_video)) # uo_mask
     pi_data.append(0) # random_access_flag = 0 (Standard nach tsMuxeR)
     pi_data.append(0) # still_mode = 0
     pi_data.extend(struct.pack(">H", 0)) # still_time = 0
@@ -215,15 +241,12 @@ def build_menu_mpls(
     app_info_offset = header_len                              # = 40
     playlist_offset = app_info_offset + len(app_info_payload)
     mark_offset = playlist_offset + len(playlist_payload)
-    extension_data_offset = 0  # nicht vorhanden
+    end_offset = mark_offset + len(mark_payload)
 
-    # HEADER (40 Bytes)
-    header = bytearray()
-    header.extend(b"MPLS0200")
-    header.extend(struct.pack(">III", playlist_offset, mark_offset, extension_data_offset))
-    header.extend(b"\x00" * 20) # 20 Bytes Reserved (= 8 Magic + 3*4 Offsets + 20 Reserved = 40 Bytes)
+    # HEADER (40 Bytes): 8 Magic + 3*4 Offsets + 20 Reserved
+    header = _header(playlist_offset, mark_offset, end_offset, uhd_video)
 
-    return bytes(header) + app_info_payload + playlist_payload + mark_payload
+    return header + app_info_payload + playlist_payload + mark_payload + _extension(uhd_video)
 
 def write_menu_mpls_file(
     output_path: str,
@@ -237,9 +260,10 @@ def write_menu_mpls_file(
     lang: str = "deu",
     pts_in: int = 27000000,
     subpath_type: int = 3,
-    video_format: Optional[int] = None
+    video_format: Optional[int] = None,
+    uhd_video: Optional[ClipVideo] = None
 ):
-    """Schreibt eine .mpls Menü-Playlist auf die Festplatte."""
+    """Schreibt eine .mpls Menü-Playlist auf die Festplatte (uhd_video: Ultra HD Blu-ray, siehe build_menu_mpls)."""
     mpls_bytes = build_menu_mpls(
         bg_clip_id=bg_clip_id,
         igs_clip_id=igs_clip_id,
@@ -251,7 +275,8 @@ def write_menu_mpls_file(
         lang=lang,
         pts_in=pts_in,
         subpath_type=subpath_type,
-        video_format=video_format
+        video_format=video_format,
+        uhd_video=uhd_video
     )
     with open(output_path, "wb") as f:
         f.write(mpls_bytes)
@@ -264,11 +289,13 @@ def build_movie_mpls(
     audio_pid: Optional[int] = None,
     lang: str = "deu",
     pts_in: int = 27000000,
-    video_format: Optional[int] = None
+    video_format: Optional[int] = None,
+    uhd_video: Optional[ClipVideo] = None
 ) -> bytes:
     """
     Erzeugt eine einfache Movie-Playlist (.mpls) ohne SubPath für Hauptfilm oder Extras.
     Unterstützt optional eine Audiospur (z. B. für Intro-/Menü-Hintergrundton).
+    uhd_video: Ultra HD Blu-ray, Version 3 wie bei build_menu_mpls.
     """
     pts_out = pts_in + int(duration_sec * 45000)
 
@@ -277,7 +304,7 @@ def build_movie_mpls(
     app_info.append(0) # reserved
     app_info.append(1) # playback_type = 1 (Sequential)
     app_info.extend(struct.pack(">H", 0)) # reserved
-    app_info.extend(b"\x00" * 8) # uo_mask
+    app_info.extend(_uo_mask(uhd_video)) # uo_mask
     app_info.extend(struct.pack(">H", 0)) # flags
     app_info_payload = struct.pack(">I", len(app_info)) + bytes(app_info)
 
@@ -296,8 +323,8 @@ def build_movie_mpls(
 
     # Video Stream Entry (PID 0x1011)
     stn_data.extend(_stream_entry(bytes([1]) + struct.pack(">H", video_pid)))
-    # format 6 (1080p) + rate aus Projekt-FPS
-    stn_data.extend(_stream_attributes(bytes([0x1B, fps_to_bd_video_attr(fps, video_format=video_format)])))
+    # format 6 (1080p) + rate aus Projekt-FPS (UHD: aus der Clip-Info)
+    stn_data.extend(_video_attributes(fps, video_format, uhd_video))
 
     # Audio Stream Entry (PID audio_pid falls vorhanden)
     if audio_pid:
@@ -315,7 +342,7 @@ def build_movie_mpls(
     pi_data.extend(struct.pack(">H", 0x0001))
     pi_data.append(0) # stc_id = 0
     pi_data.extend(struct.pack(">II", pts_in, pts_out))
-    pi_data.extend(b"\x00" * 8)
+    pi_data.extend(_uo_mask(uhd_video))
     pi_data.append(0) # random_access_flag = 0
     pi_data.append(0)
     pi_data.extend(struct.pack(">H", 0))
@@ -344,12 +371,9 @@ def build_movie_mpls(
     app_info_offset = header_len
     playlist_offset = app_info_offset + len(app_info_payload)
     mark_offset = playlist_offset + len(playlist_payload)
-    extension_data_offset = 0
+    end_offset = mark_offset + len(mark_payload)
 
     # HEADER (40 Bytes)
-    header = bytearray()
-    header.extend(b"MPLS0200")
-    header.extend(struct.pack(">III", playlist_offset, mark_offset, extension_data_offset))
-    header.extend(b"\x00" * 20)
+    header = _header(playlist_offset, mark_offset, end_offset, uhd_video)
 
-    return bytes(header) + app_info_payload + playlist_payload + mark_payload
+    return header + app_info_payload + playlist_payload + mark_payload + _extension(uhd_video)

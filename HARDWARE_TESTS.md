@@ -11,7 +11,7 @@ Letzte Version, mit der eine Funktion auf dem Gerät bestätigt wurde.
 
 | Player | Baujahr | Zuletzt getestet | Filme 2D | Filme 3D | Menü | Menüseiten wechseln | Kapitelsprung | Ton-/Untertitelwahl im Menü | Ultra HD Blu-ray |
 |---|---|---|---|---|---|---|---|---|---|
-| Sony UBP-X700 | 2018 | v1.40.1 | ✅ v1.13.0 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, BD-RE; Version 3 noch von Hand) |
+| Sony UBP-X700 | 2018 | v1.40.1 | ✅ v1.13.0 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, Kapitel- und Untertitelmenü, BD-RE; Version 3 aus dem Programm) |
 | Sony BDP-S4200 | 2014 | v1.18.1 | ✅ v1.17.7 | ✅ v1.4.0 | ✅ v1.18.1 (7 Menüs; Filmende im Extras-Menü, Trailer vor dem Menü) | ✅ v1.17.7 (zwischen 7 Menü-Playlists) | ✅ v1.17.7 | ✅ v1.17.7 (Ton und Untertitel) | – |
 | Sony PlayStation 3 | – | v1.9.7 | ⚠ v1.9.7 (kein Ton) | – | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 (Untertitel an/aus; Ton nicht prüfbar) | – |
 | Panasonic DMP-BDT111EG | – | v1.40.1 | ❌ v1.17.7 (ruckelt, wie schon immer) | ❌ bleibt stehen | ✅ v1.40.1 (6 Menü-Varianten, `IG_VARIANTEN.iso`) | ✅ v1.17.7 | ✅ v1.17.7 | – | – |
@@ -34,6 +34,20 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 ---
 
 ## Testläufe (neueste zuerst)
+
+### 2026-12-06 · v1.40.1-dev (Branch `feature/uhd`) · `UHD_PHASE4_TEST.iso` · erste UHD-Disc mit Menü aus dem Programm (UHD-Plan, Phase 4)
+
+- **Inhalt:** Vom Programm exportiert, ohne Nacharbeit (Disc-Struktur Version 3 aus den eigenen Schreibern). HDR-Film (HEVC 2160p25 HDR10, 33 s) mit 3 Kapiteln und 2 SRT-Untertiteln (deu, eng; Palette wie bisher), zweiter Titel „Extra“ (derselbe Clip), Hauptmenü mit Kapitel- und Untertitelmenü (Vorlagen, Text-Buttons), Hintergrund ein Standbild aus `4K SDR.mov` als HEVC 2160p25 SDR BT.709 (x265 `--uhd-bd`, tsMuxeR `--blu-ray-v3`). BD-RE (25 GB) mit OpenBDAuth (IMAPI2, 2x), geprüft: gleich der ISO.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Menü | Menü startet. |
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Film | „Film starten“ startet den Film, der Fernseher schaltet von selbst auf HDR. Nach dem Filmende und mit der Menütaste zurück ins Menü. |
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Kapitel | Kapitelsprünge funktionieren. |
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Untertitel | Untertitel über das Menü wählbar und abschaltbar; noch zu hell (Palette wie bisher, Phase 5). |
+| Sony UBP-X700 | LG OLED55C27LA | ✅ Extra | „Extra“ startet Titel 2 (Anzeige des Players: Hauptfilm Titel 1, Extra Titel 2; derselbe Clip, deshalb über die Anzeige geprüft). |
+
+- **Folgerung:** Phase 4 auf Hardware belegt, auch mehrere Filme auf einer UHD-Disc.
 
 ### 2026-12-06 · v1.40.1-dev (Branch `feature/uhd`) · `UHD_PALETTE_TEST.iso`, `UHD_PALETTE_TEST2.iso` · Gegenprobe Weißwert der Grafik über HDR (UHD-Plan, Phase 0.7 / 5)
 

@@ -1,11 +1,12 @@
 """
-Ultra HD Blu-ray ohne Menü (UHD-Plan, vor Phase 4): Start-Knoten direkt auf den einzigen Film, tsMuxeR schreibt die
-ganze Disc in Version 3 (--blu-ray-v3, HEVC-Spur). Mit Menü oder mehreren Filmen sperrt die Vorprüfung weiter.
-Blu-ray-Projekte bleiben unverändert.
+Ultra HD Blu-ray exportieren. Ohne Menü: Start-Knoten direkt auf den einzigen Film, tsMuxeR schreibt die ganze Disc in
+Version 3 (--blu-ray-v3, HEVC-Spur). Mit Menü (UHD-Plan Phase 4): Hintergrund HEVC 2160p, alle eigenen Dateien in
+Version 3 (Anhang A). Blu-ray-Projekte bleiben unverändert.
 """
 
 import os
 import shutil
+import struct
 import tempfile
 import unittest
 
@@ -29,6 +30,17 @@ def uhd_project(video="film_2160p.hevc"):
     return project
 
 
+def uhd_menu_project(video="film_2160p.hevc"):
+    """Startprojekt (Start → Hauptmenü → Film) als UHD-Disc; Menü-Hintergrund 2 s (kurze 4K-Kodierung)."""
+    project = starter_project()
+    project.settings.disc_type = "uhd"
+    film = project.films[0]
+    film.video_base, film.fps = video, 24000 / 1001
+    film.video_details = {"width": 3840, "height": 2160, "fps": film.fps, "dynamic_range": "hdr10"}
+    project.main_menu.background.duration = 2.0
+    return project
+
+
 def errors(project):
     return [i.message for i in preflight.run_preflight(project, check_files=False) if i.level == preflight.ERROR]
 
@@ -37,15 +49,12 @@ class Rules(unittest.TestCase):
     def test_without_menu_allowed(self):
         self.assertNotIn(tr("pf_uhd_not_ready"), errors(uhd_project()))
 
-    def test_menu_or_several_films_locked(self):
-        project = starter_project()
-        project.settings.disc_type = "uhd"
-        project.films[0].video_base = "film_2160p.hevc"
-        self.assertIn(tr("pf_uhd_not_ready"), errors(project))              # Start → Hauptmenü
-        project = uhd_project()
+    def test_menu_and_several_films_allowed(self):
+        project = uhd_menu_project()                                         # Start → Hauptmenü
         extra = add_film(project, "Extra", (700.0, 300.0))
-        extra.video_base = "extra_1080p.hevc"
-        self.assertIn(tr("pf_uhd_not_ready"), errors(project))
+        extra.video_base = "extra_2160p.hevc"
+        extra.video_details = {"width": 3840, "height": 2160, "fps": extra.fps, "dynamic_range": "hdr10"}
+        self.assertEqual(errors(project), [])
 
     def test_meta_file(self):
         state = build_export_plan(uhd_project()).project_state
@@ -76,9 +85,9 @@ class Export(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.dir, ignore_errors=True)
 
-    def export(self, fmt):
+    def export(self, fmt, project=None):
         from modules.disc_export import export_disc
-        project = uhd_project(self.clip)
+        project = project or uhd_project(self.clip)
         out = os.path.join(self.dir, fmt)
         os.makedirs(out, exist_ok=True)
         project.settings.output_path, project.settings.export_format = out, fmt
@@ -95,6 +104,34 @@ class Export(unittest.TestCase):
                            ("PLAYLIST/00000.mpls", b"MPLS0300"), ("CLIPINF/00000.clpi", b"HDMV0300")):
             with open(os.path.join(out, "BDMV", rel), "rb") as f:
                 self.assertEqual(f.read(8), magic, rel)
+        self.assertIn(tr("log_uhd_no_simulation", "de"), logs)
+
+    def test_folder_with_menu(self):
+        """Menü auf einer UHD-Disc: Film (tsMuxeR), Hintergrund (HEVC 2160p SDR, tsMuxeR) und die eigenen Dateien
+        (Menü-Playlist, IG-Clip, index, MovieObject) alle in Version 3, auch in BACKUP."""
+        from modules.bdmv.version3 import ClipVideo, UO_MASK_V3, playlist_hdr_extension, read_clip_video
+        out, logs = self.export("menu", uhd_menu_project(self.clip))
+        bdmv = os.path.join(out, "BDMV")
+        for base in (bdmv, os.path.join(bdmv, "BACKUP")):
+            for rel, magic in (("index.bdmv", b"INDX0300"), ("MovieObject.bdmv", b"MOBJ0300"),
+                               ("PLAYLIST/00000.mpls", b"MPLS0300"), ("PLAYLIST/00001.mpls", b"MPLS0300"),
+                               ("CLIPINF/00000.clpi", b"HDMV0300"), ("CLIPINF/00001.clpi", b"HDMV0300"),
+                               ("CLIPINF/00002.clpi", b"HDMV0300")):
+                with open(os.path.join(base, rel), "rb") as f:
+                    self.assertEqual(f.read(8), magic, rel)
+        background = read_clip_video(os.path.join(bdmv, "CLIPINF", "00001.clpi"))
+        self.assertEqual(background, ClipVideo(0x24, 0x81, 0x00))           # HEVC 2160p23.976, SDR BT.709
+        with open(os.path.join(bdmv, "PLAYLIST", "00000.mpls"), "rb") as f:
+            menu = f.read()
+        self.assertEqual(menu[48:56], UO_MASK_V3)
+        self.assertIn(b"00001M2TS", menu)                                   # Hintergrund
+        self.assertIn(b"00002M2TS", menu)                                   # IG-Strom
+        self.assertIn(bytes([5, 0x24, 0x81, 0x00]), menu)
+        self.assertEqual(menu[struct.unpack(">I", menu[16:20])[0]:], playlist_hdr_extension(None))
+        with open(os.path.join(bdmv, "index.bdmv"), "rb") as f:
+            index = f.read()
+        self.assertEqual(index[-8:-6], bytes([0x51, 0]))                    # 4K
+        self.assertEqual(index[-6], 2)                                      # HDR10 (der Film)
         self.assertIn(tr("log_uhd_no_simulation", "de"), logs)
 
     def test_iso_written_by_tsmuxer(self):

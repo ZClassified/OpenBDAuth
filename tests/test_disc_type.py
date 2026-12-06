@@ -70,7 +70,6 @@ class TestPreflight(unittest.TestCase):
         self.film.video_base, self.film.video_mvc = "film.264", "film.mvc"
         errors = messages(self.project, preflight.ERROR)
         self.assertIn(tr("pf_uhd_3d_film", film="Hauptfilm"), errors)
-        self.assertIn(tr("pf_uhd_not_ready"), errors)                      # vorläufig bis Phase 4
 
     def test_uhd_with_h264_and_hevc_film(self):
         self.project.settings.disc_type = "uhd"
@@ -84,8 +83,8 @@ class TestPreflight(unittest.TestCase):
     def test_bluray_unchanged(self):
         self.film.video_base = "film.264"
         all_messages = [i.message for i in preflight.run_preflight(self.project, check_files=False)]
-        for key in ("pf_uhd_not_ready",):
-            self.assertNotIn(tr(key), all_messages)
+        for key in ("pf_uhd_3d_film", "pf_uhd_h264_film"):
+            self.assertNotIn(tr(key, film="Hauptfilm"), all_messages)
 
 
 class TestStartNode(unittest.TestCase):

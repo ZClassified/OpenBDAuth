@@ -31,6 +31,7 @@ from modules.mpls.mpls_generator import write_menu_mpls_file
 from modules.mpls.mpls_reader import read_mpls_marks, parse_chapter_time, find_mark_for_time
 from modules.bdmv.index_generator import write_index_bdmv_file
 from modules.bdmv.movie_object_generator import write_movie_object_file
+from modules.bdmv.version3 import CLIP_INFO_MAGICS, UhdDisc, read_clip_video
 from modules.mux_engine import find_tsmuxer
 from modules.external_tools import tool_path, FFMPEG, FFPROBE, NO_CONSOLE
 from modules.fonts import load_menu_font
@@ -203,9 +204,14 @@ def render_background_video(
     duration_sec: float = 30.0,
     fps: float = 23.976,
     bg_video_path: Optional[str] = None,
-    bg_audio_path: Optional[str] = None
+    bg_audio_path: Optional[str] = None,
+    uhd: bool = False
 ) -> bool:
     """
+    uhd (UHD-Plan Phase 4): Hintergrund für eine Ultra HD Blu-ray – HEVC 2160p SDR BT.709 mit x265 (--uhd-bd),
+    gemuxt mit tsMuxeR --blu-ray-v3 (Clip-Info Version 3). Bild und Video werden immer neu kodiert; ohne
+    ffmpeg/tsMuxeR gibt es keinen Ersatzweg (RuntimeError). HDR-Hintergründe folgen in Phase 5.
+
     Rendert das Menü-Hintergrundvideo mit H.264 Video und AC-3 Audio und muxt
     diesen per tsMuxeR zu standardkonformem .m2ts und .clpi (mit Start-PTS 54000000 / 10 Min).
     Unterstützt:
@@ -214,6 +220,11 @@ def render_background_video(
     - bg_audio_path: .ac3 (0 % Re-Encoding!) oder .wav (wird zu Stereo AC3 konvertiert)
     """
     with tempfile.TemporaryDirectory() as tmpdir:
+        if uhd:
+            hevc_src = _encode_uhd_background(tmpdir, bg_image_path, bg_video_path, duration_sec, fps)
+            ac3_src = _menu_audio(tmpdir, bg_audio_path, duration_sec)
+            return _mux_uhd_background(tmpdir, hevc_src, ac3_src, fps, output_m2ts_path, output_clpi_path)
+
         # 1. VIDEO SOURCE: .264 Elementary Stream oder Standbild
         is_raw_264 = (
             bg_video_path
@@ -264,47 +275,7 @@ def render_background_video(
             h264_src = h264_tmp
 
         # 2. AUDIO SOURCE: .ac3 direkt, .wav konvertieren oder lautloses Stereo AC-3
-        has_custom_audio = (
-            bg_audio_path
-            and os.path.exists(bg_audio_path)
-            and os.path.getsize(bg_audio_path) > 0
-        )
-
-        ac3_src = None
-        if has_custom_audio and bg_audio_path.lower().endswith(".ac3"):
-            # Echter AC3 Elementary Stream: 1:1 direkt übernehmen (0% Re-Encoding!)
-            ac3_src = bg_audio_path
-        elif has_custom_audio:
-            # WAV oder anderes Audio-Format: Zu 48kHz Stereo AC-3 wandeln
-            ac3_tmp = os.path.join(tmpdir, "menu_audio.ac3")
-            ffmpeg_aud_cmd = [
-                tool_path(FFMPEG), "-y", "-i", bg_audio_path,
-                "-t", str(duration_sec),
-                "-c:a", "ac3", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-                ac3_tmp
-            ]
-            try:
-                subprocess.run(ffmpeg_aud_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, **NO_CONSOLE)
-                ac3_src = ac3_tmp
-            except (subprocess.CalledProcessError, FileNotFoundError) as e:
-                print(f"[MenuAuthor] Audio-Transcoding Hinweis: {e}")
-                ac3_src = None
-
-        if not ac3_src or not os.path.exists(ac3_src):
-            # Stumme Stereo-Tonspur erzeugen; manche Hardware-Player verwerfen Menü-Playlists ohne Ton
-            ac3_tmp = os.path.join(tmpdir, "silence.ac3")
-            ffmpeg_aud_cmd = [
-                tool_path(FFMPEG), "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-                "-t", str(duration_sec),
-                "-c:a", "ac3", "-b:a", "192k",
-                ac3_tmp
-            ]
-            try:
-                subprocess.run(ffmpeg_aud_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, **NO_CONSOLE)
-                ac3_src = ac3_tmp
-            except (subprocess.CalledProcessError, FileNotFoundError) as e:
-                print(f"[MenuAuthor] Audio-Synthese Hinweis: {e}")
-                ac3_src = None
+        ac3_src = _menu_audio(tmpdir, bg_audio_path, duration_sec)
 
         # 3. Falls tsMuxeR vorhanden ist, echten Blu-ray Stream inkl. CLPI erzeugen
         tsmuxer_bin = find_tsmuxer()
@@ -390,6 +361,142 @@ def render_background_video(
             f.write(b"\x00" * (192 * 32))
         write_video_clpi_file(output_clpi_path, num_packets=32, duration_sec=duration_sec, video_pid=0x1011)
         return True
+
+def _menu_audio(tmpdir: str, bg_audio_path: Optional[str], duration_sec: float) -> Optional[str]:
+    """Ton des Menü-Hintergrunds: .ac3 direkt, anderes Audio zu Stereo AC-3, sonst stummes Stereo AC-3."""
+    has_custom_audio = (
+        bg_audio_path
+        and os.path.exists(bg_audio_path)
+        and os.path.getsize(bg_audio_path) > 0
+    )
+
+    ac3_src = None
+    if has_custom_audio and bg_audio_path.lower().endswith(".ac3"):
+        # Echter AC3 Elementary Stream: 1:1 direkt übernehmen (0% Re-Encoding!)
+        ac3_src = bg_audio_path
+    elif has_custom_audio:
+        # WAV oder anderes Audio-Format: Zu 48kHz Stereo AC-3 wandeln
+        ac3_tmp = os.path.join(tmpdir, "menu_audio.ac3")
+        ffmpeg_aud_cmd = [
+            tool_path(FFMPEG), "-y", "-i", bg_audio_path,
+            "-t", str(duration_sec),
+            "-c:a", "ac3", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+            ac3_tmp
+        ]
+        try:
+            subprocess.run(ffmpeg_aud_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, **NO_CONSOLE)
+            ac3_src = ac3_tmp
+        except (subprocess.CalledProcessError, FileNotFoundError) as e:
+            print(f"[MenuAuthor] Audio-Transcoding Hinweis: {e}")
+            ac3_src = None
+
+    if not ac3_src or not os.path.exists(ac3_src):
+        # Stumme Stereo-Tonspur erzeugen; manche Hardware-Player verwerfen Menü-Playlists ohne Ton
+        ac3_tmp = os.path.join(tmpdir, "silence.ac3")
+        ffmpeg_aud_cmd = [
+            tool_path(FFMPEG), "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+            "-t", str(duration_sec),
+            "-c:a", "ac3", "-b:a", "192k",
+            ac3_tmp
+        ]
+        try:
+            subprocess.run(ffmpeg_aud_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, **NO_CONSOLE)
+            ac3_src = ac3_tmp
+        except (subprocess.CalledProcessError, FileNotFoundError) as e:
+            print(f"[MenuAuthor] Audio-Synthese Hinweis: {e}")
+            ac3_src = None
+    return ac3_src
+
+
+# ─────────────────────── Ultra HD Blu-ray: Menü-Hintergrund (UHD-Plan Phase 4) ───────────────────────
+
+UHD_MENU_SIZE = (3840, 2160)
+UHD_MENU_BITRATE = "15M"          # Standbild bzw. kurzes Video; wie die Testdiscs aus Phase 0 (X700)
+UHD_MENU_PRESET = "fast"
+_EXACT_RATE = {23.976: "24000/1001", 29.97: "30000/1001", 59.94: "60000/1001"}
+
+
+def _rate_str(fps: float) -> str:
+    for known, exact in _EXACT_RATE.items():
+        if abs(fps - known) < 0.01:
+            return exact
+    return f"{fps:g}"
+
+
+def uhd_background_x265_params(fps: float) -> List[str]:
+    """x265-Optionen für den Menü-Hintergrund einer UHD-Disc: --uhd-bd, geschlossene GOPs von höchstens einer
+    Sekunde, SDR BT.709, Spitzenrate und Puffer wie bei den Filmen (modules.prepare.uhd)."""
+    import math
+    from modules.prepare.uhd import BUFSIZE_KBITS, PEAK_KBPS, RES_2160
+    return ["uhd-bd=1", "aud=1", "hrd=1", "repeat-headers=1", "open-gop=0",
+            f"keyint={math.ceil(fps - 1e-6)}", "min-keyint=1",
+            "colorprim=bt709", "transfer=bt709", "colormatrix=bt709", "range=limited",
+            f"vbv-maxrate={PEAK_KBPS[RES_2160]}", f"vbv-bufsize={BUFSIZE_KBITS[RES_2160]}", "log-level=warning"]
+
+
+def uhd_background_command(source: str, is_image: bool, duration_sec: float, fps: float, output: str) -> List[str]:
+    """ffmpeg-Befehl: Bild oder Video → HEVC 2160p SDR BT.709 (Main 10), eingepasst mit schwarzen Rändern."""
+    w, h = UHD_MENU_SIZE
+    rate = _rate_str(fps)
+    src = (["-loop", "1", "-framerate", rate] if is_image else []) + ["-i", source]
+    return [tool_path(FFMPEG), "-y", *src, "-t", f"{duration_sec:.3f}", "-map", "0:v:0", "-an", "-sn",
+            "-vf", f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,"
+                   "format=yuv420p10le",
+            "-r", rate, "-c:v", "libx265", "-preset", UHD_MENU_PRESET, "-profile:v", "main10",
+            "-b:v", UHD_MENU_BITRATE, "-color_range", "tv", "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-colorspace", "bt709", "-x265-params", ":".join(uhd_background_x265_params(fps)), "-f", "hevc", output]
+
+
+def _encode_uhd_background(tmpdir: str, bg_image_path: Optional[str], bg_video_path: Optional[str],
+                           duration_sec: float, fps: float) -> str:
+    """Kodiert den Hintergrund (Video, sonst Bild, sonst der Standard-Hintergrund) als HEVC; RuntimeError bei
+    einem Fehler von ffmpeg."""
+    if bg_video_path and os.path.exists(bg_video_path) and os.path.getsize(bg_video_path) > 0:
+        source, is_image = bg_video_path, False
+    elif bg_image_path and os.path.exists(bg_image_path):
+        source, is_image = bg_image_path, True
+    else:
+        source, is_image = os.path.join(tmpdir, "default_bg.png"), True
+        create_default_background().save(source)
+    output = os.path.join(tmpdir, "menu_bg.hevc")
+    try:
+        subprocess.run(uhd_background_command(source, is_image, duration_sec, fps, output),
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, **NO_CONSOLE)
+    except subprocess.CalledProcessError as e:
+        tail = (e.stderr or b"").decode("utf-8", "replace").strip().splitlines()[-3:]
+        raise RuntimeError(f"ffmpeg (HEVC-Menühintergrund): {' | '.join(tail)}") from e
+    except FileNotFoundError as e:
+        raise RuntimeError(f"ffmpeg nicht gefunden: {e}") from e
+    if not os.path.exists(output) or os.path.getsize(output) == 0:
+        raise RuntimeError("ffmpeg (HEVC-Menühintergrund): keine Ausgabe")
+    return output
+
+
+def _mux_uhd_background(tmpdir: str, hevc_src: str, ac3_src: Optional[str], fps: float,
+                        output_m2ts_path: str, output_clpi_path: str) -> bool:
+    """Muxt den HEVC-Hintergrund (und den Ton) mit tsMuxeR --blu-ray-v3 und übernimmt Clip und Clip-Info."""
+    tsmuxer_bin = find_tsmuxer()
+    if not tsmuxer_bin:
+        raise RuntimeError("tsMuxeR nicht gefunden (Menühintergrund für Ultra HD Blu-ray)")
+    lines = ["MUXOPT --no-pcr-on-video-pid --new-audio-pes --vbr --blu-ray-v3",
+             f'V_MPEGH/ISO/HEVC, "{hevc_src.replace(os.sep, "/")}", fps={fps}']
+    if ac3_src and os.path.exists(ac3_src) and os.path.getsize(ac3_src) > 0:
+        lines.append(f'A_AC3, "{ac3_src.replace(os.sep, "/")}", lang=deu')
+    meta_file = os.path.join(tmpdir, "bg_uhd.meta")
+    with open(meta_file, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    mux_out = os.path.join(tmpdir, "mux_out_uhd")
+    result = subprocess.run([tsmuxer_bin, meta_file, mux_out], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            **NO_CONSOLE)
+    stream_dir = os.path.join(mux_out, "BDMV", "STREAM")
+    clipinf_dir = os.path.join(mux_out, "BDMV", "CLIPINF")
+    if result.returncode != 0 or not os.path.isdir(stream_dir) or not os.listdir(stream_dir):
+        tail = (result.stdout or b"").decode("utf-8", "replace").strip().splitlines()[-3:]
+        raise RuntimeError(f"tsMuxeR (Menühintergrund, --blu-ray-v3): {' | '.join(tail)}")
+    shutil.copy2(os.path.join(stream_dir, sorted(os.listdir(stream_dir))[0]), output_m2ts_path)
+    shutil.copy2(os.path.join(clipinf_dir, sorted(os.listdir(clipinf_dir))[0]), output_clpi_path)
+    return True
+
 
 def build_project_menu_pages(project) -> List[Tuple[int, List[MenuButtonSpec]]]:
     """
@@ -477,7 +584,7 @@ def get_clpi_stc_range(clpi_path: str) -> Tuple[int, int]:
         if os.path.exists(clpi_path):
             with open(clpi_path, "rb") as f:
                 data = f.read()
-            if len(data) >= 40 and data[:8] in (b"HDMV0100", b"HDMV0200"):
+            if len(data) >= 40 and data[:8] in CLIP_INFO_MAGICS:     # Version 3 (UHD) wie 2
                 seq_off = struct.unpack(">I", data[8:12])[0]
                 if len(data) >= seq_off + 26:
                     pts_start = struct.unpack(">I", data[seq_off+4+14:seq_off+4+18])[0]
@@ -518,10 +625,12 @@ def generate_menu_subclip(
     button_specs: Optional[List[MenuButtonSpec]] = None,
     pages_specs: Optional[List[Tuple[int, List[MenuButtonSpec]]]] = None,
     default_selected_id: int = 1,
-    pts_start_45k: int = 27000000
+    pts_start_45k: int = 27000000,
+    version3: bool = False
 ) -> bool:
     """
     Erzeugt den IGS-SubClip (00002.m2ts und 00002.clpi) mit interaktiven Pfeiltasten-Buttons.
+    version3: Ultra HD Blu-ray – Clip-Info in Version 3 (HDMV0300).
     Unterstützt sowohl Einzelseiten-Buttons als auch Multi-Page Menüs (Hauptmenü, Kapitel, Sprache).
     """
     # 1. Fallunterscheidung: Multi-Page oder Einzelseite
@@ -596,7 +705,8 @@ def generate_menu_subclip(
 
     # 5. CLPI für SubClip schreiben
     num_packets = os.path.getsize(output_m2ts_path) // 192
-    write_clpi_file(output_clpi_path, num_packets=num_packets, duration_sec=duration_sec, fps=fps, lang=lang, pts_start_45k=pts_start_45k)
+    write_clpi_file(output_clpi_path, num_packets=num_packets, duration_sec=duration_sec, fps=fps, lang=lang,
+                    pts_start_45k=pts_start_45k, version3=version3)
 
     return True
 
@@ -666,9 +776,13 @@ def inject_menu_into_bdmv(
     menu_resume: bool = True,
     title_ends: Optional[Dict[int, object]] = None,
     first_play_title: Optional[int] = None,
-    with_2d_choice: bool = False
+    with_2d_choice: bool = False,
+    uhd: bool = False
 ) -> bool:
     """
+    uhd (UHD-Plan Phase 4): Ultra HD Blu-ray – Hintergründe als HEVC 2160p (render_background_video mit uhd=True),
+    alle selbst geschriebenen Dateien in Version 3 (Anhang A): Menü-Playlists mit dem Video aus der Clip-Info des
+    Hintergrunds, UO-Maske und Erweiterung 3.5; index.bdmv mit Erweiterung 3.1 (HDR10, wenn ein Film HDR10 ist).
     menu_groups (v1.13, eigene Hintergründe pro Menü): eine Liste von Menügruppen
     {"pages_specs", "bg_image", "bg_video", "bg_audio", "duration", "keep_page"}. Gruppe 0 ist das bisherige Menü
     (Hintergrund aus den übrigen Argumenten, ihre pages_specs ersetzen pages_specs); jede weitere Gruppe bekommt
@@ -767,6 +881,10 @@ def inject_menu_into_bdmv(
             os.remove(target_pl_1)
         os.rename(orig_pl_0, target_pl_1)
 
+    # Ultra HD Blu-ray (Phase 4): Dynamikbereich der Disc aus den Filmen, die tsMuxeR schon geschrieben hat
+    uhd_disc = _uhd_disc_info(clipinf_dir) if uhd else None
+    uhd_kw = {"uhd": True} if uhd else {}
+
     # 2. Menü-Hintergrundvideo (bg_clip_id.m2ts & bg_clip_id.clpi)
     m2ts_bg = os.path.join(stream_dir, f"{bg_clip_id}.m2ts")
     clpi_bg = os.path.join(clipinf_dir, f"{bg_clip_id}.clpi")
@@ -777,8 +895,10 @@ def inject_menu_into_bdmv(
         duration_sec=duration_sec,
         fps=fps,
         bg_video_path=bg_video_path,
-        bg_audio_path=bg_audio_path
+        bg_audio_path=bg_audio_path,
+        **uhd_kw
     )
+    menu_video = _menu_clip_video(clpi_bg) if uhd else None
 
     # Exakten Start-PTS und Dauer aus dem tatsächlich gemuxten clpi ermitteln
     pts_start_45k, pts_end_45k = get_clpi_stc_range(clpi_bg)
@@ -832,7 +952,8 @@ def inject_menu_into_bdmv(
             button_specs=button_specs,
             pages_specs=pages_specs,
             default_selected_id=default_selected_id,
-            pts_start_45k=pts_start_45k
+            pts_start_45k=pts_start_45k,
+            version3=uhd
         )
 
     # 4. Menü-Playlist (00000.mpls)
@@ -847,7 +968,8 @@ def inject_menu_into_bdmv(
             audio_pid=0x1100,
             lang=lang,
             pts_in=pts_start_45k,
-            video_format=clpi_video_format
+            video_format=clpi_video_format,
+            uhd_video=menu_video
         )
         with open(menu_mpls, "wb") as f:
             f.write(menu_mpls_bytes)
@@ -861,7 +983,8 @@ def inject_menu_into_bdmv(
             lang=lang,
             pts_in=pts_start_45k,
             subpath_type=3,
-            video_format=clpi_video_format
+            video_format=clpi_video_format,
+            uhd_video=menu_video
         )
 
     # 5. Falls num_titles >= 2 und Ziel-Playlists noch nicht existieren (z. B. Test-Clips):
@@ -903,7 +1026,8 @@ def inject_menu_into_bdmv(
                 duration_sec=g_duration,
                 fps=fps,
                 bg_video_path=g_video,
-                bg_audio_path=g_audio
+                bg_audio_path=g_audio,
+                **uhd_kw
             )
             g_start, g_end = get_clpi_stc_range(g_clpi_bg)
             if g_end > g_start:
@@ -915,7 +1039,8 @@ def inject_menu_into_bdmv(
                 fps=fps,
                 lang=lang,
                 pages_specs=group["pages_specs"],
-                pts_start_45k=g_start
+                pts_start_45k=g_start,
+                version3=uhd
             )
             write_menu_mpls_file(
                 os.path.join(playlist_dir, f"{playlist_id:05d}.mpls"),
@@ -926,7 +1051,8 @@ def inject_menu_into_bdmv(
                 lang=lang,
                 pts_in=g_start,
                 subpath_type=3,
-                video_format=get_clpi_video_format_code(g_clpi_bg)
+                video_format=get_clpi_video_format_code(g_clpi_bg),
+                uhd_video=_menu_clip_video(g_clpi_bg) if uhd else None
             )
             group_info.append((playlist_id, bool(group.get("keep_page"))))
 
@@ -934,7 +1060,7 @@ def inject_menu_into_bdmv(
     index_file = os.path.join(bdmv_dir, "index.bdmv")
     mobj_file = os.path.join(bdmv_dir, "MovieObject.bdmv")
 
-    write_index_bdmv_file(index_file, num_titles=num_titles, has_3d=has_3d)
+    write_index_bdmv_file(index_file, num_titles=num_titles, has_3d=has_3d, uhd=uhd_disc)
     write_movie_object_file(
         mobj_file,
         num_titles=num_titles,
@@ -947,12 +1073,14 @@ def inject_menu_into_bdmv(
         menu_resume=menu_resume,
         title_ends=None if no_buttons else title_ends,
         first_play_title=None if no_buttons else first_play_title,
-        with_2d_choice=with_2d_choice and not no_buttons
+        with_2d_choice=with_2d_choice and not no_buttons,
+        version3=uhd
     )
 
     # 7. Stream-Attribute nach BD-ROM Part 3 korrigieren (1080i / 25 fps)
-    from modules.mux_engine import fix_1080i_stream_attributes
-    fix_1080i_stream_attributes(bdmv_dir)
+    if not uhd:     # nur H.264-Attribute; UHD-Dateien bleiben, wie tsMuxeR sie schreibt
+        from modules.mux_engine import fix_1080i_stream_attributes
+        fix_1080i_stream_attributes(bdmv_dir)
 
     # 8. Standard-konforme BACKUP-Kopien anlegen
     shutil.copy2(index_file, os.path.join(backup_dir, "index.bdmv"))
@@ -965,6 +1093,24 @@ def inject_menu_into_bdmv(
             shutil.copy2(os.path.join(clipinf_dir, clpi_file), os.path.join(backup_clip_dir, clpi_file))
 
     return True
+
+def _uhd_disc_info(clipinf_dir: str) -> UhdDisc:
+    """Angaben für index.bdmv (Erweiterung 3.1): HDR10, sobald ein Film-Clip HDR10 ist (wie tsMuxeR). Der
+    Menü-Hintergrund ist immer 2160p, also gibt es immer einen 4K-Strom."""
+    hdr10 = False
+    for name in sorted(os.listdir(clipinf_dir)) if os.path.isdir(clipinf_dir) else []:
+        video = read_clip_video(os.path.join(clipinf_dir, name)) if name.lower().endswith(".clpi") else None
+        hdr10 = hdr10 or (video is not None and video.range_space >> 4 == 1)
+    return UhdDisc(hdr10=hdr10, exist_4k=True)
+
+
+def _menu_clip_video(clpi_path: str):
+    """Video des Menü-Hintergrunds für die Playlist (Version 3); RuntimeError, wenn die Clip-Info keins enthält."""
+    video = read_clip_video(clpi_path)
+    if video is None:
+        raise RuntimeError(f"Menühintergrund ohne HEVC-Video in Version 3: {os.path.basename(clpi_path)}")
+    return video
+
 
 def _free_clip_ids(bdmv_dir: str, count: int) -> List[int]:
     """
