@@ -7,7 +7,7 @@ import re
 from typing import Dict, List, Tuple
 
 APP_NAME = "OpenBDAuth"
-APP_VERSION = "1.50.0-beta.1"     # Vorabversion (SemVer): Ultra HD Blu-ray zum Testen
+APP_VERSION = "1.50.0-beta.2"     # Vorabversion (SemVer): Ultra HD Blu-ray zum Testen
 APP_AUTHOR = "ZClassified"
 APP_URL = "https://github.com/ZClassified/OpenBDAuth"
 APP_COPYRIGHT = f"© 2026 {APP_AUTHOR}"

@@ -112,7 +112,8 @@ def make_installer(required: bool):
 
 def selftest(app: str):
     """Das fertige Paket ohne Fenster prüfen (v1.25.1): Kindprozess aus der EXE, mitgeliefertes ffmpeg, je ein kurzer
-    2D- und 3D-Auftrag (modules/prepare/selftest.py). Schlägt er fehl, entsteht kein ZIP."""
+    2D-, 3D- und Ultra-HD-Auftrag (modules/prepare/selftest.py; UHD: x265 in 10 Bit und hevctools). Schlägt er fehl,
+    entsteht kein ZIP."""
     import json
     import tempfile
     exe = os.path.join(app, "OpenBDAuth.exe" if os.name == "nt" else "OpenBDAuth")

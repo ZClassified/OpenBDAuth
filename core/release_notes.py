@@ -48,6 +48,19 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.2", "2026-12-06",
+            de=Notes("Ultra HD: Prüfung des ffmpeg", (
+                "Kann das ffmpeg kein HEVC in 10 Bit (x265), sagt Vorbereiten das gleich beim Hinzufügen eines "
+                "Ultra-HD-Videos, und die Vorprüfung meldet es vor dem Export einer UHD-Disc mit Menü – statt "
+                "eines Abbruchs beim Kodieren.",
+                "Jedes Paket prüft beim Bauen auch einen kurzen Ultra-HD-Auftrag.",
+            )),
+            en=Notes("Ultra HD: ffmpeg check", (
+                "If ffmpeg cannot encode 10-bit HEVC (x265), Prepare says so as soon as an Ultra HD video is added, "
+                "and the preflight reports it before exporting a UHD disc with a menu – instead of failing while "
+                "encoding.",
+                "Every package now also checks a short Ultra HD job while it is built.",
+            ))),
     Release("1.50.0-beta.1", "2026-12-06",
             de=Notes("Ultra HD Blu-ray (Vorabversion)", (
                 "Neu: Ultra HD Blu-ray in 4K, SDR und HDR10, mit Menüs, mehreren Filmen, Kapitel- und Sprachmenüs. "

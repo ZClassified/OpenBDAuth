@@ -83,6 +83,13 @@ def run_preflight(project: DiscProject, check_files: bool = True) -> List[Issue]
             add(WARNING, tr("pf_uhd_h264_film", film=film.name), film.id)
         if check_files:
             _check_subtitle_sizes(film, add)
+    if project.settings.is_uhd and check_files and project.menus:
+        # Menü-Hintergründe einer UHD-Disc kodiert x265 in 10 Bit (modules/menu_author.py)
+        from modules.external_tools import find_tool, FFMPEG
+        from modules.prepare.jobs import ffmpeg_has_libx265_10bit
+        ffmpeg = find_tool(FFMPEG)          # dasselbe wie beim Export; fehlt es ganz, meldet das der Export
+        if ffmpeg and not ffmpeg_has_libx265_10bit(ffmpeg):
+            add(ERROR, tr("pf_uhd_no_x265"), START_NODE_ID)
     if project.settings.is_uhd:
         ranges = {(f.video_details or {}).get("dynamic_range") for f in project.films if f.is_hevc} - {None}
         if len(ranges) > 1:

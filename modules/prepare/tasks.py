@@ -164,7 +164,11 @@ def create_task(path: str, common_dir: Optional[str] = None, disc_type: str = DI
 
 
 def _uhd_problems(task: PrepareTask) -> list:
-    """Probleme der Quelle für UHD; fehlende HDR10-Angaben zählen nicht (die werden im Inspektor eingetragen)."""
+    """Probleme der Quelle für UHD; fehlende HDR10-Angaben zählen nicht (die werden im Inspektor eingetragen).
+    Kann das ffmpeg kein x265 in 10 Bit, geht gar kein UHD-Auftrag – das wird gleich beim Anlegen gesagt, nicht
+    erst, wenn der Auftrag läuft."""
+    if not jobs.ffmpeg_has_libx265_10bit():
+        return [("uhd_no_x265", {})]
     resolution = uhd.RES_2160 if (task.video.width, task.video.height) == uhd.SIZES[uhd.RES_2160] else uhd.RES_1080
     return [p for p in uhd.source_problems(task.video, resolution, hdr=task.hdr_meta())
             if p[0] != "uhd_hdr_meta"]

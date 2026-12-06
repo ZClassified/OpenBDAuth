@@ -7,6 +7,18 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.50.0-beta.2] - 2026-12-06
+
+### Ultra HD: ffmpeg ohne x265 wird erkannt
+
+Anlass: Vor dem ersten Linux-Test die Frage, was passiert, wenn das mitgelieferte ffmpeg kein HEVC in 10 Bit kann. Bisher wäre ein UHD-Auftrag erst beim Kodieren mit „Unknown encoder 'libx265'“ gescheitert, der Export einer UHD-Disc mit Menü beim Menü-Hintergrund.
+
+- **Erkennung** (`ffmpeg_has_libx265_10bit` in `modules/prepare/jobs.py`): `ffmpeg -h encoder=libx265` muss `yuv420p10le` anbieten; ein Aufruf je ffmpeg.
+- **Vorbereiten:** Ohne x265 in 10 Bit wird ein UHD-Auftrag gleich beim Anlegen mit Begründung abgelehnt; fertige `.hevc`-Ströme lassen sich weiter in einen Film ziehen. Eine 4K-Quelle auf einer Blu-ray bekommt dann kein „ginge als Ultra HD“.
+- **Vorprüfung:** Eine UHD-Disc mit Menü ist ohne x265 ein Fehler (geprüft wird dasselbe ffmpeg wie beim Export).
+- **Selbsttest des Pakets** kodiert zusätzlich einen kurzen UHD-Auftrag (ProRes 1080p, 10 Bit, x265 „Schnell“, Prüfung mit `hevctools`). Schlägt er fehl, entsteht kein Paket – auf keinem der drei Systeme gibt es also eins, das keine UHD-Aufträge kodieren kann. Das Linux-ffmpeg (BtbN n9.0.2) enthält x265 mit 8, 10 und 12 Bit.
+- **Tests:** `tests/test_x265_check.py`, `tests/test_selftest.py`.
+
 ## [1.50.0-beta.1] - 2026-12-06
 
 Vorabversion zum Testen. Neu ist **Ultra HD Blu-ray** (Plan und Stand: `docs/plaene/uhd.md`). Geprüft auf dem Sony UBP-X700 an einem LG OLED (`HARDWARE_TESTS.md`); BDXL-Rohlinge (66/100 GB) sind noch nicht getestet, die Abnahme auf weiteren Playern steht aus.

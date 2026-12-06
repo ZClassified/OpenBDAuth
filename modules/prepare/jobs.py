@@ -115,6 +115,25 @@ def ffmpeg_has_libx264():
         return False
 
 
+_x265_10bit_cache = {}
+
+
+def ffmpeg_has_libx265_10bit(path: Optional[str] = None) -> bool:
+    """Kann das ffmpeg HEVC mit x265 in 10 Bit (Main 10, nötig für Ultra HD Blu-ray)? libx265 bietet dann
+    yuv420p10le an; ohne x265 meldet ffmpeg „not recognized“. Ein Aufruf je ffmpeg (die Vorprüfung fragt oft).
+    path: dieses ffmpeg (z. B. das des Exports), sonst das von Vorbereiten."""
+    path = path or tool('ffmpeg')
+    if path not in _x265_10bit_cache:
+        try:
+            out = subprocess.run([path, '-hide_banner', '-h', 'encoder=libx265'], capture_output=True, text=True,
+                                 timeout=30, creationflags=NO_WINDOW).stdout
+            formats = next((line for line in out.splitlines() if "pixel formats" in line), "")
+            _x265_10bit_cache[path] = "yuv420p10le" in formats.split()
+        except Exception:
+            _x265_10bit_cache[path] = False
+    return _x265_10bit_cache[path]
+
+
 def read_x264_keyframes(stats_path):
     """I-Bilder (Eingangs-Bildnummern) aus einer x264-Pass-1-Statistik. None, wenn die Datei fehlt oder
     ein Non-IDR-I-Bild enthält – dann gäbe es im Dependent View kein passendes Anchor-Bild."""
