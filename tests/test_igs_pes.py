@@ -34,8 +34,8 @@ class TestIGSPES(unittest.TestCase):
         pkt_len = struct.unpack(">H", pkt[4:6])[0]
         self.assertEqual(pkt_len, len(pkt) - 6)
 
-        # Flags: 0x80, 0x80, 5 + 5 Bytes PTS
-        self.assertEqual(pkt[6:9], bytes([0x80, 0x80, 5]))
+        # Flags: 0x84 (data_alignment_indicator), 0x80 (PTS), 5 + 5 Bytes PTS
+        self.assertEqual(pkt[6:9], bytes([0x84, 0x80, 5]))
         pts_decoded = decode_pts(pkt[9:14])
         self.assertEqual(pts_decoded, pts)
 
@@ -54,6 +54,8 @@ class TestIGSPES(unittest.TestCase):
             # Prüfe Startcode
             self.assertEqual(pkt[:4], bytes([0, 0, 1, STREAM_ID_PRIVATE_1]))
             header_len = 9 + pkt[8] # 6B Start+Len + 3B Flags/HdrLen + HdrDataLen
+            # Nur das erste Paket beginnt mit einem Segment (data_alignment_indicator), Folgepakete nicht
+            self.assertEqual(pkt[6], 0x84 if i == 0 else 0x80)
             reassembled.extend(pkt[header_len:])
 
         self.assertEqual(bytes(reassembled), large_payload)

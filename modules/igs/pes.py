@@ -66,8 +66,10 @@ def packetize_pes(payload: bytes, pts_90khz: int = 0, stream_id: int = STREAM_ID
         if first_packet:
             # Erstes Paket trägt den PTS-Zeitstempel
             pts_bytes = encode_pts(pts_90khz)
-            # Flags: 0x80 (MPEG-2), 0x80 (PTS present), Header-Länge = 5
-            header_flags = bytes([0x80, 0x80, 5]) + pts_bytes
+            # Flags: 0x84 (MPEG-2, data_alignment_indicator: das Paket beginnt mit einem Segment), 0x80 (PTS
+            # present), Header-Länge = 5. Ohne data_alignment_indicator verwirft der Samsung BD-E5300 den
+            # IG-Strom (Issue #2); multiAVCHD, DiscForge und kommerzielle Discs setzen ihn.
+            header_flags = bytes([0x84, 0x80, 5]) + pts_bytes
         else:
             # Folgepakete ohne PTS
             # Flags: 0x80 (MPEG-2), 0x00 (Kein PTS/DTS), Header-Länge = 0
