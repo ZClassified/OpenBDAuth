@@ -48,6 +48,39 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.1", "2026-12-06",
+            de=Notes("Ultra HD Blu-ray (Vorabversion)", (
+                "Neu: Ultra HD Blu-ray in 4K, SDR und HDR10, mit Menüs, mehreren Filmen, Kapitel- und Sprachmenüs. "
+                "Eine UHD-Disc spielt nur auf UHD-Playern und kennt kein 3D.",
+                "Vorbereiten kodiert 4K-Quellen (ProRes, DNxHR) für die UHD-Disc; fertige HEVC-Ströme lassen sich "
+                "direkt in einen Film ziehen und werden geprüft.",
+                "Menü-Buttons und Untertitel erscheinen über HDR10 in der richtigen Helligkeit (einstellbar im "
+                "Start-Knoten).",
+                "Beim Start und bei „Neu …“ wählst du das Format: Blu-ray oder Ultra HD Blu-ray. Oben in der Leiste "
+                "steht immer, was für eine Disc es wird; ein Klick darauf ändert es.",
+                "Der Simulator spielt auch UHD-Discs ab.",
+                "Brennen: Zwei gleiche Laufwerke sind in der Liste unterscheidbar; unter Linux wird die Disc nach "
+                "dem Brennen zuverlässiger geprüft.",
+                "Das Info-Fenster nennt den Urheber und verlinkt die Projektseite auf GitHub.",
+                "Vorabversion zum Testen: Bisher auf einem UHD-Player geprüft, BDXL-Rohlinge (66/100 GB) noch "
+                "nicht. Rückmeldungen sind willkommen.",
+            )),
+            en=Notes("Ultra HD Blu-ray (pre-release)", (
+                "New: Ultra HD Blu-ray in 4K, SDR and HDR10, with menus, several movies, chapter and language menus. "
+                "A UHD disc only plays on UHD players and has no 3D.",
+                "Prepare encodes 4K sources (ProRes, DNxHR) for the UHD disc; ready-made HEVC streams can be dragged "
+                "straight into a movie and are checked.",
+                "Menu buttons and subtitles appear at the right brightness over HDR10 (adjustable in the start "
+                "node).",
+                "At start and with “New …” you choose the format: Blu-ray or Ultra HD Blu-ray. The top bar always "
+                "shows what kind of disc it will be; clicking it changes it.",
+                "The simulator plays UHD discs too.",
+                "Burning: two identical drives can be told apart in the list; on Linux the disc is verified more "
+                "reliably after burning.",
+                "The About window names the author and links to the project page on GitHub.",
+                "Pre-release for testing: checked on one UHD player so far, BDXL blanks (66/100 GB) not yet. "
+                "Feedback is welcome.",
+            ))),
     Release("1.40.1", "2026-11-28",
             de=Notes("Untertitel in der Größe des Films", (
                 "SRT-Untertitel werden jetzt in der Größe des Films umgewandelt: 720p und SD bekommen passende "

@@ -1,6 +1,7 @@
 # tests/test_readme.py
 """Das Versions-Abzeichen oben in beiden READMEs zeigt die Programmversion. Die angezeigte Zahl steht in der
-Bild-Adresse (…/badge/Version-1.32.0-orange), nicht im Alternativtext davor – beides muss stimmen."""
+Bild-Adresse (…/badge/Version-1.32.0-orange), nicht im Alternativtext davor – beides muss stimmen. Ein Bindestrich
+steht dort doppelt (shields.io), z. B. Version-1.50.0--beta.1 für die Vorabversion 1.50.0-beta.1."""
 
 import os
 import re
@@ -9,7 +10,7 @@ import unittest
 from core.constants import APP_VERSION
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BADGE = re.compile(r"\[!\[Version ([^\]]+)\]\(https://img\.shields\.io/badge/Version-([^-)]+)-")
+BADGE = re.compile(r"\[!\[Version ([^\]]+)\]\(https://img\.shields\.io/badge/Version-((?:[^-)]|--)+)-")
 
 
 class TestReadmeVersion(unittest.TestCase):
@@ -20,6 +21,7 @@ class TestReadmeVersion(unittest.TestCase):
                     match = BADGE.search(f.read())
                 self.assertIsNotNone(match, f"{name}: kein Versions-Abzeichen gefunden")
                 alt_text, shown = match.groups()
+                shown = shown.replace("--", "-")
                 self.assertEqual(shown, APP_VERSION, f"{name}: Abzeichen zeigt {shown}")
                 self.assertEqual(alt_text, APP_VERSION, f"{name}: Alternativtext nennt {alt_text}")
 

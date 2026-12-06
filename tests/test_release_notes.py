@@ -16,13 +16,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def version_key(version):
-    return tuple(int(part) for part in version.split("."))
+    """SemVer-Reihenfolge: 1.40.1 < 1.50.0-beta.1 < 1.50.0-beta.2 < 1.50.0."""
+    number, _, pre = version.partition("-")
+    parts = tuple(int(part) if part.isdigit() else part for part in pre.split(".")) if pre else ()
+    return tuple(int(part) for part in number.split(".")), 0 if pre else 1, parts
 
 
 def changelog_versions():
     """{Version: Datum} aller Einträge im CHANGELOG."""
     with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
-        return dict(re.findall(r"^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})", f.read(), re.MULTILINE))
+        return dict(re.findall(r"^## \[(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)\] - (\d{4}-\d{2}-\d{2})", f.read(), re.MULTILINE))
 
 
 class TestReleaseNotes(unittest.TestCase):

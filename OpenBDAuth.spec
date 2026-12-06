@@ -91,7 +91,8 @@ if sys.platform == 'darwin':
         icon='assets/icon/openbdauth_1024.png',
         bundle_identifier='io.github.zclassified.openbdauth',
         info_plist={
-            'CFBundleShortVersionString': APP_VERSION,
+            # macOS erlaubt hier nur Zahlen: 1.50.0-beta.1 → 1.50.0 (Programm und Dateiname zeigen die volle Version)
+            'CFBundleShortVersionString': APP_VERSION.split('-')[0],
             'NSHighResolutionCapable': True,
             'LSMinimumSystemVersion': '13.0',
         },

@@ -7,6 +7,26 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.50.0-beta.1] - 2026-12-06
+
+Vorabversion zum Testen. Neu ist **Ultra HD Blu-ray** (Plan und Stand: `docs/plaene/uhd.md`). Geprüft auf dem Sony UBP-X700 an einem LG OLED (`HARDWARE_TESTS.md`); BDXL-Rohlinge (66/100 GB) sind noch nicht getestet, die Abnahme auf weiteren Playern steht aus.
+
+### Ultra HD Blu-ray
+
+- **Disc-Typ** Blu-ray (2D/3D) oder Ultra HD Blu-ray (2160p, SDR und HDR10). Eine UHD-Disc spielt nur auf UHD-Playern, auch ihre HD-Filme; 3D gibt es auf ihr nicht. Die Vorprüfung meldet 3D auf UHD und HEVC auf Blu-ray als Fehler, H.264 auf UHD als Hinweis.
+- **Vorbereiten:** Auf einer UHD-Disc wird jedes Video ein UHD-Auftrag mit x265 (`--uhd-bd`, Main 10): 2160p bei 4K-Quellen, sonst 1080p; Datenrate als feste Stufe mit Anzeige, was auf die Disc passt; „Genau“ (zwei Durchläufe) oder „Schnell“. Quellen: ProRes (auch 422/LT) und DNxHR, Rec.709 auch mit Gamma 2.4; HDR10-Angaben aus der Datei oder eingetragen. Jedes Ergebnis wird geprüft (`hevctools/`).
+- **Fertige HEVC-Ströme** (`.hevc`) lassen sich direkt in einen Film-Knoten ziehen; sie werden im Hintergrund geprüft (Profil, Level, Farbe, HDR-Metadaten, GOP, Puffer; Dolby Vision und HDR10+ werden abgelehnt).
+- **Disc-Struktur Version 3** aus den eigenen Schreibern (`modules/bdmv/version3.py`): Menüs, mehrere Filme, Kapitel- und Sprachmenüs wie auf der Blu-ray; ohne Menü schreibt tsMuxeR die Disc direkt (`--blu-ray-v3`).
+- **Menüs und Untertitel über HDR10:** Die Farben werden selbst nach PQ/BT.2020 umgerechnet, weil der Player sie dort so liest. Weiß der Menü-Buttons 300 cd/m² (oder „Hell“ wie bisher), Untertitel 203 cd/m², im Start-Knoten einstellbar; Menü-Hintergründe in HDR10, damit der Fernseher nicht umschaltet.
+- **Simulator** liest UHD-Discs: Versionen, UHD-Disc-Info, HEVC/HDR10-Video und HDR-Metadaten; der Prüfbericht vergleicht Versionen, HDR-/4K-Kennungen und den Dynamikbereich von Menü und Filmen. HDR-Paletten und -Standbilder werden für den SDR-Bildschirm zurückgerechnet.
+
+### Disc-Format bewusst wählen
+
+- **Startbildschirm** beim Programmstart und bei „Neu …“: zwei Karten mit den Folgen (Blu-ray: jeder Blu-ray-Player, HD und 3D · Ultra HD Blu-ray: 4K und HDR10, auch HD-Filme, nur UHD-Player, kein 3D), darunter die zuletzt geöffneten Projekte und „Anderes Projekt öffnen …“. Brennen geht ohne Projekt. Nach „Neu …“ führt „Zurück zum Projekt“ (oder Esc) ohne Änderung zurück.
+- **Abzeichen in der oberen Leiste** neben dem Projektnamen („Blu-ray · BD-25“, „Ultra HD Blu-ray · BD-50“). Ein Klick öffnet dieselben Karten; Rückfrage mit der Liste unpassender Filme. Der Start-Knoten zeigt den Disc-Typ nur noch an („Ändern …“).
+- **Beim Import gefragt** statt erst in der Vorprüfung gemeldet: Ultra-HD-Video in einem Blu-ray-Projekt → „Auf Ultra HD Blu-ray umstellen“ oder „Nicht übernehmen“; 3D (MVC) in einem UHD-Projekt wird nicht übernommen.
+- **Tests:** `tests/test_disc_format.py`, dazu die UHD-Tests (`test_hevctools.py`, `test_prepare_uhd*.py`, `test_version3.py`, `test_uhd_export.py`, `test_hdr_graphics.py`, `test_sim_uhd.py`).
+
 ### Brennen: gleiche Laufwerke unterscheidbar, Prüfen unter Linux nach dem Neu-Einlesen
 
 Anlass: Rückmeldung eines Testers unter Linux (xorriso 1.5.6) mit zwei gleichen Brennern (ASUS BW-16D1HT) und einem Pioneer. Die Disc lief, OpenBDAuth meldete aber „gebrannt, aber nicht geprüft“.
@@ -15,6 +35,11 @@ Anlass: Rückmeldung eines Testers unter Linux (xorriso 1.5.6) mit zwei gleichen
 - **Prüfen nach dem Brennen (Linux):** Der Kernel meldet die Disc nach dem Brennen oft noch mit 1 073 741 312 Byte und liest ihre Größe erst nach einem Medienwechsel neu. Bleibt die Größe 10 s lang zu klein, wird die Disc jetzt einmal ausgeworfen und wieder eingezogen (`eject`, `eject -t`, ohne `eject` über xorriso; eine eingehängte Disc wird vorher ausgehängt), danach wird geprüft. Klappt das Einziehen nicht (Slot-Laufwerk), bleibt eine Minute Zeit, die Disc von Hand wieder einzulegen.
 - **Meldung:** „Brennen erfolgreich, aber nicht geprüft“ statt „Disc gebrannt, aber nicht geprüft“, damit es nicht wie ein Fehler klingt.
 - **Tests:** `tests/test_burn.py` (Namen bei einem, zwei gleichen und Windows-Laufwerken), `tests/test_burn_linux.py` (Neu-Einlesen macht die Größe sichtbar, gescheitertes Neu-Einlesen wird gemeldet und nur einmal versucht, Befehle mit und ohne `eject`).
+
+### Urheber und Herkunft
+
+- **NOTICE-Datei** mit Urheber und Original-Repository, in jedem Release-Paket enthalten. Nach Apache-2.0 Abschnitt 4(d) bleibt sie auch in Abwandlungen erhalten.
+- **Copyright-Zeile mit Link zum Repository** in `LICENSE`, beiden READMEs und im Info-Fenster (`APP_COPYRIGHT`, `APP_URL` in `core/constants.py`).
 
 ## [1.40.1] - 2026-11-28
 
