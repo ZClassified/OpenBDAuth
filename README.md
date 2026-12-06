@@ -20,7 +20,7 @@
 
 **OpenBDAuth** is a free Blu-ray authoring tool. It turns your own footage into **2D and 3D Blu-rays (MVC)** with **real HDMV menus** – arrow-key navigation, multiple menu pages, chapter, audio and subtitle menus – as a BDMV folder or a ready-to-burn ISO. A built-in encoder prepares any source material (MP4, MOV, MKV, 3D as Full-TAB/SBS) for Blu-ray.
 
-Everything happens in a graphical interface: the disc is built as a node graph, menus are designed directly in the viewer. The interface is available in English and German.
+Everything happens in a graphical interface: the disc is built as a node graph, menu buttons are placed directly in the viewer. The interface is available in English and German.
 
 ![OpenBDAuth main window: audio menu in the viewer above, the disc as a node graph below, inspector on the right](docs/screenshots/main-window.jpg)
 
@@ -55,7 +55,8 @@ Before burning many discs, test one on your player – a BD-RE is ideal for that
 - **Disc** – builds the Blu-ray as a node graph:
   - Start, film and menu nodes; a connection is a jump (button → film, end of film → menu, film → film)
   - The viewer is the menu designer: place buttons freely, guide lines, spacing and alignment snapping, title-safe frame; remote-control mode to try it out
-  - Chapter and language menus from templates, custom backgrounds (image or video, with music) per menu
+  - Menu design: the look comes from your own background per menu – an image or video, optionally with music, made in your design or editing software. OpenBDAuth places the buttons on top: as text buttons with their own colors for normal, selected and activated, or as a plain highlight (line, circle, triangle) when the label is already part of the background
+  - Chapter and language menus in one step, created from the film's chapters, audio and subtitle tracks with buttons, pages and navigation already wired. Afterwards they are ordinary menus you edit freely; there are no design templates and no ties to a preset
   - 3D films can optionally start in 2D ("Play 2D")
   - Check before export and a **disc simulator**: click through the project or a finished disc with a virtual remote, without burning
 - **Burn** – writes a finished ISO 1:1 to Blu-ray (Windows, macOS and Linux):
@@ -189,6 +190,7 @@ The documentation files are currently in German.
 | [HARDWARE_TESTS.md](HARDWARE_TESTS.md) | burn tests per version, player and TV |
 | [docs/mvc/](docs/mvc/README.md) | own MVC encoder for Blu-ray 3D: background, phases, measurements |
 | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | bundled third-party components and their licenses |
+| [NOTICE](NOTICE) | copyright and attribution, to be kept in forks |
 
 ## Project structure
 
@@ -206,6 +208,7 @@ The documentation files are currently in German.
 
 ## Legal
 
+- **Copyright:** © 2026 ZClassified – original repository: [github.com/ZClassified/OpenBDAuth](https://github.com/ZClassified/OpenBDAuth). Forks and derived works must keep the [NOTICE](NOTICE) file and name OpenBDAuth and this repository as their origin.
 - **License:** Apache License 2.0 with the Commons Clause ([LICENSE](LICENSE)). You may use OpenBDAuth for free, also commercially, and sell the discs you make with it. You may not sell OpenBDAuth itself, a modified version of it, or parts of it. Versions up to and including 1.36.0 were released under GPL-3.0 and stay available under it. Bundled third-party components (FFmpeg with x264, tsMuxeR, Qt, Pillow, Python, fonts) are under their own licenses, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - **Why "Open"?** The source code is open, and OpenBDAuth is free – for everyone, for good. You may read it, change it and share it. The only thing nobody may do is sell it. That is why OpenBDAuth is formally "source available" rather than "open source" as defined by the OSI.
 - **No copy protection:** OpenBDAuth creates discs from your own material. It does not circumvent copy protection and does not decrypt content.

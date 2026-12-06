@@ -168,7 +168,7 @@ def main():
     python_licenses(licenses)
     if platform == "linux":
         linux_system_licenses(os.path.join(app, "_internal"), licenses)
-    for name in ("THIRD_PARTY_LICENSES.md", "LICENSE"):
+    for name in ("THIRD_PARTY_LICENSES.md", "LICENSE", "NOTICE"):
         if os.path.exists(os.path.join(ROOT, name)):
             shutil.copyfile(os.path.join(ROOT, name), os.path.join(app, name))
 

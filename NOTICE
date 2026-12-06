@@ -1,0 +1,15 @@
+OpenBDAuth
+Copyright 2026 ZClassified
+https://github.com/ZClassified/OpenBDAuth
+
+This product is licensed under the Apache License, Version 2.0, with the Commons Clause
+License Condition v1.0 and an additional condition by the Licensor; see LICENSE.
+
+Versions of OpenBDAuth up to and including 1.36.0 were released under the GNU General Public
+License, Version 3, and remain available under it.
+
+Works derived from OpenBDAuth must keep this NOTICE file and name OpenBDAuth and its
+original repository above as their origin (Apache License 2.0, Section 4(d)).
+
+Third-party components bundled with OpenBDAuth (for example FFmpeg, tsMuxeR, Qt) are under
+their own licenses; see THIRD_PARTY_LICENSES.md.
