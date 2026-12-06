@@ -144,9 +144,30 @@ class StartPage(_Page):
             self.combo_size.addItem(name, key)
         self.combo_size.activated.connect(
             lambda _i: self.controller.set_settings("Disc-Größe ändern", disc_size=self.combo_size.currentData()))
+        # Grafik über HDR10 (UHD-Plan Phase 5): nur auf UHD-Discs sichtbar
+        self.lbl_menu_bright = QLabel()
+        self.combo_menu_bright = QComboBox()
+        for key in (False, True):
+            self.combo_menu_bright.addItem("", key)
+        self.combo_menu_bright.activated.connect(
+            lambda _i: self.controller.set_settings("Menü-Helligkeit ändern",
+                                                    uhd_menu_bright=bool(self.combo_menu_bright.currentData())))
+        self.lbl_sub_nits = QLabel()
+        self.spin_sub_nits = QSpinBox()
+        from modules.igs.hdr_graphics import SUBTITLE_WHITE_RANGE
+        self.spin_sub_nits.setRange(*SUBTITLE_WHITE_RANGE)
+        self.spin_sub_nits.setSingleStep(10)
+        self.spin_sub_nits.setSuffix(" cd/m²")
+        self.spin_sub_nits.editingFinished.connect(
+            lambda: self.controller.set_settings("Helligkeit der Untertitel ändern",
+                                                 uhd_subtitle_nits=self.spin_sub_nits.value()))
+        self.lbl_hdr_hint = hint_label()
+        self.hdr_widgets = (self.lbl_menu_bright, self.combo_menu_bright, self.lbl_sub_nits, self.spin_sub_nits,
+                            self.lbl_hdr_hint)
         self.lbl_target = hint_label()
         for w in (self.lbl_name, self.edit_name, self.lbl_title, self.edit_title, self.lbl_lang, self.combo_lang,
-                  self.lbl_type, self.combo_type, self.lbl_size, self.combo_size, self.lbl_target):
+                  self.lbl_type, self.combo_type, self.lbl_size, self.combo_size, *self.hdr_widgets,
+                  self.lbl_target):
             self.card.layout_.addWidget(w)
         layout.addWidget(self.card)
         layout.addStretch(1)
@@ -207,6 +228,16 @@ class StartPage(_Page):
         _fill_combo(self.combo_type, [(DISC_BLURAY, self.t("studio_disc_type_bluray")),
                                       (DISC_UHD, self.t("studio_disc_type_uhd"))], s.disc_type)
         _fill_combo(self.combo_size, [(k, n) for k, n in DISC_SIZE_NAMES.items()], s.disc_size_key())
+        for w in self.hdr_widgets:
+            w.setVisible(s.is_uhd)
+        _fill_combo(self.combo_menu_bright, [(False, self.t("studio_menu_bright_off")),
+                                             (True, self.t("studio_menu_bright_on"))], bool(s.uhd_menu_bright))
+        if not self.spin_sub_nits.hasFocus() and self.spin_sub_nits.value() != s.uhd_subtitle_nits:
+            self.spin_sub_nits.blockSignals(True)
+            self.spin_sub_nits.setValue(int(s.uhd_subtitle_nits))
+            self.spin_sub_nits.blockSignals(False)
+        has_hdr = any((f.video_details or {}).get("dynamic_range") == "hdr10" for f in self.controller.project.films)
+        self.lbl_hdr_hint.setText(self.t("studio_hdr_graphics_hint" if has_hdr else "studio_hdr_graphics_no_hdr"))
         target = self.controller.project.node(self.controller.project.start_target)
         self.lbl_target.setText(self.t("studio_start_target", name=target.name) if target
                                 else self.t("studio_start_none"))
@@ -222,6 +253,10 @@ class StartPage(_Page):
         self.combo_type.setToolTip(self.t("studio_disc_type_tip"))
         self.lbl_size.setText(self.t("studio_disc_size"))
         self.combo_size.setToolTip(self.t("studio_disc_size_tip"))
+        self.lbl_menu_bright.setText(self.t("studio_menu_bright"))
+        self.combo_menu_bright.setToolTip(self.t("studio_menu_bright_tip"))
+        self.lbl_sub_nits.setText(self.t("studio_subtitle_nits"))
+        self.spin_sub_nits.setToolTip(self.t("studio_subtitle_nits_tip"))
 
 
 # -------------------------------------------------------------------------

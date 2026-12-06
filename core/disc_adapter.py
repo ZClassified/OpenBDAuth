@@ -403,6 +403,19 @@ def _film_to_title(film: FilmNode):
     return title
 
 
+def hdr_graphics(project: DiscProject):
+    """Grafik über HDR10 (UHD-Plan Phase 5): HdrGraphics, wenn die Disc eine UHD-Disc mit einem HDR10-Film ist,
+    sonst None (Menü und Untertitel wie bisher)."""
+    from modules.igs.hdr_graphics import HdrGraphics, MENU_WHITE_DEFAULT, SUBTITLE_WHITE_RANGE
+    s = project.settings
+    if not s.is_uhd or not any((f.video_details or {}).get("dynamic_range") == "hdr10" for f in project.films):
+        return None
+    low, high = SUBTITLE_WHITE_RANGE
+    return HdrGraphics(menu_white=None if s.uhd_menu_bright else MENU_WHITE_DEFAULT,
+                       background_white=MENU_WHITE_DEFAULT,
+                       subtitle_white=max(low, min(high, int(s.uhd_subtitle_nits or 0) or low)))
+
+
 def _build_project_state(project: DiscProject, main: Optional[MenuNode]):
     from core.project_state import ProjectState
     s = project.settings
@@ -417,7 +430,8 @@ def _build_project_state(project: DiscProject, main: Optional[MenuNode]):
     state.menu_no_buttons_test = s.menu_no_buttons_test
     state.menu_resume = s.menu_resume
     state.enable_menu = main is not None
-    state.uhd = s.is_uhd                 # UHD-Plan: vorerst nur ohne Menü, tsMuxeR schreibt die Disc (--blu-ray-v3)
+    state.uhd = s.is_uhd                 # UHD-Plan: Disc-Struktur Version 3 (Phase 4)
+    state.hdr_graphics = hdr_graphics(project)
     if main is not None:
         # Stufe 1: alle Menüs teilen den Hintergrund des Hauptmenüs
         state.menu_bg_image = main.background.image

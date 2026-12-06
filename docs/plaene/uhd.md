@@ -397,6 +397,27 @@ Kapitel- und Sprachmenüs exportiert das Programm ohne Handarbeit; die Sperre in
   Filmbilder werden für die Anzeige heruntergerechnet (ffmpeg `zscale` + `tonemap`). Der Hinweis „Vorschau, auf dem
   Fernseher heller“ wird angezeigt. Die Grafik wird so gezeigt, wie sie relativ zum Bild wirkt.
 
+**Stand (2026-12-06, `feature/uhd`): umgesetzt, auf dem X700 belegt** (`HARDWARE_TESTS.md`: HDR-Menü, Buttons,
+Untertitel in 203 cd/m², Fernseher bleibt in HDR). Gilt, sobald eine UHD-Disc einen
+HDR10-Film hat (`disc_adapter.hdr_graphics`); sonst bleiben Menü und Untertitel SDR wie bisher.
+
+- `modules/igs/hdr_graphics.py` (neu): Umrechnung wie in der Gegenprobe (Gamma 2,4 → linear × Weiß → BT.709 →
+  BT.2020 → PQ → YCbCr BT.2020nc begrenzt), 3D-LUT (.cube, 65³, reines Python) für Hintergründe, x265-Angaben
+  für HDR10 (Mastering P3-D65 1000/0,0001 cd/m², MaxCLL/MaxFALL = Weißwert).
+- Buttons: `PaletteBuilder`/`IGSCompiler` mit `hdr_white` (300 cd/m², „Hell“ = wie bisher). Untertitel aus SRT:
+  `convert_srt_to_sup(hdr_white=…)`, eigene Datei `…_hdr203_….sup`, nur an HDR10-Filmen. Fertige `.sup` bleiben,
+  wie sie sind. Der volle Bereich bei SDR-Untertiteln (Weiß 254) bleibt, damit Blu-ray unverändert ist.
+- Menü-Hintergrund auf einer HDR10-Disc: HDR10. SDR-Bild oder -Video über die LUT nach PQ mit Weiß bei
+  300 cd/m² (gemessen: Weiß Y = 152, Gold 142/133/103, Rand Y = 16), ein Video in PQ wird nur skaliert. Ein
+  PQ-Video auf einer Disc ohne HDR10-Film bricht den Export mit Meldung ab. Die Menü-Playlist bekommt die Werte in
+  der Erweiterung 3.5.
+- Start-Knoten (nur UHD): „Helligkeit der Menü-Buttons (HDR)“ 300 cd/m² | Hell, „Helligkeit der Untertitel (HDR)“
+  100–400 cd/m² (Vorgabe 203), Hinweis „Vorschau ist SDR“. Gespeichert in `DiscSettings` (`uhd_menu_bright`,
+  `uhd_subtitle_nits`).
+- Offen: Vorschau von HDR-Videos im Viewer heruntergerechnet (heute ohne Tonemapping); fertige `.sup` an
+  HDR-Filmen umrechnen.
+- Tests: `tests/test_hdr_graphics.py`, `tests/test_uhd_export.py` (HDR-Menü, „Hell“), `tests/test_disc_type.py`.
+
 ## Phase 6 – Brennen und BDXL
 
 - `modules/burn/checks.py`, `model.py`: Medien BD-R XL (TL 100 GB, QL 128 GB) und BD-RE XL erkennen, Kapazität aus

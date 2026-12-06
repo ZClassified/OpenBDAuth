@@ -207,9 +207,12 @@ def render_subtitle_image(
     text: str,
     font_size: int = 48,
     outline_size: int = 3,
-    squeeze: float = 1.0
+    squeeze: float = 1.0,
+    hdr_white: Optional[float] = None
 ) -> Tuple[int, int, bytes, bytes]:
     """
+    hdr_white: Untertitel über HDR10 (UHD-Plan Phase 5) – Palette in BT.2020/PQ mit Weiß bei hdr_white cd/m²,
+    begrenzter Bereich (modules.igs.hdr_graphics); None = BT.709 wie bisher.
     Rendert mehrzeiligen Untertiteltext in ein transparentes RGBA-Bild,
     erzeugt eine 8-Bit-PGS-Farbpalette mit vollständig transparentem
     Hintergrund und weichem Anti-Aliasing, und komprimiert via BD-ROM RLE.
@@ -301,7 +304,11 @@ def render_subtitle_image(
 
     for idx, (r, g, b, a) in enumerate(unique_visible):
         entry_id = idx + 1
-        y, cr, cb, _ = rgba_to_ycbcr_bt709(r, g, b, a)
+        if hdr_white is None:
+            y, cr, cb, _ = rgba_to_ycbcr_bt709(r, g, b, a)
+        else:
+            from modules.igs.hdr_graphics import graphics_to_pq_ycbcr
+            y, cr, cb = graphics_to_pq_ycbcr(r, g, b, hdr_white)
         pds_entries.extend(bytes([entry_id, y, cr, cb, a]))
 
     # Pixel in Paletten-IDs umwandeln
@@ -323,7 +330,8 @@ def build_sup_cue_bytes(
     fps: float = 23.976,
     canvas: Tuple[int, int] = DEFAULT_CANVAS,
     outline_size: int = BASE_OUTLINE,
-    squeeze: float = 1.0
+    squeeze: float = 1.0,
+    hdr_white: Optional[float] = None
 ) -> bytes:
     """
     Erzeugt die kompletten Binärdaten für eine Untertitel-Einblendung und
@@ -339,7 +347,7 @@ def build_sup_cue_bytes(
     size = font_size
     while True:
         img_w, img_h, pds_bytes, rle_data = render_subtitle_image(text, font_size=size, outline_size=outline_size,
-                                                                  squeeze=squeeze)
+                                                                  squeeze=squeeze, hdr_white=hdr_white)
         if img_w <= max_w or size <= 12:
             break
         size = max(12, int(size * 0.9))
@@ -429,10 +437,12 @@ def convert_srt_to_sup(
     font_size: Optional[int] = None,
     log_callback: Optional[Callable[[str], None]] = None,
     video_size: Optional[Tuple[int, int]] = None,
-    sar: Optional[str] = None
+    sar: Optional[str] = None,
+    hdr_white: Optional[float] = None
 ) -> str:
     """
     Konvertiert eine .srt-Datei vollständig in eine normgerechte .sup (PGS) Datei.
+    hdr_white: Film in HDR10 – Untertitel mit Weiß bei hdr_white cd/m² (UHD-Plan Phase 5); None = wie bisher.
     video_size (Breite, Höhe des Films) bestimmt die Untertitel-Fläche (pgs_canvas), sar bei SD die Stauchung der
     Schrift. Ohne video_size wie bis v1.40.0: 1920×1080. font_size gilt für die Fläche; ohne Angabe 48 px bei 1080,
     mit der Höhe skaliert.
@@ -472,7 +482,8 @@ def convert_srt_to_sup(
                 fps=fps,
                 canvas=canvas,
                 outline_size=outline_size,
-                squeeze=squeeze
+                squeeze=squeeze,
+                hdr_white=hdr_white
             )
             f_out.write(cue_bytes)
 

@@ -224,6 +224,10 @@ class DiscSettings:
     # ältere Projekte, die beim Öffnen die bisherige App-Einstellung übernehmen
     disc_size: str = ""
     disc_type: str = DISC_BLURAY        # "bluray" | "uhd" (UHD-Plan, Phase 1)
+    # Grafik über HDR10 (UHD-Plan Phase 5, gilt nur auf UHD-Discs mit HDR10-Film): Menü „Hell“ = Palette der
+    # Buttons wie bisher (nahe am Spitzenwert des Fernsehers) statt 300 cd/m²; Untertitel-Weiß in cd/m²
+    uhd_menu_bright: bool = False
+    uhd_subtitle_nits: int = 203
 
     @property
     def is_uhd(self) -> bool:

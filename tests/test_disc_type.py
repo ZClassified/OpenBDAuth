@@ -132,6 +132,26 @@ class TestStartNode(unittest.TestCase):
         self.assertEqual(self.start.combo_type.currentData(), "bluray")   # Auswahl zurückgesetzt
         self.assertTrue(self.ctrl.undo_stack.isClean())
 
+    def test_hdr_graphics_settings(self):
+        """Menü-Helligkeit und Untertitel-Helligkeit (UHD-Plan Phase 5): nur auf UHD-Discs sichtbar, im Projekt."""
+        page = self.start
+        self.assertFalse(page.combo_menu_bright.isVisibleTo(page))
+        self.choose("uhd")
+        self.assertTrue(page.combo_menu_bright.isVisibleTo(page))
+        self.assertEqual(page.combo_menu_bright.currentData(), False)
+        self.assertEqual(page.spin_sub_nits.value(), 203)
+        self.assertEqual(page.lbl_hdr_hint.text(), tr("studio_hdr_graphics_no_hdr"))     # noch kein HDR10-Film
+        page.combo_menu_bright.setCurrentIndex(1)
+        page.combo_menu_bright.activated.emit(1)
+        page.spin_sub_nits.setValue(300)
+        page.spin_sub_nits.editingFinished.emit()
+        app_instance.processEvents()
+        self.assertTrue(self.ctrl.project.settings.uhd_menu_bright)
+        self.assertEqual(self.ctrl.project.settings.uhd_subtitle_nits, 300)
+        self.ctrl.project.films[0].video_details = {"dynamic_range": "hdr10"}
+        page.refresh()
+        self.assertEqual(page.lbl_hdr_hint.text(), tr("studio_hdr_graphics_hint"))
+
     def test_undo(self):
         self.choose("uhd")
         self.ctrl.undo_stack.undo()

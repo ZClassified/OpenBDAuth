@@ -49,6 +49,7 @@ def menu_injection_args(project, pages_specs: Optional[List[Tuple[int, list]]] =
         first_play_title=getattr(project, "first_play_title", None),   # v1.18.1: Film vor dem Menü
         with_2d_choice=getattr(project, "with_2d_choice", False),      # v1.20: 3D-Filme wahlweise in 2D
         uhd=getattr(project, "uhd", False),                            # UHD-Plan Phase 4: Disc-Struktur Version 3
+        hdr_graphics=getattr(project, "hdr_graphics", None),          # UHD-Plan Phase 5: Menü über HDR10
     )
 
 

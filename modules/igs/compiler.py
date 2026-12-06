@@ -48,10 +48,13 @@ class MenuPage:
 class IGSCompiler:
     """Kompiliert eine Sammlung von Menü-Buttons in einen fertigen IGS-PES-Stream."""
 
-    def __init__(self, width: int = 1920, height: int = 1080, fps_code: int = FPS_23_976):
+    def __init__(self, width: int = 1920, height: int = 1080, fps_code: int = FPS_23_976,
+                 hdr_white: Optional[float] = None):
+        """hdr_white: Menü über HDR10 – Palette in BT.2020/PQ mit Weiß bei hdr_white cd/m² (UHD-Plan Phase 5)."""
         self.width = width
         self.height = height
         self.fps_code = fps_code
+        self.hdr_white = hdr_white
 
     def compile_pages(
         self,
@@ -69,7 +72,7 @@ class IGSCompiler:
             raise ValueError("Mindestens eine Seite mit Buttons muss vorhanden sein.")
 
         # 1. Gemeinsame Palette für alle Button-Zustände aller Seiten aufbauen
-        palette_builder = PaletteBuilder(palette_id=0)
+        palette_builder = PaletteBuilder(palette_id=0, hdr_white=self.hdr_white)
         for image in priority_images or ():
             palette_builder.quantize_image(image)
 

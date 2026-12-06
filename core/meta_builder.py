@@ -99,6 +99,9 @@ class MetaBuilder:
 
         base_name = os.path.splitext(os.path.basename(sub_path))[0]
         safe_base = re.sub(r'[^a-zA-Z0-9_\-]', '_', base_name)
+        hdr_white = self._subtitle_hdr_white(title)
+        if hdr_white:
+            safe_base += f"_hdr{hdr_white}"          # eigene Datei: dieselbe SRT kann auch an einem SDR-Film hängen
         if lang and lang.lower() not in safe_base.lower() and lang.lower() != "und":
             sup_file = os.path.join(sup_dir, f"{safe_base}_{lang}.sup")
         else:
@@ -119,8 +122,17 @@ class MetaBuilder:
                 video_size = None
             sar = details.get("sar")
 
-        convert_srt_to_sup(sub_path, sup_file, fps=fps_val, video_size=video_size, sar=sar)
+        convert_srt_to_sup(sub_path, sup_file, fps=fps_val, video_size=video_size, sar=sar, hdr_white=hdr_white)
         return self._format_path(sup_file)
+
+    def _subtitle_hdr_white(self, title) -> Optional[int]:
+        """Weiß der Untertitel in cd/m², wenn der Film HDR10 ist und die Disc Grafik über HDR umrechnet (UHD-Plan
+        Phase 5); sonst None (Palette wie bisher)."""
+        graphics = getattr(self.state, "hdr_graphics", None)
+        details = getattr(title if title is not None else self.state, "video_details", None)
+        if graphics is None or not isinstance(details, dict) or details.get("dynamic_range") != "hdr10":
+            return None
+        return int(graphics.subtitle_white)
 
     def generate_title_meta_content(self, title, sup_dir: Optional[str] = None) -> str:
         lines = []

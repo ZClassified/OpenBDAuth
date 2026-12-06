@@ -41,6 +41,30 @@ def uhd_menu_project(video="film_2160p.hevc"):
     return project
 
 
+def ig_palette_white(m2ts_path, pid=0x1400):
+    """Höchstes Y der deckenden Einträge je PDS im IG-Strom (192-Byte-Pakete, PES über mehrere TS-Pakete)."""
+    with open(m2ts_path, "rb") as f:
+        data = f.read()
+    payload = bytearray()
+    for i in range(0, len(data), 192):
+        pkt = data[i + 4:i + 192]
+        if ((pkt[1] & 0x1F) << 8 | pkt[2]) != pid or not pkt[3] & 0x10:
+            continue
+        pos = 4 + (1 + pkt[4] if pkt[3] & 0x20 else 0)
+        body = pkt[pos:]
+        if pkt[1] & 0x40 and body[:3] == b"\x00\x00\x01":
+            body = body[9 + body[8]:]
+        payload += body
+    whites, pos = [], 0
+    while pos + 3 <= len(payload):
+        seg_type, length = payload[pos], struct.unpack(">H", payload[pos + 1:pos + 3])[0]
+        if seg_type == 0x14:
+            seg = payload[pos + 3:pos + 3 + length]
+            whites.append(max(seg[i + 1] for i in range(2, len(seg) - 4, 5) if seg[i + 4] == 255))
+        pos += 3 + length
+    return whites
+
+
 def errors(project):
     return [i.message for i in preflight.run_preflight(project, check_files=False) if i.level == preflight.ERROR]
 
@@ -107,9 +131,10 @@ class Export(unittest.TestCase):
         self.assertIn(tr("log_uhd_no_simulation", "de"), logs)
 
     def test_folder_with_menu(self):
-        """Menü auf einer UHD-Disc: Film (tsMuxeR), Hintergrund (HEVC 2160p SDR, tsMuxeR) und die eigenen Dateien
-        (Menü-Playlist, IG-Clip, index, MovieObject) alle in Version 3, auch in BACKUP."""
-        from modules.bdmv.version3 import ClipVideo, UO_MASK_V3, playlist_hdr_extension, read_clip_video
+        """Menü auf einer UHD-Disc mit HDR10-Film: Film (tsMuxeR), Hintergrund (HEVC 2160p HDR10, tsMuxeR) und die
+        eigenen Dateien (Menü-Playlist, IG-Clip, index, MovieObject) alle in Version 3, auch in BACKUP; Palette der
+        Buttons mit Weiß bei 300 cd/m² (Phase 5)."""
+        from modules.bdmv.version3 import ClipVideo, StaticHdr, UO_MASK_V3, playlist_hdr_extension, read_clip_video
         out, logs = self.export("menu", uhd_menu_project(self.clip))
         bdmv = os.path.join(out, "BDMV")
         for base in (bdmv, os.path.join(bdmv, "BACKUP")):
@@ -120,19 +145,29 @@ class Export(unittest.TestCase):
                 with open(os.path.join(base, rel), "rb") as f:
                     self.assertEqual(f.read(8), magic, rel)
         background = read_clip_video(os.path.join(bdmv, "CLIPINF", "00001.clpi"))
-        self.assertEqual(background, ClipVideo(0x24, 0x81, 0x00))           # HEVC 2160p23.976, SDR BT.709
+        self.assertEqual(background, ClipVideo(0x24, 0x81, 0x12))           # HEVC 2160p23.976, HDR10 BT.2020
         with open(os.path.join(bdmv, "PLAYLIST", "00000.mpls"), "rb") as f:
             menu = f.read()
         self.assertEqual(menu[48:56], UO_MASK_V3)
         self.assertIn(b"00001M2TS", menu)                                   # Hintergrund
         self.assertIn(b"00002M2TS", menu)                                   # IG-Strom
-        self.assertIn(bytes([5, 0x24, 0x81, 0x00]), menu)
-        self.assertEqual(menu[struct.unpack(">I", menu[16:20])[0]:], playlist_hdr_extension(None))
+        self.assertIn(bytes([5, 0x24, 0x81, 0x12]), menu)
+        hdr = StaticHdr((13250, 34500), (7500, 3000), (34000, 16000), (15635, 16450), 1000, 1, 300, 300)
+        self.assertEqual(menu[struct.unpack(">I", menu[16:20])[0]:], playlist_hdr_extension(hdr))
+        self.assertEqual(max(ig_palette_white(os.path.join(bdmv, "STREAM", "00002.m2ts"))), 152)
         with open(os.path.join(bdmv, "index.bdmv"), "rb") as f:
             index = f.read()
         self.assertEqual(index[-8:-6], bytes([0x51, 0]))                    # 4K
         self.assertEqual(index[-6], 2)                                      # HDR10 (der Film)
         self.assertIn(tr("log_uhd_no_simulation", "de"), logs)
+
+    def test_menu_bright(self):
+        """„Hell“: Palette der Buttons wie bisher (BT.709, Weiß Y = 235), Hintergrund trotzdem HDR10."""
+        project = uhd_menu_project(self.clip)
+        project.settings.uhd_menu_bright = True
+        out, _logs = self.export("bright", project)
+        stream = os.path.join(out, "BDMV", "STREAM", "00002.m2ts")
+        self.assertEqual(max(ig_palette_white(stream)), 235)
 
     def test_iso_written_by_tsmuxer(self):
         out, logs = self.export("iso")

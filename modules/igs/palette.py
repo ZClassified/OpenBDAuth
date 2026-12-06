@@ -9,7 +9,7 @@ und Presentation Graphics (PGS) nach BD-ROM Part 3 Spezifikation.
   legte sich als Schleier über das ganze Menü außerhalb der Buttons.
 """
 
-from typing import List, Tuple, Dict
+from typing import Dict, List, Optional, Tuple
 from PIL import Image
 
 def rgba_to_ycrcba(r: int, g: int, b: int, a: int) -> Tuple[int, int, int, int]:
@@ -91,8 +91,11 @@ class PaletteBuilder:
     wobei Index 0 und Index 255 transparent bleiben (Farben: 1..254).
     """
 
-    def __init__(self, palette_id: int = 0):
+    def __init__(self, palette_id: int = 0, hdr_white: Optional[float] = None):
+        """hdr_white: Grafik über HDR10 (UHD-Plan Phase 5) – Farben in BT.2020/PQ mit Weiß bei hdr_white cd/m²
+        (modules.igs.hdr_graphics); None = BT.709 wie bisher."""
         self.palette = Palette(palette_id=palette_id)
+        self.hdr_white = hdr_white
         # Mapping von (R, G, B, A) -> Paletten-Index (1..254)
         self.color_map: Dict[Tuple[int, int, int, int], int] = {}
         # Nächster freier Index
@@ -112,7 +115,7 @@ class PaletteBuilder:
         if self.next_index <= MAX_COLOR_INDEX:
             idx = self.next_index
             self.next_index += 1
-            y, cr, cb, t = rgba_to_ycrcba(r, g, b, a)
+            y, cr, cb, t = self._ycrcba(r, g, b, a)
             self.palette.set_entry(idx, y, cr, cb, t)
             self.color_map[rgba_key] = idx
             return idx
@@ -120,8 +123,15 @@ class PaletteBuilder:
             # Notfall-Fallback bei > 254 Farben: Suche den nächstliegenden existierenden Eintrag
             return self._find_closest_index(r, g, b, a)
 
+    def _ycrcba(self, r: int, g: int, b: int, a: int) -> Tuple[int, int, int, int]:
+        if self.hdr_white is None or a == 0:
+            return rgba_to_ycrcba(r, g, b, a)
+        from modules.igs.hdr_graphics import graphics_to_pq_ycbcr
+        y, cr, cb = graphics_to_pq_ycbcr(r, g, b, self.hdr_white)
+        return (y, cr, cb, max(0, min(255, int(a))))
+
     def _find_closest_index(self, r: int, g: int, b: int, a: int) -> int:
-        target_y, target_cr, target_cb, target_t = rgba_to_ycrcba(r, g, b, a)
+        target_y, target_cr, target_cb, target_t = self._ycrcba(r, g, b, a)
         best_idx = 1
         min_dist = float('inf')
 

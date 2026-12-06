@@ -205,12 +205,15 @@ def render_background_video(
     fps: float = 23.976,
     bg_video_path: Optional[str] = None,
     bg_audio_path: Optional[str] = None,
-    uhd: bool = False
+    uhd: bool = False,
+    hdr_white: Optional[float] = None
 ) -> bool:
     """
-    uhd (UHD-Plan Phase 4): Hintergrund für eine Ultra HD Blu-ray – HEVC 2160p SDR BT.709 mit x265 (--uhd-bd),
-    gemuxt mit tsMuxeR --blu-ray-v3 (Clip-Info Version 3). Bild und Video werden immer neu kodiert; ohne
-    ffmpeg/tsMuxeR gibt es keinen Ersatzweg (RuntimeError). HDR-Hintergründe folgen in Phase 5.
+    uhd (UHD-Plan Phase 4): Hintergrund für eine Ultra HD Blu-ray – HEVC 2160p mit x265 (--uhd-bd), gemuxt mit
+    tsMuxeR --blu-ray-v3 (Clip-Info Version 3). Bild und Video werden immer neu kodiert; ohne ffmpeg/tsMuxeR gibt es
+    keinen Ersatzweg (RuntimeError). Ohne hdr_white SDR BT.709. hdr_white (Phase 5, HDR10-Disc): HDR10, ein
+    SDR-Bild oder -Video wird nach PQ/BT.2020 umgerechnet, mit Weiß bei hdr_white cd/m² (modules.igs.hdr_graphics);
+    ein Video in PQ bleibt, wie es ist.
 
     Rendert das Menü-Hintergrundvideo mit H.264 Video und AC-3 Audio und muxt
     diesen per tsMuxeR zu standardkonformem .m2ts und .clpi (mit Start-PTS 54000000 / 10 Min).
@@ -221,7 +224,7 @@ def render_background_video(
     """
     with tempfile.TemporaryDirectory() as tmpdir:
         if uhd:
-            hevc_src = _encode_uhd_background(tmpdir, bg_image_path, bg_video_path, duration_sec, fps)
+            hevc_src = _encode_uhd_background(tmpdir, bg_image_path, bg_video_path, duration_sec, fps, hdr_white)
             ac3_src = _menu_audio(tmpdir, bg_audio_path, duration_sec)
             return _mux_uhd_background(tmpdir, hevc_src, ac3_src, fps, output_m2ts_path, output_clpi_path)
 
@@ -423,34 +426,66 @@ def _rate_str(fps: float) -> str:
     return f"{fps:g}"
 
 
-def uhd_background_x265_params(fps: float) -> List[str]:
+UHD_MENU_LUT = "menu_sdr_to_pq.cube"     # 3D-LUT im Arbeitsordner von ffmpeg (Pfad ohne Laufwerks-Doppelpunkt)
+HDR_BG_SDR, HDR_BG_CONVERT, HDR_BG_PQ = "sdr", "convert", "pq"
+
+
+def uhd_background_x265_params(fps: float, hdr_white: Optional[float] = None) -> List[str]:
     """x265-Optionen für den Menü-Hintergrund einer UHD-Disc: --uhd-bd, geschlossene GOPs von höchstens einer
-    Sekunde, SDR BT.709, Spitzenrate und Puffer wie bei den Filmen (modules.prepare.uhd)."""
+    Sekunde, Spitzenrate und Puffer wie bei den Filmen (modules.prepare.uhd); SDR BT.709 oder mit hdr_white HDR10."""
     import math
+    from modules.igs.hdr_graphics import x265_hdr10_params
     from modules.prepare.uhd import BUFSIZE_KBITS, PEAK_KBPS, RES_2160
+    colour = (x265_hdr10_params(hdr_white) if hdr_white else
+              ["colorprim=bt709", "transfer=bt709", "colormatrix=bt709"])
     return ["uhd-bd=1", "aud=1", "hrd=1", "repeat-headers=1", "open-gop=0",
-            f"keyint={math.ceil(fps - 1e-6)}", "min-keyint=1",
-            "colorprim=bt709", "transfer=bt709", "colormatrix=bt709", "range=limited",
+            f"keyint={math.ceil(fps - 1e-6)}", "min-keyint=1", *colour, "range=limited",
             f"vbv-maxrate={PEAK_KBPS[RES_2160]}", f"vbv-bufsize={BUFSIZE_KBITS[RES_2160]}", "log-level=warning"]
 
 
-def uhd_background_command(source: str, is_image: bool, duration_sec: float, fps: float, output: str) -> List[str]:
-    """ffmpeg-Befehl: Bild oder Video → HEVC 2160p SDR BT.709 (Main 10), eingepasst mit schwarzen Rändern."""
+def uhd_background_command(source: str, is_image: bool, duration_sec: float, fps: float, output: str,
+                           hdr_white: Optional[float] = None, mode: str = HDR_BG_SDR) -> List[str]:
+    """ffmpeg-Befehl: Bild oder Video → HEVC 2160p (Main 10), eingepasst mit schwarzen Rändern.
+    mode HDR_BG_SDR: SDR BT.709. HDR_BG_CONVERT: SDR-Quelle über die 3D-LUT UHD_MENU_LUT (im Arbeitsordner, siehe
+    hdr_graphics.write_cube_lut) nach PQ/BT.2020. HDR_BG_PQ: Quelle schon in PQ/BT.2020, nur skaliert.
+    hdr_white: Weiß für Kennzeichnung und MaxCLL (HDR-Modi)."""
     w, h = UHD_MENU_SIZE
     rate = _rate_str(fps)
     src = (["-loop", "1", "-framerate", rate] if is_image else []) + ["-i", source]
+    pad = f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2"
+    scale = f"scale={w}:{h}:force_original_aspect_ratio=decrease"
+    if mode == HDR_BG_CONVERT:
+        # Video: YUV nach BT.709 (begrenzter Bereich) nach RGB; Bilder sind schon RGB
+        matrix = "" if is_image else ":in_color_matrix=bt709:in_range=tv"
+        vf = (f"{scale}{matrix},format=gbrp16le,{pad},lut3d=file={UHD_MENU_LUT}:interp=tetrahedral,"
+              "scale=out_color_matrix=bt2020:out_range=tv,format=yuv420p10le")
+    else:
+        vf = f"{scale},{pad},format=yuv420p10le"
+    hdr = mode in (HDR_BG_CONVERT, HDR_BG_PQ)
+    tags = (["-color_primaries", "bt2020", "-color_trc", "smpte2084", "-colorspace", "bt2020nc"] if hdr else
+            ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"])
+    params = uhd_background_x265_params(fps, hdr_white if hdr else None)
     return [tool_path(FFMPEG), "-y", *src, "-t", f"{duration_sec:.3f}", "-map", "0:v:0", "-an", "-sn",
-            "-vf", f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,"
-                   "format=yuv420p10le",
-            "-r", rate, "-c:v", "libx265", "-preset", UHD_MENU_PRESET, "-profile:v", "main10",
-            "-b:v", UHD_MENU_BITRATE, "-color_range", "tv", "-color_primaries", "bt709", "-color_trc", "bt709",
-            "-colorspace", "bt709", "-x265-params", ":".join(uhd_background_x265_params(fps)), "-f", "hevc", output]
+            "-vf", vf, "-r", rate, "-c:v", "libx265", "-preset", UHD_MENU_PRESET, "-profile:v", "main10",
+            "-b:v", UHD_MENU_BITRATE, "-color_range", "tv", *tags, "-x265-params", ":".join(params), "-f", "hevc",
+            output]
+
+
+def _video_is_pq(path: str) -> bool:
+    """Video mit PQ-Übertragung (HDR10) laut ffprobe."""
+    try:
+        out = subprocess.run([tool_path(FFPROBE), "-v", "error", "-select_streams", "v:0", "-show_entries",
+                              "stream=color_transfer", "-of", "default=nw=1:nk=1", path],
+                             capture_output=True, text=True, **NO_CONSOLE).stdout
+    except OSError:
+        return False
+    return out.strip() == "smpte2084"
 
 
 def _encode_uhd_background(tmpdir: str, bg_image_path: Optional[str], bg_video_path: Optional[str],
-                           duration_sec: float, fps: float) -> str:
-    """Kodiert den Hintergrund (Video, sonst Bild, sonst der Standard-Hintergrund) als HEVC; RuntimeError bei
-    einem Fehler von ffmpeg."""
+                           duration_sec: float, fps: float, hdr_white: Optional[float] = None) -> str:
+    """Kodiert den Hintergrund (Video, sonst Bild, sonst der Standard-Hintergrund) als HEVC, mit hdr_white in HDR10;
+    RuntimeError bei einem Fehler von ffmpeg oder einem HDR-Video auf einer SDR-Disc."""
     if bg_video_path and os.path.exists(bg_video_path) and os.path.getsize(bg_video_path) > 0:
         source, is_image = bg_video_path, False
     elif bg_image_path and os.path.exists(bg_image_path):
@@ -458,10 +493,19 @@ def _encode_uhd_background(tmpdir: str, bg_image_path: Optional[str], bg_video_p
     else:
         source, is_image = os.path.join(tmpdir, "default_bg.png"), True
         create_default_background().save(source)
+    source_pq = not is_image and _video_is_pq(source)
+    if source_pq and not hdr_white:
+        raise RuntimeError(f"Menü-Hintergrund in HDR (PQ) auf einer Disc ohne HDR10-Film: {os.path.basename(source)}")
+    mode = HDR_BG_SDR
+    if hdr_white:
+        mode = HDR_BG_PQ if source_pq else HDR_BG_CONVERT
+        if mode == HDR_BG_CONVERT:
+            from modules.igs.hdr_graphics import write_cube_lut
+            write_cube_lut(os.path.join(tmpdir, UHD_MENU_LUT), hdr_white)
     output = os.path.join(tmpdir, "menu_bg.hevc")
     try:
-        subprocess.run(uhd_background_command(source, is_image, duration_sec, fps, output),
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, **NO_CONSOLE)
+        subprocess.run(uhd_background_command(source, is_image, duration_sec, fps, output, hdr_white, mode),
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, cwd=tmpdir, **NO_CONSOLE)
     except subprocess.CalledProcessError as e:
         tail = (e.stderr or b"").decode("utf-8", "replace").strip().splitlines()[-3:]
         raise RuntimeError(f"ffmpeg (HEVC-Menühintergrund): {' | '.join(tail)}") from e
@@ -626,11 +670,13 @@ def generate_menu_subclip(
     pages_specs: Optional[List[Tuple[int, List[MenuButtonSpec]]]] = None,
     default_selected_id: int = 1,
     pts_start_45k: int = 27000000,
-    version3: bool = False
+    version3: bool = False,
+    hdr_white: Optional[float] = None
 ) -> bool:
     """
     Erzeugt den IGS-SubClip (00002.m2ts und 00002.clpi) mit interaktiven Pfeiltasten-Buttons.
     version3: Ultra HD Blu-ray – Clip-Info in Version 3 (HDMV0300).
+    hdr_white: Menü über einem HDR10-Hintergrund – Palette in BT.2020/PQ mit diesem Weiß (cd/m², Phase 5).
     Unterstützt sowohl Einzelseiten-Buttons als auch Multi-Page Menüs (Hauptmenü, Kapitel, Sprache).
     """
     # 1. Fallunterscheidung: Multi-Page oder Einzelseite
@@ -697,7 +743,7 @@ def generate_menu_subclip(
 
     # 3. IGS Kompilierung (Multi-Page Display Set mit synchronem 90-kHz PTS)
     pts_90khz = pts_start_45k * 2
-    compiler = IGSCompiler(width=1920, height=1080, fps_code=fps_to_igs_rate_code(fps))
+    compiler = IGSCompiler(width=1920, height=1080, fps_code=fps_to_igs_rate_code(fps), hdr_white=hdr_white)
     pes_stream = compiler.compile_pages(menu_pages, pts_90khz=pts_90khz, priority_images=shape_images or None)
 
     # 4. 192-Byte M2TS schreiben
@@ -777,9 +823,13 @@ def inject_menu_into_bdmv(
     title_ends: Optional[Dict[int, object]] = None,
     first_play_title: Optional[int] = None,
     with_2d_choice: bool = False,
-    uhd: bool = False
+    uhd: bool = False,
+    hdr_graphics: Optional[Any] = None
 ) -> bool:
     """
+    hdr_graphics (UHD-Plan Phase 5, modules.igs.hdr_graphics.HdrGraphics): Disc mit HDR10-Film – Hintergründe in
+    HDR10 (SDR-Bilder mit background_white), Palette der Buttons mit menu_white (None = „Hell“, wie bisher). Nur mit
+    uhd; None = Menü in SDR.
     uhd (UHD-Plan Phase 4): Ultra HD Blu-ray – Hintergründe als HEVC 2160p (render_background_video mit uhd=True),
     alle selbst geschriebenen Dateien in Version 3 (Anhang A): Menü-Playlists mit dem Video aus der Clip-Info des
     Hintergrunds, UO-Maske und Erweiterung 3.5; index.bdmv mit Erweiterung 3.1 (HDR10, wenn ein Film HDR10 ist).
@@ -883,7 +933,9 @@ def inject_menu_into_bdmv(
 
     # Ultra HD Blu-ray (Phase 4): Dynamikbereich der Disc aus den Filmen, die tsMuxeR schon geschrieben hat
     uhd_disc = _uhd_disc_info(clipinf_dir) if uhd else None
-    uhd_kw = {"uhd": True} if uhd else {}
+    hdr_graphics = hdr_graphics if uhd else None
+    uhd_kw = {"uhd": True, "hdr_white": hdr_graphics.background_white if hdr_graphics else None} if uhd else {}
+    menu_white = hdr_graphics.menu_white if hdr_graphics else None
 
     # 2. Menü-Hintergrundvideo (bg_clip_id.m2ts & bg_clip_id.clpi)
     m2ts_bg = os.path.join(stream_dir, f"{bg_clip_id}.m2ts")
@@ -898,7 +950,7 @@ def inject_menu_into_bdmv(
         bg_audio_path=bg_audio_path,
         **uhd_kw
     )
-    menu_video = _menu_clip_video(clpi_bg) if uhd else None
+    menu_video = _menu_clip_video(clpi_bg, hdr_graphics) if uhd else None
 
     # Exakten Start-PTS und Dauer aus dem tatsächlich gemuxten clpi ermitteln
     pts_start_45k, pts_end_45k = get_clpi_stc_range(clpi_bg)
@@ -953,7 +1005,8 @@ def inject_menu_into_bdmv(
             pages_specs=pages_specs,
             default_selected_id=default_selected_id,
             pts_start_45k=pts_start_45k,
-            version3=uhd
+            version3=uhd,
+            hdr_white=menu_white
         )
 
     # 4. Menü-Playlist (00000.mpls)
@@ -1040,7 +1093,8 @@ def inject_menu_into_bdmv(
                 lang=lang,
                 pages_specs=group["pages_specs"],
                 pts_start_45k=g_start,
-                version3=uhd
+                version3=uhd,
+                hdr_white=menu_white
             )
             write_menu_mpls_file(
                 os.path.join(playlist_dir, f"{playlist_id:05d}.mpls"),
@@ -1052,7 +1106,7 @@ def inject_menu_into_bdmv(
                 pts_in=g_start,
                 subpath_type=3,
                 video_format=get_clpi_video_format_code(g_clpi_bg),
-                uhd_video=_menu_clip_video(g_clpi_bg) if uhd else None
+                uhd_video=_menu_clip_video(g_clpi_bg, hdr_graphics) if uhd else None
             )
             group_info.append((playlist_id, bool(group.get("keep_page"))))
 
@@ -1104,11 +1158,20 @@ def _uhd_disc_info(clipinf_dir: str) -> UhdDisc:
     return UhdDisc(hdr10=hdr10, exist_4k=True)
 
 
-def _menu_clip_video(clpi_path: str):
-    """Video des Menü-Hintergrunds für die Playlist (Version 3); RuntimeError, wenn die Clip-Info keins enthält."""
+def _menu_clip_video(clpi_path: str, hdr_graphics=None):
+    """Video des Menü-Hintergrunds für die Playlist (Version 3), bei HDR10 mit den statischen Metadaten für die
+    Erweiterung 3.5 (wie bei der Kodierung: Mastering P3-D65 1000 cd/m², MaxCLL/MaxFALL = Weißwert); RuntimeError,
+    wenn die Clip-Info kein HEVC-Video enthält."""
+    import dataclasses
+    from modules.bdmv.version3 import StaticHdr
     video = read_clip_video(clpi_path)
     if video is None:
         raise RuntimeError(f"Menühintergrund ohne HEVC-Video in Version 3: {os.path.basename(clpi_path)}")
+    if hdr_graphics is not None and video.range_space >> 4 == 1:
+        white = int(round(hdr_graphics.background_white))
+        video = dataclasses.replace(video, hdr=StaticHdr(
+            green=(13250, 34500), blue=(7500, 3000), red=(34000, 16000), white=(15635, 16450),
+            max_luminance=1000, min_luminance=1, max_cll=white, max_fall=white))
     return video
 
 

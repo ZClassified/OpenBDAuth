@@ -84,7 +84,7 @@ def build_simulation_disc(project, dest: str) -> SimulationDisc:
     # Der Simulator liest Version 3 (Ultra HD Blu-ray) noch nicht (UHD-Plan Phase 7): die Simulation baut die
     # Navigation einer UHD-Disc deshalb in Version 2 – Menüs, Sprünge und Befehle sind dieselben
     inject_menu_into_bdmv(bdmv_dir=bdmv, background_renderer=placeholder_background,
-                          **{**menu_injection_args(state, plan.pages_specs), "uhd": False})
+                          **{**menu_injection_args(state, plan.pages_specs), "uhd": False, "hdr_graphics": None})
     fix_1080i_stream_attributes(bdmv)
     return SimulationDisc(dest, _menu_backgrounds(plan, len(project.films)))
 
