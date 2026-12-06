@@ -100,14 +100,16 @@ class TestNarrowWindow(TopBarCase):
         return self.win._toolbar_needed_width()
 
     def test_project_button_in_the_middle(self):
-        """v1.30.2: Projekt mittig in der Leiste – auf jeder Seite, auch nach Verkleinern."""
+        """v1.30.2: Projekt (mit dem Disc-Format daneben) mittig in der Leiste – auf jeder Seite, auch nach
+        Verkleinern."""
         from gui.studio.main_window import CENTER_MIN_GAP, PAGE_BURN, PAGE_PREPARE
         for page in ("disc", PAGE_PREPARE, PAGE_BURN):
             self.win.show_page(page)
             for width in (4000, 2400):
                 self.win.resize(width, 900)
                 settle()
-                center = self.win.btn_project.geometry().center().x()
+                # Projekt und Disc-Format stehen als Gruppe in der Mitte
+                center = self.win.btn_project.geometry().united(self.win.btn_format.geometry()).center().x()
                 offset = center - self.win.toolbar.width() / 2
                 # Ist links zu wenig Platz (Abstand schon am Minimum), rückt der Knopf nach rechts – nie über andere
                 # Knöpfe. Wann das passiert, hängt von der Schrift ab: unter Windows ist Vorbereiten bei 2400 px

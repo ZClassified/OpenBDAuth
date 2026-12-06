@@ -1,7 +1,8 @@
 """
-Disc-Typ (UHD-Plan, Phase 1): Blu-ray oder Ultra HD Blu-ray im Start-Knoten.
+Disc-Typ (UHD-Plan, Phase 1): Blu-ray oder Ultra HD Blu-ray, im Start-Knoten angezeigt.
 - Modell: Vorgabe Blu-ray, gespeichert mit dem Projekt, ältere Projekte bleiben Blu-ray; HEVC-Filme an der Endung
-- Umstellen mit Rückfrage („nur UHD-Player“, unpassende Filme genannt), Abbrechen lässt alles, wie es war
+- Umstellen über „Ändern …“ im Start-Knoten (Format-Karten) mit Rückfrage („nur UHD-Player“, unpassende Filme
+  genannt), Abbrechen lässt alles, wie es war
 - Vorprüfung: 3D auf UHD und HEVC auf Blu-ray sind Fehler, H.264 auf UHD ein Hinweis (Phase 0.8); UHD-Export
   vorläufig gesperrt (Phase 4)
 - Anzeige: Untertitel des Start-Knotens, Kopfleiste von Vorbereiten
@@ -88,6 +89,7 @@ class TestPreflight(unittest.TestCase):
 
 
 class TestStartNode(unittest.TestCase):
+    """Start-Knoten zeigt das Format nur noch an; „Ändern …“ öffnet die Format-Karten (StudioWindow)."""
     def setUp(self):
         from gui.studio.main_window import StudioWindow
         self.win = StudioWindow(persist_layout=False)
@@ -97,24 +99,26 @@ class TestStartNode(unittest.TestCase):
         self.start = self.win.inspector.start_page
         self.asked = []
         self.answer = True
-        self.start.confirm_disc_type = lambda text: self.asked.append(text) or self.answer
+        self.pick = None
+        self.win.confirm_disc_type = lambda text: self.asked.append(text) or self.answer
+        self.win.ask_disc_format = lambda current: self.pick
 
     def tearDown(self):
         self.ctrl.undo_stack.setClean()
         self.win.close()
 
     def choose(self, disc_type):
-        combo = self.start.combo_type
-        combo.setCurrentIndex(combo.findData(disc_type))
-        combo.activated.emit(combo.currentIndex())
+        self.pick = disc_type
+        self.start.btn_type_change.click()
         app_instance.processEvents()
 
     def test_switch_to_uhd_asks_and_shows(self):
-        self.assertEqual(self.start.combo_type.currentData(), "bluray")
+        self.assertEqual(self.start.lbl_type_value.text(), tr("studio_disc_type_bluray"))
         self.choose("uhd")
         self.assertEqual(len(self.asked), 1)
         self.assertIn(tr("studio_disc_type_uhd_only"), self.asked[0])
         self.assertTrue(self.ctrl.project.settings.is_uhd)
+        self.assertEqual(self.start.lbl_type_value.text(), tr("studio_disc_type_uhd"))
         self.assertEqual(self.win.scene.nodes[START_NODE_ID].subtitle, tr("graph_start_subtitle_uhd"))
         self.assertEqual(self.win.prepare_page.lbl_disc_size.text(), "Ultra HD · BD-25")
         self.choose("bluray")                                              # zurück: nichts passt nicht
@@ -129,7 +133,13 @@ class TestStartNode(unittest.TestCase):
         self.choose("uhd")
         self.assertIn(f"„{film.name}“", self.asked[0])
         self.assertFalse(self.ctrl.project.settings.is_uhd)
-        self.assertEqual(self.start.combo_type.currentData(), "bluray")   # Auswahl zurückgesetzt
+        self.assertEqual(self.start.lbl_type_value.text(), tr("studio_disc_type_bluray"))
+        self.assertTrue(self.ctrl.undo_stack.isClean())
+
+    def test_format_window_cancelled(self):
+        self.choose(None)
+        self.assertEqual(self.asked, [])
+        self.assertFalse(self.ctrl.project.settings.is_uhd)
         self.assertTrue(self.ctrl.undo_stack.isClean())
 
     def test_hdr_graphics_settings(self):
@@ -157,7 +167,7 @@ class TestStartNode(unittest.TestCase):
         self.ctrl.undo_stack.undo()
         app_instance.processEvents()
         self.assertFalse(self.ctrl.project.settings.is_uhd)
-        self.assertEqual(self.start.combo_type.currentData(), "bluray")
+        self.assertEqual(self.start.lbl_type_value.text(), tr("studio_disc_type_bluray"))
 
 
 if __name__ == "__main__":

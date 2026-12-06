@@ -415,16 +415,18 @@ def clear_background(project: DiscProject, menu_id: str):
         menu.background = Background()
 
 
-def starter_project(lang: str = "de") -> DiscProject:
+def starter_project(lang: str = "de", disc_type: str = "bluray") -> DiscProject:
     """
     Ausgangspunkt für ein neues Projekt: Start → Hauptmenü („FILM STARTEN“) → Hauptfilm.
     Der Film ist noch leer; ein Video wird per Drag & Drop hinzugefügt. lang: Sprache der Disc (v1.27.0,
-    beim neuen Projekt die der Oberfläche) – Namen und Beschriftungen entstehen in ihr.
+    beim neuen Projekt die der Oberfläche) – Namen und Beschriftungen entstehen in ihr. disc_type: das auf dem
+    Startbildschirm gewählte Format ("bluray" | "uhd").
     """
     from core.disc_model import START_NODE_ID
 
     project = DiscProject()
     project.settings.app_lang = lang
+    project.settings.disc_type = disc_type
     film = add_film(project, disc_label("Hauptfilm", lang), (720.0, 0.0))
     menu = MenuNode(id=new_id("menu"), name=disc_label("Hauptmenü", lang), default_film_id=film.id,
                     button_style=new_menu_style())

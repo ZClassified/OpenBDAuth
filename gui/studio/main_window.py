@@ -6,6 +6,8 @@ OpenBDAuth: neue Arbeitsoberfläche (ab v1.6.0) nach dem Vorbild von DaVinci Fus
 - Viewer und Inspektor als andockbare Bereiche, abkoppelbar auf einen zweiten Bildschirm
 - Die Auswahl eines Knotens steuert Viewer und Inspektor
 - Der Graph (DiscProject) ist die einzige Quelle der Wahrheit
+- Ohne Projekt beim Start (und nach „Neu“) zeigen Disc und Vorbereiten den Startbildschirm: Disc-Format wählen,
+  zuletzt geöffnetes Projekt oder Öffnen … (gui/studio/welcome.py). Brennen braucht kein Projekt.
 """
 
 import os
@@ -22,7 +24,8 @@ from PySide6.QtWidgets import (
 
 from core.constants import APP_NAME, APP_VERSION
 from core.translations import tr, set_ui_language, tr_file_filter, ui_language
-from core.disc_model import DiscProject, load_disc_project, START_NODE_ID, DISC_SIZE_NAMES, DEFAULT_DISC_SIZE
+from core.disc_model import (DiscProject, load_disc_project, START_NODE_ID, DISC_SIZE_NAMES, DEFAULT_DISC_SIZE,
+                             DISC_UHD)
 from core.disc_edit import starter_project
 from gui.node_editor.controller import GraphController
 from gui.node_editor.scene import NodeScene
@@ -41,10 +44,17 @@ CENTER_MIN_GAP = 16       # px: kleinster Abstand vor dem Projekt-Knopf, wenn di
 
 
 class StudioWindow(QMainWindow):
-    def __init__(self, project: Optional[DiscProject] = None, persist_layout: bool = True):
+    def __init__(self, project: Optional[DiscProject] = None, persist_layout: bool = True, welcome: bool = False):
+        """welcome: ohne Projekt mit dem Startbildschirm beginnen (Programmstart); sonst gleich mit dem Projekt bzw.
+        einem Starter-Projekt (Tests)."""
         super().__init__()
         self.setObjectName("StudioWindow")
         self.current_file: Optional[str] = None
+        # Ist ein Projekt gewählt? Sonst zeigen Disc und Vorbereiten den Startbildschirm
+        self._project_chosen = project is not None or not welcome
+        self._welcome_shown = False
+        self._disc_view = True              # Node-Ansicht mit ihren Docks ist zu sehen
+        self._return_page: Optional[str] = None
         self._persist_layout = persist_layout  # Fensteranordnung lesen/speichern (in Tests aus)
         # Sprache der Oberfläche (v1.27.0): Programm-Einstellung; in Tests (persist_layout aus) die des Projekts
         set_ui_language(load_app_language() if persist_layout else (project.settings.app_lang if project else "de"))
@@ -66,6 +76,13 @@ class StudioWindow(QMainWindow):
         self.burn_page = BurnPage(self, persist=persist_layout)
         self.burn_page.prepare_running = lambda: self.prepare_page.is_running
         self.pages.addWidget(self.burn_page)
+        from gui.studio.welcome import WelcomePage
+        self.welcome = WelcomePage(self.t, self)
+        self.welcome.create_requested.connect(self.create_project)
+        self.welcome.open_requested.connect(self.open_project)
+        self.welcome.recent_requested.connect(self.open_recent)
+        self.welcome.back_requested.connect(self.leave_welcome)
+        self.pages.addWidget(self.welcome)
         self.page = PAGE_DISC
         self._disc_docks_visible = {}
 
@@ -86,6 +103,10 @@ class StudioWindow(QMainWindow):
         self.importer.needs_prepare.connect(self._offer_prepare)
         self.prepare_page.status.connect(self._status)
         self.prepare_page.disc_settings_requested.connect(self.show_disc_settings)
+        self.prepare_page.offer_uhd = self.offer_uhd_for_sources
+        self.importer.offer_uhd = self.offer_uhd_for_sources
+        self.importer.refuse_3d = self.refuse_3d_on_uhd
+        self.inspector.disc_format_requested.connect(self.choose_disc_format)
         self.prepare_page.progress_text.connect(self.lbl_prepare_progress.setText)
         self.burn_page.status.connect(self._status)
         self.burn_page.progress_text.connect(self._on_burn_progress)
@@ -114,6 +135,8 @@ class StudioWindow(QMainWindow):
         self._last_lang = None
         self._on_model_changed()
         self.view.fit_all()
+        if not self._project_chosen:
+            self._show_welcome(back=False)
 
     # --- Aufbau ---------------------------------------------------------------
     def _make_dock(self, name: str, widget: QWidget) -> QDockWidget:
@@ -226,6 +249,12 @@ class StudioWindow(QMainWindow):
         self._center_gap.setStyleSheet("background: transparent;")
         self._center_gap_action = bar.addWidget(self._center_gap)
         self._project_action = bar.addWidget(self.btn_project)
+        # Disc-Format (Blu-ray / Ultra HD Blu-ray) immer sichtbar neben dem Projekt; Klick: Format ändern
+        self.btn_format = QToolButton()
+        self.btn_format.setObjectName("format_badge")
+        self.btn_format.setCursor(Qt.PointingHandCursor)
+        self.btn_format.clicked.connect(self.choose_disc_format)
+        self._format_action = bar.addWidget(self.btn_format)
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         spacer.setStyleSheet("background: transparent;")
@@ -340,33 +369,88 @@ class StudioWindow(QMainWindow):
         self.dock_inspector.setWindowTitle(self.t("studio_dock_inspector"))
         self._update_returns_text()
         self._update_project_button()
+        self.welcome.retranslate()
 
     # --- Seiten Vorbereiten | Disc (v1.22) ------------------------------------------
     def show_page(self, page: str):
         """Auf der Seite Vorbereiten sind Disc-Docks und Disc-Aktionen ausgeblendet – ausgeblendete Aktionen
-        reagieren auch nicht auf ihre Tastenkürzel (z. B. Strg+Z ändert dort nicht unsichtbar den Graphen)."""
-        if page == self.page:
+        reagieren auch nicht auf ihre Tastenkürzel (z. B. Strg+Z ändert dort nicht unsichtbar den Graphen).
+        Ohne gewähltes Projekt zeigen Disc und Vorbereiten den Startbildschirm; Brennen braucht kein Projekt."""
+        welcome = page != PAGE_BURN and not self._project_chosen
+        if page == self.page and welcome == self._welcome_shown:
             return
+        disc_view = page == PAGE_DISC and not welcome
         docks = (self.dock_viewer, self.dock_inspector)
-        if self.page == PAGE_DISC:
-            self._disc_docks_visible = {dock: dock.isVisible() for dock in docks}
+        if self._disc_view and not disc_view:
+            # isHidden statt isVisible: beim Programmstart ist das Fenster selbst noch nicht zu sehen
+            self._disc_docks_visible = {dock: not dock.isHidden() for dock in docks}
             for dock in docks:
                 dock.hide()
-        if page == PAGE_DISC:
+        if welcome:
+            self.pages.setCurrentWidget(self.welcome)
+        elif disc_view:
             self.pages.setCurrentWidget(self.view)
-            for dock in docks:
-                dock.setVisible(self._disc_docks_visible.get(dock, True))
+            if not self._disc_view:
+                self._show_disc_docks()
         else:
             self.pages.setCurrentWidget(self.prepare_page if page == PAGE_PREPARE else self.burn_page)
         self.page = page
+        self._disc_view = disc_view
+        self._welcome_shown = welcome
         for act in self._disc_actions:
-            act.setVisible(page == PAGE_DISC)
+            act.setVisible(disc_view)
         for act in self._prepare_actions:
-            act.setVisible(page == PAGE_PREPARE)
+            act.setVisible(page == PAGE_PREPARE and not welcome)
         for act in self._burn_actions:
             act.setVisible(page == PAGE_BURN)
+        # Ohne Projekt gibt es nichts zu benennen, zu speichern oder umzustellen
+        for act in (self._project_action, self._format_action):
+            act.setVisible(self._project_chosen)
+        for act in (self.act_save, self.act_save_as):
+            act.setEnabled(self._project_chosen)
         self.page_actions[page].setChecked(True)
+        if welcome:
+            self.welcome.setFocus()
         self._schedule_fit()
+
+    def _show_disc_docks(self):
+        for dock in (self.dock_viewer, self.dock_inspector):
+            dock.setVisible(self._disc_docks_visible.get(dock, True))
+
+    # --- Startbildschirm ------------------------------------------------------------------
+    def _show_welcome(self, back: bool):
+        """Startbildschirm in Disc (bzw. Vorbereiten); back: „Zurück zum Projekt“ anbieten (nach „Neu“)."""
+        self._return_page = self.page if back else None
+        self._project_chosen = False
+        self.welcome.set_back_visible(back)
+        self.welcome.set_recent(self.recent_entries())
+        self.show_page(self.page if self.page != PAGE_BURN else PAGE_DISC)
+
+    def leave_welcome(self):
+        """Zurück zum offenen Projekt, ohne etwas zu ändern (nur nach „Neu“)."""
+        if self._return_page is None:
+            return
+        self._project_chosen = True
+        self.show_page(self._return_page)
+
+    def _project_ready(self):
+        """Ein Projekt ist gewählt (neu angelegt oder geöffnet): Startbildschirm verlassen."""
+        self._project_chosen = True
+        self._return_page = None
+        self.show_page(self.page)
+        QTimer.singleShot(0, self.view.fit_all)        # erst wenn Viewer und Inspektor wieder Platz einnehmen
+
+    def recent_entries(self) -> list:
+        """(Pfad, Disc-Typ) der zuletzt geöffneten Projekte, die es noch gibt."""
+        if not self._persist_layout:
+            return []
+        from gui.studio.welcome import load_recent, project_disc_type
+        return [(p, project_disc_type(p)) for p in load_recent() if os.path.isfile(p)]
+
+    def _remember_recent(self, path: str):
+        if self._persist_layout:
+            from gui.studio.welcome import remember_recent
+            remember_recent(path)
 
     def _on_burn_progress(self, text: str):
         """Fortschritt im Reiter („Brennen 42 %“), damit er auch von den anderen Bereichen aus sichtbar ist."""
@@ -500,6 +584,7 @@ class StudioWindow(QMainWindow):
             self.act_returns.blockSignals(False)
         self._update_returns_text()
         self._update_title()
+        self._update_format_badge()
         self._update_issue_badge()
 
     def _update_issue_badge(self):
@@ -741,10 +826,13 @@ class StudioWindow(QMainWindow):
         bar = self.toolbar
         spacer = bar.widgetForAction(self._spacer_action)
         self._set_center_gap(CENTER_MIN_GAP)        # immer zuerst: ein Abstand aus einem breiteren Fenster schöbe sonst
-        if spacer is None or not self.btn_project.isVisible():      # Knöpfe aus der Leiste
+        if spacer is None or not self.btn_project.isVisible():      # Knöpfe aus der Leiste oder Startbildschirm
             return
         free = spacer.width()
-        offset = bar.width() / 2 - self.btn_project.geometry().center().x()
+        group = self.btn_project.geometry()
+        if self.btn_format.isVisible():
+            group = group.united(self.btn_format.geometry())     # Projekt und Format als eine Gruppe
+        offset = bar.width() / 2 - group.center().x()
         self._set_center_gap(CENTER_MIN_GAP + int(max(0, min(offset, free))))
 
     def _set_center_gap(self, width: int):
@@ -817,6 +905,76 @@ class StudioWindow(QMainWindow):
         self.scene.select_node(START_NODE_ID)
         self.scene.jump_to_node(START_NODE_ID)
 
+    # --- Disc-Format (Blu-ray / Ultra HD Blu-ray) ------------------------------------------
+    def choose_disc_format(self):
+        """Abzeichen in der Leiste oder „Ändern …“ im Start-Knoten: dieselben Karten wie beim Start."""
+        chosen = self.ask_disc_format(self.controller.project.settings.disc_type)
+        if chosen:
+            self.change_disc_type(chosen)
+
+    def ask_disc_format(self, current: str) -> Optional[str]:
+        """Format-Fenster (in Tests ersetzbar); None = abgebrochen."""
+        from gui.studio.welcome import FormatDialog
+        dialog = FormatDialog(current, self.t, self)
+        return dialog.chosen if dialog.exec() == FormatDialog.Accepted else None
+
+    def change_disc_type(self, disc_type: str, ask: bool = True) -> bool:
+        """Umstellen mit Rückfrage: UHD spielt nur auf UHD-Playern; Filme, die nicht mehr passen, werden genannt.
+        ask=False: der Nutzer hat schon zugestimmt (Hinweis beim Import). Ein Rückgängig-Schritt."""
+        from core.disc_rules import films_not_fitting
+        project = self.controller.project
+        if disc_type == project.settings.disc_type:
+            return True
+        misfits = films_not_fitting(project, disc_type)
+        parts = [self.t("studio_disc_type_uhd_only")] if disc_type == DISC_UHD and ask else []
+        if misfits:
+            parts.append(self.t("studio_disc_type_misfits_uhd" if disc_type == DISC_UHD
+                                else "studio_disc_type_misfits_bluray",
+                                films=", ".join(f"„{f.name}“" for f in misfits)))
+        if parts and not self.confirm_disc_type("\n\n".join(parts + [self.t("studio_disc_type_confirm")])):
+            return False
+        self.controller.set_settings("Disc-Typ ändern", disc_type=disc_type)
+        return True
+
+    def confirm_disc_type(self, text: str) -> bool:
+        """Rückfrage beim Umstellen (in Tests ersetzbar)."""
+        answer = QMessageBox.question(self, self.t("studio_disc_type"), text,
+                                      QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        return answer == QMessageBox.Yes
+
+    def offer_uhd_for_sources(self, names: list) -> bool:
+        """Ultra-HD-Videos in einem Blu-ray-Projekt (Import oder Vorbereiten): auf Ultra HD Blu-ray umstellen?
+        True, wenn das Projekt danach Ultra HD ist."""
+        if self.controller.project.settings.is_uhd:
+            return True
+        text = self.t("fmt_offer_uhd", files="\n".join(f"• {n}" for n in names))
+        if not self.confirm_offer_uhd(text):
+            return False
+        return self.change_disc_type(DISC_UHD, ask=False)
+
+    def confirm_offer_uhd(self, text: str) -> bool:
+        """Rückfrage „Auf Ultra HD Blu-ray umstellen?“ (in Tests ersetzbar)."""
+        box = QMessageBox(QMessageBox.Question, self.t("fmt_offer_uhd_title"), text, parent=self)
+        switch = box.addButton(self.t("fmt_offer_uhd_switch"), QMessageBox.AcceptRole)
+        box.addButton(self.t("fmt_offer_uhd_keep"), QMessageBox.RejectRole)
+        box.setDefaultButton(switch)
+        box.exec()
+        return box.clickedButton() is switch
+
+    def refuse_3d_on_uhd(self, names: list):
+        """3D (MVC) in einem UHD-Projekt: nicht übernommen, mit Begründung (in Tests ersetzbar)."""
+        QMessageBox.information(self, self.t("fmt_no_3d_title"),
+                                self.t("fmt_no_3d", files="\n".join(f"• {n}" for n in names)))
+
+    def _update_format_badge(self):
+        s = self.controller.project.settings
+        name = self.t("studio_disc_type_uhd" if s.is_uhd else "studio_disc_type_bluray")
+        self.btn_format.setText(f"{name} · {DISC_SIZE_NAMES[s.disc_size_key()]}")
+        self.btn_format.setProperty("uhd", s.is_uhd)
+        self.btn_format.style().unpolish(self.btn_format)
+        self.btn_format.style().polish(self.btn_format)
+        self.btn_format.setToolTip(self.t("fmt_badge_tip_uhd" if s.is_uhd else "fmt_badge_tip_bluray"))
+
     def _adopt_legacy_disc_size(self, project: DiscProject):
         """Projekte ohne Disc-Größe (vor v1.36, und neue Projekte) übernehmen die bisherige App-Einstellung aus
         Vorbereiten – ohne Rückgängig-Schritt, das Projekt gilt danach nicht als geändert."""
@@ -839,8 +997,17 @@ class StudioWindow(QMainWindow):
         self.view.fit_all()
 
     def new_project(self):
-        if self._confirm_discard():
-            self.set_project(starter_project(ui_language()))
+        """„Neu“: Startbildschirm mit der Wahl des Formats. Das offene Projekt bleibt, bis ein neues angelegt oder
+        ein anderes geöffnet wird („Zurück zum Projekt“)."""
+        if self._project_chosen:
+            self._show_welcome(back=True)
+
+    def create_project(self, disc_type: str):
+        """Karte auf dem Startbildschirm: Starter-Projekt in diesem Format."""
+        if not self._confirm_discard():
+            return
+        self.set_project(starter_project(ui_language(), disc_type))
+        self._project_ready()
 
     def open_project(self):
         if not self._confirm_discard():
@@ -848,16 +1015,28 @@ class StudioWindow(QMainWindow):
         path, _ = QFileDialog.getOpenFileName(self, self.t("studio_open"), "",
                                               tr_file_filter(PROJECT_FILTER))
         if path:
-            try:
-                self.set_project(load_disc_project(path), path)
-            except Exception as e:
-                QMessageBox.critical(self, self.t("studio_open"), self.t("studio_open_failed", err=e))
-                return
-            from core.media_paths import missing_media
-            if missing_media(self.controller.project):
-                QTimer.singleShot(0, self.open_relink_dialog)
-            else:
-                QTimer.singleShot(0, self.correct_frame_rates)
+            self.open_project_file(path, confirmed=True)
+
+    def open_recent(self, path: str):
+        """Zuletzt geöffnetes Projekt (Startbildschirm)."""
+        self.open_project_file(path)
+
+    def open_project_file(self, path: str, confirmed: bool = False) -> bool:
+        if not confirmed and not self._confirm_discard():
+            return False
+        try:
+            self.set_project(load_disc_project(path), path)
+        except Exception as e:
+            QMessageBox.critical(self, self.t("studio_open"), self.t("studio_open_failed", err=e))
+            return False
+        self._remember_recent(path)
+        self._project_ready()
+        from core.media_paths import missing_media
+        if missing_media(self.controller.project):
+            QTimer.singleShot(0, self.open_relink_dialog)
+        else:
+            QTimer.singleShot(0, self.correct_frame_rates)
+        return True
 
     def open_relink_dialog(self):
         """Fehlende Mediendateien suchen und neu verknüpfen (v1.17.0)."""
@@ -899,6 +1078,7 @@ class StudioWindow(QMainWindow):
         self.current_file = path
         self.controller.undo_stack.setClean()
         self._update_title()
+        self._remember_recent(path)
         return True
 
     def closeEvent(self, event):
@@ -919,7 +1099,8 @@ class StudioWindow(QMainWindow):
         if not self._confirm_discard():
             event.ignore()
             return
-        self.show_page(PAGE_DISC)          # Fensteranordnung mit den Disc-Docks speichern
+        if not self._disc_view:            # Fensteranordnung mit den Disc-Docks speichern
+            self._show_disc_docks()
         self.importer.wait_for_workers()
         for window in list(self._sim_windows):
             window.close()

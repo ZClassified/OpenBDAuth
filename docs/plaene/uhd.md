@@ -22,9 +22,9 @@ Kapitel-, Ton- und Untertitelmenü). Das ist derselbe Funktionsumfang wie heute 
 - **3D und UHD schließen sich aus.** UHD-Blu-ray kennt kein 3D. Der Disc-Typ ist eine Projekteinstellung: Blu-ray
   (2D/3D) oder Ultra HD Blu-ray. Er gilt für die ganze Disc: Eine UHD-Disc spielt nur auf UHD-Playern, auch ihre
   HD-Filme; eine Blu-ray kann keine UHD-Filme enthalten.
-- **Entscheiden, wo es hingehört.** Was für eine Disc es wird, steht an einer Stelle (Start-Knoten); was aus einem
-  Film wird, entscheidet der Auftrag in Vorbereiten, im Rahmen des Disc-Typs. Kein zweiter Schalter, nichts wird
-  still umgestellt (siehe „Bedienung“).
+- **Entscheiden, wo es hingehört.** Was für eine Disc es wird, wählt man bewusst beim Anlegen des Projekts
+  (Startbildschirm) und ändert es nur über dasselbe Format-Fenster; was aus einem Film wird, entscheidet der Auftrag
+  in Vorbereiten, im Rahmen des Disc-Typs. Kein zweiter Schalter, nichts wird still umgestellt (siehe „Bedienung“).
 
 ## Umfang
 
@@ -43,7 +43,27 @@ Kapitel-, Ton- und Untertitelmenü). Das ist derselbe Funktionsumfang wie heute 
 
 ### Bedienung
 
-**Start-Knoten (Inspektor „Disc“): was für eine Disc es wird.** Dort stehen schon Disc-Name, Titel im Player und
+**Stand 2026-12-06: Disc-Format beim Anlegen wählen** (ersetzt die Auswahlliste im Start-Knoten, siehe unten).
+Der Disc-Typ legt fest, auf welchen Playern die Disc läuft, und war bis dahin eine Auswahl unter vielen im
+Start-Knoten; neue Projekte waren still Blu-ray. Jetzt (`gui/studio/welcome.py`):
+
+- **Startbildschirm** beim Programmstart und bei „Neu …“ statt eines stillen Starter-Projekts: zwei Karten mit den
+  Folgen in Alltagssprache (Blu-ray: jeder Blu-ray-Player, HD und 3D · Ultra HD Blu-ray: 4K und HDR10, auch HD-Filme,
+  nur UHD-Player, kein 3D), darunter „Zuletzt geöffnet“ (UHD-Projekte markiert) und „Anderes Projekt öffnen …“.
+  Disc und Vorbereiten zeigen ihn, solange kein Projekt gewählt ist; Brennen geht ohne Projekt. Nach „Neu …“ führt
+  „Zurück zum Projekt“ (oder Esc) ohne Änderung zurück; ungespeicherte Änderungen werden erst beim Anlegen abgefragt.
+- **Abzeichen in der oberen Leiste** neben dem Projektnamen: „Blu-ray · BD-25“ bzw. „Ultra HD Blu-ray · BD-50“
+  (amber). Ein Klick öffnet dieselben Karten als Format-Fenster; Rückfrage und Liste unpassender Filme wie bisher,
+  ein Rückgängig-Schritt.
+- **Start-Knoten** zeigt den Disc-Typ nur noch an, mit „Ändern …“ zum selben Fenster.
+- **Beim Import gefragt statt erst in der Vorprüfung gemeldet:** `.hevc` in einem Blu-ray-Projekt (Film-Knoten oder
+  Fläche) und eine Quelle, die in Vorbereiten nur als UHD ginge (`uhd_possible`): „Auf Ultra HD Blu-ray umstellen“
+  oder „Nicht übernehmen“. MVC in einem UHD-Projekt wird nicht übernommen, mit Begründung (das H.264-Bild bleibt).
+- Offen, mit Phase 6: Größenliste abhängig vom Disc-Typ (Blu-ray BD-25/BD-50, UHD zusätzlich BD-66/BD-100) und die
+  kleinste passende Größe automatisch vorschlagen.
+- Tests: `tests/test_disc_format.py`, `tests/test_disc_type.py`, `tests/test_prepare_uhd_page.py`.
+
+**Ursprünglicher Plan – Start-Knoten (Inspektor „Disc“): was für eine Disc es wird.** Dort stehen schon Disc-Name, Titel im Player und
 Sprache der Disc; dazu kommen:
 
 ```

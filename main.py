@@ -20,7 +20,7 @@ def main():
         use_app_icon(app)
 
         from gui.studio.main_window import StudioWindow
-        window = StudioWindow()
+        window = StudioWindow(welcome=True)     # Startbildschirm: Disc-Format wählen oder Projekt öffnen
         window.show()
 
         sys.exit(app.exec())

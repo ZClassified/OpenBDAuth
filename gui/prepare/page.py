@@ -135,6 +135,8 @@ class PreparePage(QMainWindow):
     running_changed = Signal(bool)
     progress_text = Signal(str)          # Fortschritt für die Statusleiste beider Seiten ("" = nichts läuft)
     disc_settings_requested = Signal()   # „ändern“ an der Disc-Größe: zum Start-Knoten (v1.36)
+    # Quelle geht nur als Ultra HD Blu-ray: Umstellen anbieten (vom Hauptfenster gesetzt; ohne: ablehnen wie bisher)
+    offer_uhd = None
 
     def __init__(self, controller, importer, parent=None, persist: bool = True):
         super().__init__(parent)
@@ -342,11 +344,14 @@ class PreparePage(QMainWindow):
 
     def add_files(self, paths: list, target_film_id: Optional[str] = None) -> List[tasks.PrepareTask]:
         """Je Datei ein Auftrag mit Vorbelegung. Ungeeignete Quellen werden mit Begründung abgelehnt."""
-        added, rejected = [], []
+        added, rejected, uhd_only = [], [], []
         for path in paths:
             try:
                 task = tasks.create_task(path, self.common_dir, self.controller.project.settings.disc_type)
             except tasks.SourceRejected as e:
+                if self.offer_uhd is not None and any(code == "uhd_possible" for code, _d in e.problems):
+                    uhd_only.append(path)        # ginge als Ultra HD Blu-ray: Umstellen anbieten (unten)
+                    continue
                 reasons = "\n".join("• " + self.t(f"prep_problem_{code}", **details) for code, details in e.problems)
                 rejected.append(self.t("prep_rejected", file=os.path.basename(path)) + "\n" + reasons)
                 continue
@@ -376,6 +381,8 @@ class PreparePage(QMainWindow):
             self._save()
         if rejected:
             QMessageBox.warning(self, self.t("page_prepare"), "\n\n".join(rejected))
+        if uhd_only and self.offer_uhd([os.path.basename(p) for p in uhd_only]):
+            added += self.add_files(uhd_only, target_film_id)      # jetzt als UHD-Aufträge
         self._refresh_header()
         self._update_actions()
         return added

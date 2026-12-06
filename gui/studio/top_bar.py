@@ -6,6 +6,7 @@ Obere Leiste (v1.29.0, nach dem Vorbild von PostFlow): flach, jede Art von Eleme
 - Arbeitsbereiche Vorbereiten | Disc | Brennen (ab v1.30) als Reiter mit Unterstreichung: Bereiche, keine Aktionen.
 - Der Projektname mit Menü (Neu, Öffnen, Speichern …) statt drei Knöpfen; ● zeigt ungespeicherte Änderungen. Ab v1.30.2
   steht er in der Mitte der Leiste (StudioWindow._center_project): links die Bereiche, rechts die Aktionen.
+- Daneben das Disc-Format als Abzeichen (Blu-ray · BD-25, Ultra HD Blu-ray · BD-50); ein Klick ändert es.
 - Werkzeuge ohne Rahmen; gefüllt ist nur die Hauptaktion (Disc erstellen bzw. Starten).
 
 Wird es eng (z. B. 1920 Pixel bei 150 % Skalierung), kürzt StudioWindow._fit_toolbar zuerst den Projektnamen und
@@ -71,6 +72,14 @@ QToolBar#main_toolbar QToolButton#status_badge {
 QToolBar#main_toolbar QToolButton#status_badge[state="ok"] { color: #4ADE80; background-color: #0F2A1C; border-color: #166534; }
 QToolBar#main_toolbar QToolButton#status_badge[state="warn"] { color: #FDE047; background-color: #2A230B; border-color: #854D0E; }
 QToolBar#main_toolbar QToolButton#status_badge[state="error"] { color: #F87171; background-color: #2A1111; border-color: #991B1B; }
+
+QToolBar#main_toolbar QToolButton#format_badge {
+    color: #A1A1AA; border: 1px solid #3F3F46; border-radius: 11px; padding: 3px 10px; font-size: 12px;
+    font-weight: 600;
+}
+QToolBar#main_toolbar QToolButton#format_badge:hover { color: #FAFAFA; border-color: #71717A; background: #1B1B1E; }
+QToolBar#main_toolbar QToolButton#format_badge[uhd="true"] { color: #FCD34D; border-color: #854D0E; }
+QToolBar#main_toolbar QToolButton#format_badge[uhd="true"]:hover { color: #FDE68A; border-color: #D97706; }
 
 QToolBar#main_toolbar QToolButton#lang_button { color: #A1A1AA; font-weight: 600; padding: 7px 9px; }
 

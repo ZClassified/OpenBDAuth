@@ -47,6 +47,9 @@ class FilmImporter(QObject):
         self.probe = self._probe_video  # in Tests ersetzbar
         self.check_pair = self._check_pair  # in Tests ersetzbar (v1.21: 3D-Paar in eigenem Prozess prüfen)
         self.check_hevc = self._check_hevc  # in Tests ersetzbar (UHD, Weg B: HEVC-Strom in eigenem Prozess prüfen)
+        # Passt die Datei zum Disc-Format? Vom Hauptfenster gesetzt (ohne: übernehmen, die Vorprüfung meldet es)
+        self.offer_uhd: Optional[Callable[[List[str]], bool]] = None   # HEVC auf Blu-ray: umstellen? True = UHD
+        self.refuse_3d: Optional[Callable[[List[str]], None]] = None    # MVC auf UHD: nicht übernommen, Begründung
         # Von Vorbereiten erzeugt und dort schon geprüft: Pfad → (Größe, Änderungszeit); diese prüft der Import
         # nicht noch einmal (bei einem Spielfilm dauert das Minuten)
         self.checked_hevc = {}
@@ -61,6 +64,9 @@ class FilmImporter(QObject):
         to_prepare = [p for p, k in classified if k is None and needs_preparing(p)]
         unknown = [os.path.basename(p) for p, k in classified if k is None and p not in to_prepare]
         known = [(p, k) for p, k in classified if k is not None]
+        fitting = self._fitting_disc(known)
+        declined = len(fitting) < len(known)        # nicht übernommen, der Nutzer weiß schon Bescheid
+        known = fitting
         if to_prepare:
             # Nicht übernehmen, sondern Vorbereiten anbieten (mit diesem Film als Vorschlag)
             target = film_id if film_id is not None and self.controller.project.film(film_id) is not None else None
@@ -68,7 +74,7 @@ class FilmImporter(QObject):
 
         if film_id is None or self.controller.project.film(film_id) is None:
             video = next((p for p, k in known if k == KIND_VIDEO), None)
-            if video is None and to_prepare:
+            if video is None and (to_prepare or declined):
                 return None
             if video is None:
                 self.status.emit(tr("imp_need_video"))
@@ -97,9 +103,28 @@ class FilmImporter(QObject):
         return film_id
 
     # --- Einzelne Dateiarten ------------------------------------------------------
+    def _fitting_disc(self, known: list) -> list:
+        """Dateien, die nicht zum Disc-Format passen, gleich beim Import klären statt erst in der Vorprüfung:
+        Ultra-HD-Video (HEVC) auf einer Blu-ray → Umstellen anbieten; 3D (MVC) auf einer Ultra HD Blu-ray → nicht
+        übernehmen. Gibt die Dateien zurück, die übernommen werden."""
+        uhd = self.controller.project.settings.is_uhd
+        hevc = [p for p, k in known if k == KIND_VIDEO and self._is_hevc(p)]
+        if hevc and not uhd and self.offer_uhd is not None:
+            if self.offer_uhd([os.path.basename(p) for p in hevc]):
+                uhd = self.controller.project.settings.is_uhd
+            else:
+                known = [(p, k) for p, k in known if p not in hevc]
+        mvc = [p for p, k in known if k == KIND_MVC]
+        if mvc and uhd and self.refuse_3d is not None:
+            self.refuse_3d([os.path.basename(p) for p in mvc])
+            known = [(p, k) for p, k in known if p not in mvc]
+        return known
+
     def set_video(self, film_id: str, path: str, text: str = "Video wählen"):
         film = self.controller.project.film(film_id)
         if film is None:
+            return
+        if not self._fitting_disc([(path, KIND_VIDEO)]):
             return
         details = self.probe(path, bool(film.video_mvc))
         warnings = details.get("warnings", []) if details else []
@@ -144,6 +169,8 @@ class FilmImporter(QObject):
     def set_mvc(self, film_id: str, path: Optional[str]):
         film = self.controller.project.film(film_id)
         if film is None:
+            return
+        if path and not self._fitting_disc([(path, KIND_MVC)]):
             return
         fields = {"video_mvc": path}
         if film.video_base:

@@ -178,6 +178,20 @@ class Page(Sources):
         self.assertEqual(task.kind, "2d")
         self.assertFalse(ins.lbl_disc_mismatch.isVisibleTo(ins))
 
+    def test_4k_hdr_on_blu_ray_offers_uhd(self):
+        """Eine Quelle, die nur als Ultra HD Blu-ray geht: Umstellen anbieten statt nur abzulehnen."""
+        self.ctrl.set_settings("Disc-Typ ändern", disc_type="bluray")
+        offers = []
+        self.win.confirm_offer_uhd = lambda text: offers.append(text) or False
+        self.assertEqual(self.page.add_files([self.hdr_meta]), [])               # abgelehnt: nichts übernommen
+        self.assertEqual(len(offers), 1)
+        self.assertIn(os.path.basename(self.hdr_meta), offers[0])
+        self.assertFalse(self.ctrl.project.settings.is_uhd)
+        self.win.confirm_offer_uhd = lambda text: offers.append(text) or True
+        (task,) = self.page.add_files([self.hdr_meta])
+        self.assertTrue(self.ctrl.project.settings.is_uhd)
+        self.assertEqual((task.kind, task.uhd_resolution), ("uhd", "2160"))
+
     def test_hevc_into_film_node(self):
         raw = os.path.join(self.dir, "Film_2160p.hevc")
         make_hevc(raw, seconds=0.3, size="3840x2160", colour="hdr10")
