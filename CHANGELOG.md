@@ -5,7 +5,15 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.40.2] - 2026-12-07
+
+### Menü-Buttons auf dem Samsung BD-E5300
+
+Anlass: Issue #2. Auf einem Samsung BD-E5300 zeigten OpenBDAuth-Menüs nur den Hintergrund, keine Buttons, und keine Taste wirkte. Sony UBP-X700 und Panasonic DMP-BDT111 zeigen dieselben Menüs richtig, Menüs von multiAVCHD und DiscForge laufen auch auf dem Samsung. Mit fünf Test-Discs eingegrenzt (`HARDWARE_TESTS.md`, Plan `docs/plaene/ig-timing.md`), zwei Ursachen:
+
+- **Menü-Stream mit `data_alignment_indicator`** (`modules/igs/pes.py`): Die PES-Pakete des Menüs beginnen jetzt mit `0x84` statt `0x80`, wie bei multiAVCHD, DiscForge und gekauften Discs. Ohne das Bit übergeht der Samsung den Menü-Stream ganz. Folgepakete eines geteilten Segments bleiben `0x80`. Danach nahm der Samsung das Menü an (Enter startet den Film), zeichnete aber noch nichts.
+- **Palette mit höchstens 255 Einträgen** (`modules/igs/palette.py`): Bisher hatte die Menü-Palette (PDS) immer 256 Einträge. Damit zeichnet der Samsung keinen Button, vermutlich weil er die Einträge in einem Byte zählt (256 → 0). Jetzt fehlt Eintrag 254 im PDS und wird nie vergeben; Farben liegen auf 1–253, 0 und 255 bleiben transparent (255 wegen des Panasonic). multiAVCHD schreibt ebenfalls 255 Einträge. Auf Test-Disc 5 erscheinen damit alle Buttons.
+- **Tests:** `tests/test_igs_pes.py` (erstes und Folgepaket), `tests/test_igs_palette.py` (255 Einträge, 254 fehlt, 255 transparent).
 
 ## [1.50.0-beta.2] - 2026-12-06
 

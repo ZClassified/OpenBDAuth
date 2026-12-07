@@ -35,6 +35,18 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 
 ## Testläufe (neueste zuerst)
 
+### 2026-12-06/07 · v1.40.1 + Test-Discs 4 und 5 (Issue #2) · `TEST_DISC4.iso`, `TEST_DISC5.iso` · Menü-Buttons auf dem Samsung BD-E5300
+
+- **Anlass:** Auf dem Samsung zeigte auch `IG_VARIANTEN.iso` (als `TEST_DISC`) und die Discs 2 und 3 keine Buttons. Ein Vergleich mit zwei Discs des Nutzers, die auf dem Samsung laufen (multiAVCHD, DiscForge), ergab Unterschiede, die in allen unseren Varianten gleich waren. Alle Discs schalten ihre Varianten alle 20 s selbst weiter; gebrannt vom Nutzer (BD-RE, ImgBurn).
+- **Disc 4:** Menü-PES mit `0x84` (`data_alignment_indicator`) statt `0x80`. Ohne das Bit keine Reaktion; mit ihm startet Enter den Film, gezeichnet wird aber nichts. Die Discs 1–3 hatten alle `0x80` und haben die übrigen Punkte also gar nicht geprüft.
+- **Disc 5** (alle `0x84`): 1 Palette mit 255 Einträgen (Eintrag 255 weggelassen), 2 Palette mit 255 Einträgen (Eintrag 254 weggelassen, Farbe 254 auf die nächstliegende gelegt, 255 transparent), 3 Startseite wie multiAVCHD mit 256 Einträgen, 4 = 2 + 3 + ohne Animation.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Samsung BD-E5300 (Nutzer) | nicht erfasst | ✅ Varianten 1 und 2 | **Varianten 1 und 2 zeigen alle drei Buttons.** Variante 3 zeigt keine, Variante 4 zwei der drei Buttons. |
+
+- **Folgerung:** Ursache ist die Palette mit 256 Einträgen; die Startseite wie bei multiAVCHD hilft nicht (Variante 4 eher schlechter). Übernommen in v1.40.2: PES `0x84` und Variante 2 (Eintrag 255 bleibt für den Panasonic transparent).
+
 ### 2026-12-06 · v1.40.1-dev (Branch `feature/uhd`) · `UHD_PHASE5_TEST.iso` · Menü und Untertitel über HDR10 aus dem Programm (UHD-Plan, Phase 5)
 
 - **Inhalt:** Wie `UHD_PHASE4_TEST.iso`, vom Programm mit den Vorgaben exportiert: Menü-Hintergrund (Standbild aus `4K SDR.mov`) über die 3D-LUT nach HDR10 mit Weiß bei 300 cd/m², Buttons mit Weiß bei 300 cd/m², SRT-Untertitel des HDR-Films mit Weiß bei 203 cd/m². BD-RE (25 GB) mit OpenBDAuth (IMAPI2, 2x), geprüft: gleich der ISO.

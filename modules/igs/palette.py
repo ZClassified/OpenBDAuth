@@ -7,6 +7,10 @@ und Presentation Graphics (PGS) nach BD-ROM Part 3 Spezifikation.
 - Palette: Max 256 Einträge. Index 0 und Index 255 sind fest als transparent (T=0) reserviert.
   Manche Player (Panasonic DMP-BDT111) löschen die Grafikebene mit Eintrag 255; eine Farbe dort
   legte sich als Schleier über das ganze Menü außerhalb der Buttons.
+- Das PDS enthält höchstens 255 Einträge: Index 254 wird nie vergeben und nicht geschrieben.
+  Der Samsung BD-E5300 zeichnet mit 256 Einträgen keinen einzigen Button (Zähler läuft vermutlich
+  in einem Byte über, 256 -> 0); mit 255 erscheinen sie (Issue #2, Testdisc 5). multiAVCHD
+  schreibt 255 Einträge, DiscForge nur die benutzten.
 """
 
 from typing import Dict, List, Optional, Tuple
@@ -58,6 +62,8 @@ class Palette:
     def set_entry(self, index: int, y: int, cr: int, cb: int, t: int):
         if not (0 <= index < 256):
             raise ValueError(f"Paletten-Index {index} liegt außerhalb von 0..255.")
+        if index == UNWRITTEN_INDEX:
+            raise ValueError(f"Paletten-Index {UNWRITTEN_INDEX} wird nicht ins PDS geschrieben.")
         self.entries[index] = (y, cr, cb, t)
 
     def to_pds_payload(self) -> bytes:
@@ -65,13 +71,15 @@ class Palette:
         Erzeugt den Payload für ein PDS (Palette Definition Segment):
         - palette_id: 1 Byte
         - palette_version: 1 Byte
-        - Einträge: pro Eintrag 5 Bytes (entry_id, Y, Cr, Cb, T)
+        - Einträge: pro Eintrag 5 Bytes (entry_id, Y, Cr, Cb, T); 255 Einträge, ohne UNWRITTEN_INDEX
         """
         data = bytearray()
         data.append(self.palette_id & 0xFF)
         data.append(self.palette_version & 0xFF)
 
         for idx, (y, cr, cb, t) in enumerate(self.entries):
+            if idx == UNWRITTEN_INDEX:
+                continue
             data.append(idx & 0xFF)
             data.append(y & 0xFF)
             data.append(cr & 0xFF)
@@ -82,13 +90,14 @@ class Palette:
 
 TRANSPARENT_INDEX = 0
 RESERVED_CLEAR_INDEX = 255  # bleibt transparent, wird nie für Farben vergeben
-MAX_COLOR_INDEX = 254
+UNWRITTEN_INDEX = 254       # fehlt im PDS, damit es höchstens 255 Einträge hat (Samsung BD-E5300)
+MAX_COLOR_INDEX = 253
 
 
 class PaletteBuilder:
     """
-    Quantisiert ein oder mehrere RGBA-Bilder in eine gemeinsame 256-Farben Palette,
-    wobei Index 0 und Index 255 transparent bleiben (Farben: 1..254).
+    Quantisiert ein oder mehrere RGBA-Bilder in eine gemeinsame Palette,
+    wobei Index 0 und Index 255 transparent bleiben und 254 frei (Farben: 1..253).
     """
 
     def __init__(self, palette_id: int = 0, hdr_white: Optional[float] = None):
@@ -96,7 +105,7 @@ class PaletteBuilder:
         (modules.igs.hdr_graphics); None = BT.709 wie bisher."""
         self.palette = Palette(palette_id=palette_id)
         self.hdr_white = hdr_white
-        # Mapping von (R, G, B, A) -> Paletten-Index (1..254)
+        # Mapping von (R, G, B, A) -> Paletten-Index (1..253)
         self.color_map: Dict[Tuple[int, int, int, int], int] = {}
         # Nächster freier Index
         self.next_index = 1
@@ -120,7 +129,7 @@ class PaletteBuilder:
             self.color_map[rgba_key] = idx
             return idx
         else:
-            # Notfall-Fallback bei > 254 Farben: Suche den nächstliegenden existierenden Eintrag
+            # Notfall-Fallback bei > 253 Farben: Suche den nächstliegenden existierenden Eintrag
             return self._find_closest_index(r, g, b, a)
 
     def _ycrcba(self, r: int, g: int, b: int, a: int) -> Tuple[int, int, int, int]:

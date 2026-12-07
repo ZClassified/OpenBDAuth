@@ -29,8 +29,10 @@ class TestIGSPalette(unittest.TestCase):
     def test_pds_payload_length(self):
         palette = Palette(palette_id=0, palette_version=0)
         payload = palette.to_pds_payload()
-        # 1 Byte ID + 1 Byte Version + 256 Einträge * 5 Bytes = 1282 Bytes
-        self.assertEqual(len(payload), 1 + 1 + 256 * 5)
+        # 1 Byte ID + 1 Byte Version + 255 Einträge * 5 Bytes (Samsung BD-E5300 zeichnet mit 256 nichts)
+        self.assertEqual(len(payload), 1 + 1 + 255 * 5)
+        ids = [payload[i] for i in range(2, len(payload), 5)]
+        self.assertEqual(ids, [i for i in range(256) if i != 254])
         self.assertEqual(payload[0], 0) # ID
         self.assertEqual(payload[1], 0) # Version
         # Erster Eintrag: Index 0, Y=16, Cr=128, Cb=128, T=0
@@ -64,10 +66,12 @@ class TestIGSPalette(unittest.TestCase):
             img.putpixel((x, 0), (x % 256, (x * 7) % 256, 200, 255))
         indices, _, _ = builder.quantize_image(img)
         self.assertNotIn(255, indices)
-        self.assertEqual(max(indices), 254)
+        self.assertNotIn(254, indices)
+        self.assertEqual(max(indices), 253)
         self.assertEqual(builder.palette.entries[255], (16, 128, 128, 0))
         payload = builder.palette.to_pds_payload()
-        self.assertEqual(payload[2 + 255 * 5:2 + 256 * 5], bytes([255, 16, 128, 128, 0]))
+        self.assertEqual(len(payload), 2 + 255 * 5)
+        self.assertEqual(payload[-5:], bytes([255, 16, 128, 128, 0]))
 
 if __name__ == '__main__':
     unittest.main()
