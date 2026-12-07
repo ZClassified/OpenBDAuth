@@ -48,6 +48,19 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.40.2", "2026-12-07",
+            de=Notes("Menü-Buttons auf Samsung-Playern", (
+                "Auf manchen Samsung-Playern (z. B. BD-E5300) zeigten Menüs nur den Hintergrund ohne Buttons. "
+                "Menü-Stream und Farbpalette sind jetzt so aufgebaut, dass die Buttons dort erscheinen.",
+                "Brennen: Zwei gleiche Laufwerke sind in der Liste unterscheidbar. Unter Linux wird die Disc nach "
+                "dem Brennen bei Bedarf neu eingelesen, damit sie geprüft werden kann.",
+            )),
+            en=Notes("Menu buttons on Samsung players", (
+                "On some Samsung players (e.g. BD-E5300), menus showed only the background without buttons. The "
+                "menu stream and color palette are now built so that the buttons appear there.",
+                "Burning: two identical drives can be told apart in the list. On Linux, the disc is reloaded after "
+                "burning when needed so it can be verified.",
+            ))),
     Release("1.40.1", "2026-11-28",
             de=Notes("Untertitel in der Größe des Films", (
                 "SRT-Untertitel werden jetzt in der Größe des Films umgewandelt: 720p und SD bekommen passende "

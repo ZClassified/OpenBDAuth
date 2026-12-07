@@ -5,7 +5,15 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.40.2] - 2026-12-07
+
+### Menü-Buttons auf dem Samsung BD-E5300
+
+Anlass: Issue #2. Auf einem Samsung BD-E5300 zeigten OpenBDAuth-Menüs nur den Hintergrund, keine Buttons, und keine Taste wirkte. Sony UBP-X700 und Panasonic DMP-BDT111 zeigen dieselben Menüs richtig, Menüs von multiAVCHD und DiscForge laufen auch auf dem Samsung. Mit fünf Test-Discs eingegrenzt (`HARDWARE_TESTS.md`, Plan `docs/plaene/ig-timing.md`), zwei Ursachen:
+
+- **Menü-Stream mit `data_alignment_indicator`** (`modules/igs/pes.py`): Die PES-Pakete des Menüs beginnen jetzt mit `0x84` statt `0x80`, wie bei multiAVCHD, DiscForge und gekauften Discs. Ohne das Bit übergeht der Samsung den Menü-Stream ganz. Folgepakete eines geteilten Segments bleiben `0x80`. Danach nahm der Samsung das Menü an (Enter startet den Film), zeichnete aber noch nichts.
+- **Palette mit höchstens 255 Einträgen** (`modules/igs/palette.py`): Bisher hatte die Menü-Palette (PDS) immer 256 Einträge. Damit zeichnet der Samsung keinen Button, vermutlich weil er die Einträge in einem Byte zählt (256 → 0). Jetzt fehlt Eintrag 254 im PDS und wird nie vergeben; Farben liegen auf 1–253, 0 und 255 bleiben transparent (255 wegen des Panasonic). multiAVCHD schreibt ebenfalls 255 Einträge. Auf Test-Disc 5 erscheinen damit alle Buttons.
+- **Tests:** `tests/test_igs_pes.py` (erstes und Folgepaket), `tests/test_igs_palette.py` (255 Einträge, 254 fehlt, 255 transparent).
 
 ### Brennen: gleiche Laufwerke unterscheidbar, Prüfen unter Linux nach dem Neu-Einlesen
 
@@ -15,6 +23,10 @@ Anlass: Rückmeldung eines Testers unter Linux (xorriso 1.5.6) mit zwei gleichen
 - **Prüfen nach dem Brennen (Linux):** Der Kernel meldet die Disc nach dem Brennen oft noch mit 1 073 741 312 Byte und liest ihre Größe erst nach einem Medienwechsel neu. Bleibt die Größe 10 s lang zu klein, wird die Disc jetzt einmal ausgeworfen und wieder eingezogen (`eject`, `eject -t`, ohne `eject` über xorriso; eine eingehängte Disc wird vorher ausgehängt), danach wird geprüft. Klappt das Einziehen nicht (Slot-Laufwerk), bleibt eine Minute Zeit, die Disc von Hand wieder einzulegen.
 - **Meldung:** „Brennen erfolgreich, aber nicht geprüft“ statt „Disc gebrannt, aber nicht geprüft“, damit es nicht wie ein Fehler klingt.
 - **Tests:** `tests/test_burn.py` (Namen bei einem, zwei gleichen und Windows-Laufwerken), `tests/test_burn_linux.py` (Neu-Einlesen macht die Größe sichtbar, gescheitertes Neu-Einlesen wird gemeldet und nur einmal versucht, Befehle mit und ohne `eject`).
+
+### Urheber
+
+- Datei `NOTICE` mit Autor und ursprünglichem Repository (bleibt nach Apache-2.0 4(d) in Forks erhalten), liegt den Release-Paketen bei; Copyright-Zeile mit Link in `LICENSE`, README und im Info-Dialog.
 
 ## [1.40.1] - 2026-11-28
 

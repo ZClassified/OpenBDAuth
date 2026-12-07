@@ -1,6 +1,6 @@
 # Plan: Menü-Stream (IG) wie bei multiAVCHD – Zeitstempel, Transport, Startseite
 
-Stand: 2026-11-28 · Status: **Test-Disc gebaut (`tools/ig_test_disc.py`, Branch `test/ig-varianten`), auf dem Sony UBP-X700 und dem Panasonic DMP-BDT111 laufen alle sechs Varianten; Rückmeldung vom Samsung ausstehend**.
+Stand: 2026-12-07 · Status: **gelöst in v1.40.2.** Auf dem Samsung fehlten zwei Dinge, nicht Zeitstempel oder Startseite: `data_alignment_indicator` (`0x84`) in den Menü-PES und eine Palette mit höchstens 255 Einträgen (Test-Discs 4 und 5, `HARDWARE_TESTS.md`). Die sechs Varianten unten liefen auf Sony UBP-X700 und Panasonic DMP-BDT111 alle; auf dem Samsung keine, weil alle `0x80` und 256 Einträge hatten.
 
 Anlass: Auf einem Samsung BD-E5300 zeigt eine Disc aus v1.36.0 nur den Menü-Hintergrund, keine Buttons
 (`HARDWARE_TESTS.md`, 2026-11-28). Dieselbe Disc läuft auf dem Sony UBP-X700 mit Menü. Software-Player, Sony und
