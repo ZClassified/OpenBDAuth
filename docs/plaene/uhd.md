@@ -447,6 +447,23 @@ HDR10-Film hat (`disc_adapter.hdr_graphics`); sonst bleiben Menü und Untertitel
 - macOS (`hdiutil`/`drutil`) und Linux (xorriso): BDXL-Unterstützung prüfen und testen.
 - Prüfen der Disc gegen die ISO (`modules/burn/verify.py`) bei 66–128 GB: Dauer anzeigen.
 
+**Stand 2026-12-07: ohne Hardware umgesetzt (1.50.0-beta.4), Brenntests stehen aus.**
+- Bespielbare BDXL-Rohlinge gibt es mit 100 GB (BD-R XL, BD-RE XL, drei Schichten) und 128 GB (BD-R XL, vier
+  Schichten). BD-66 gibt es nur gepresst, BD-128 kennt die UHD-Norm nicht. Angeboten wird deshalb **BD-100, nur für
+  UHD** (`disc_sizes` in `core/disc_model.py`); auf einer Blu-ray gilt BD-100 als BD-50, und beim Umstellen auf Blu-ray
+  wird es im selben Rückgängig-Schritt BD-50.
+- Kleinste passende Disc: Die Füllanzeige in Vorbereiten nennt sie, wenn es zu voll wird („passt auf BD-100“). Der
+  Hinweis unter der Datenrate nennt neben der kleineren Stufe auch die größere Disc. Gewählt wird nichts automatisch.
+- Brennen: Ein BDXL-Rohling ist nur an der Größe zu erkennen (Profil wie BD-R/BD-RE). Er heißt „BD-R XL“ bzw.
+  „BD-RE XL“ (`Media.is_bdxl`). Eine ISO über 50 GB auf einem zu kleinen Rohling ergibt eine eigene Meldung (BDXL-Rohling
+  und ein Brenner, der BDXL kann). Ohne erkannte Disc steht bei einer solchen ISO der Hinweis, dass ein Brenner ohne
+  BDXL den Rohling nicht erkennt. Eine Blu-ray-ISO (nicht Version 3) über 50 GB ergibt eine Warnung.
+- ISO als Ultra HD erkannt (`index.bdmv` mit „INDX0300“, gesucht am Anfang und am Ende der ISO).
+- Restzeit beim Schreiben und Prüfen auf der Brennseite (`RemainingTime`).
+- Datenraten-Stufen bleiben wie sie sind (höchstens 60 Mbit/s); auf BDXL passt mehr Film, die Qualität bleibt gleich.
+- Offen (Hardware): BD-R XL brennen unter Linux (xorriso), Windows (IMAPI2 bzw. eigener MMC-Weg; IMAPI2 meldet
+  vermutlich Medientyp 18 wie bei BD-R) und macOS; Prüfen einer 100-GB-Disc; Wiedergabe auf UHD-Playern.
+
 ## Phase 7 – Simulator
 
 - `modules/bdsim/disc.py`: Dateien in Version 3 und UHD-Zusatzdaten lesen.

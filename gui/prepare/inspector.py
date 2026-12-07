@@ -267,7 +267,7 @@ class PrepareInspector(QScrollArea):
         layout.addWidget(self.sec_result)
 
         # „passt bis …“: freier Platz der Disc für diesen Auftrag in Bytes (setzt die Seite Vorbereiten)
-        self.free_bytes_for: Callable[[tasks.PrepareTask], Optional[int]] = lambda task: None
+        self.free_bytes_for: Callable[..., Optional[int]] = lambda task, size=None: None
         self.disc_size_name: Callable[[], str] = lambda: ""
         self.retranslate()
         self.show_tasks([])
@@ -476,6 +476,20 @@ class PrepareInspector(QScrollArea):
             return self.t("prep_fits_none", disc=self.disc_size_name())
         return self.t("prep_fits_until", time=_format_hours(seconds), disc=self.disc_size_name())
 
+    def _bigger_disc_for(self, task) -> str:
+        """Name der kleinsten größeren Disc, auf die der Auftrag mit seiner Datenrate passt (UHD-Plan, Phase 6);
+        leer, wenn es keine gibt."""
+        from core.disc_model import DISC_SIZE_BYTES, DISC_SIZE_NAMES, disc_sizes
+        settings = self.controller.project.settings
+        current = DISC_SIZE_BYTES[settings.disc_size_key()]
+        need = uhd.estimated_size(task.duration, task.uhd_bitrate, task.uhd_mode)
+        for key in disc_sizes(settings.disc_type):
+            if DISC_SIZE_BYTES[key] > current:
+                free = self.free_bytes_for(task, key)
+                if free is not None and need <= free:
+                    return DISC_SIZE_NAMES[key]
+        return ""
+
     def _refresh_uhd(self, sel):
         single = self.task
         resolutions = {t.uhd_resolution for t in sel}
@@ -503,6 +517,9 @@ class PrepareInspector(QScrollArea):
                 text = self.t("prep_fit_too_big", disc=self.disc_size_name())
                 if fitting:
                     text += " " + self.t("prep_fit_with", n=max(fitting))
+                bigger = self._bigger_disc_for(single)
+                if bigger:
+                    text += " " + self.t("prep_fit_on_disc", disc=bigger)
                 self.lbl_fit.setText(text)
                 self.lbl_fit.setStyleSheet(NONSTANDARD_STYLE)
                 self.lbl_fit.setVisible(True)

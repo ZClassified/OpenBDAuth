@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QInputDialog, QPushButton,
 )
 
-from core.disc_model import DISC_SIZE_BYTES, DISC_SIZE_NAMES
+from core.disc_model import DISC_SIZE_BYTES, DISC_SIZE_NAMES, smallest_fitting_size
 from core.translations import tr, tr_file_filter, ui_language
 from gui.app_language import SETTINGS_ORG, SETTINGS_APP
 from gui.icons import job_kind_icon, level_icon, settings_mark_icon, LEVEL_ERROR, LEVEL_OK, LEVEL_INFO
@@ -533,16 +533,23 @@ class PreparePage(QMainWindow):
         self.gauge.setValue(int(min(1.0, share) * 100))
         number = (lambda x: f"{x:.1f}".replace(".", ",")) if self._lang() == "de" else (lambda x: f"{x:.1f}")
         self.gauge.setFormat(self.t("prep_gauge", used=number(used / GB), cap=number(capacity / GB)))
-        self.lbl_gauge.setText(self.gauge.text())
+        gauge_text = self.gauge.text()
+        if share > 1.0:                 # zu voll: die kleinste Disc nennen, auf die es passt (UHD-Plan, Phase 6)
+            settings = self.controller.project.settings
+            bigger = smallest_fitting_size(settings.disc_type, lambda cap: used <= cap * (1 - DISC_RESERVE))
+            if bigger is not None and DISC_SIZE_BYTES[bigger] > capacity:
+                gauge_text += " · " + self.t("prep_gauge_needs", disc=DISC_SIZE_NAMES[bigger])
+        self.lbl_gauge.setText(gauge_text)
         self.gauge.setToolTip(self.t("prep_gauge_tip"))
         self.lbl_gauge.setToolTip(self.t("prep_gauge_tip"))
         color = "#F87171" if share > 1.0 else "#FDE047" if share > 0.9 else "#FBBF24"
         self.gauge.setStyleSheet(GAUGE_QSS.format(color=color))
         self.lbl_gauge.setStyleSheet(f"color: {'#F87171' if share > 1.0 else '#D4D4D8'};")
 
-    def free_bytes_for(self, task) -> int:
-        """Platz der Disc für dieses Video: Größe abzüglich Reserve und allem anderen (Projekt, übrige Aufträge)."""
-        size = self.controller.project.settings.disc_size_key()
+    def free_bytes_for(self, task, size: Optional[str] = None) -> int:
+        """Platz der Disc für dieses Video: Größe abzüglich Reserve und allem anderen (Projekt, übrige Aufträge).
+        size: eine andere Disc-Größe als die eingestellte (Vorschlag einer größeren Disc)."""
+        size = size or self.controller.project.settings.disc_size_key()
         others = self.disc_bytes()
         if task.status in (tasks.WAITING, tasks.RUNNING):
             others -= tasks.estimated_size(task)

@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 SECTOR = 2048
+BD50_SECTORS = 24_438_784        # mehr hat nur ein BDXL-Rohling (100 GB mit drei, 128 GB mit vier Schichten)
 
 # Phasen eines Brennvorgangs (Anzeige, Abbrechen, Fehlermeldung)
 PHASE_PREPARE, PHASE_ERASE, PHASE_WRITE, PHASE_VERIFY, PHASE_EJECT = "prepare", "erase", "write", "verify", "eject"
@@ -143,6 +144,19 @@ class Media:
     def writable(self) -> bool:
         """Leer oder löschbar (eine BD-R mit Daten lässt sich nicht mehr ganz beschreiben)."""
         return self.blank or self.is_rewritable
+
+    @property
+    def is_bdxl(self) -> bool:
+        """BD-R XL oder BD-RE XL: mehr Sektoren als eine BD-50. Das Profil des Laufwerks ist dasselbe wie bei
+        BD-R/BD-RE, erkennbar ist BDXL nur an der Größe."""
+        total = max(self.free_blocks + self.used_blocks, self.overwritable_blocks)
+        return self.is_bd and total > BD50_SECTORS
+
+    @property
+    def kind_label(self) -> str:
+        """Für die Anzeige: „BD-R XL“ statt „BD-R“ bei BDXL."""
+        kind = self.kind or self.media_class or "?"
+        return f"{kind} XL" if self.is_bdxl and "XL" not in kind.upper() else kind
 
     @property
     def capacity_bytes(self) -> int:

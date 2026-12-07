@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from core.constants import APP_NAME, APP_VERSION
 from core.translations import tr, set_ui_language, tr_file_filter, ui_language
 from core.disc_model import (DiscProject, load_disc_project, START_NODE_ID, DISC_SIZE_NAMES, DEFAULT_DISC_SIZE,
-                             DISC_UHD)
+                             DISC_UHD, disc_sizes)
 from core.disc_edit import starter_project
 from gui.node_editor.controller import GraphController
 from gui.node_editor.scene import NodeScene
@@ -933,7 +933,10 @@ class StudioWindow(QMainWindow):
                                 films=", ".join(f"„{f.name}“" for f in misfits)))
         if parts and not self.confirm_disc_type("\n\n".join(parts + [self.t("studio_disc_type_confirm")])):
             return False
-        self.controller.set_settings("Disc-Typ ändern", disc_type=disc_type)
+        fields = {"disc_type": disc_type}
+        if project.settings.disc_size not in disc_sizes(disc_type) and project.settings.disc_size:
+            fields["disc_size"] = disc_sizes(disc_type)[-1]          # BD-100 → BD-50 auf einer Blu-ray
+        self.controller.set_settings("Disc-Typ ändern", **fields)
         return True
 
     def confirm_disc_type(self, text: str) -> bool:

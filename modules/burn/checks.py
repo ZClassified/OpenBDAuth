@@ -7,7 +7,7 @@ Die Meldungen sind Schlüssel für core/translations.py; die Oberfläche überse
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from modules.burn.iso_info import IsoInfo
+from modules.burn.iso_info import BD50_BYTES, IsoInfo
 from modules.burn.model import Drive, Media
 
 ERROR, WARNING = "error", "warning"
@@ -50,12 +50,15 @@ def check_burn(iso: Optional[IsoInfo], drive: Optional[Drive], media: Optional[M
         issues.append(BurnIssue(ERROR, "burn_err_not_writable", {"kind": media.kind}))
         return issues
     if iso is not None and iso.size > media.capacity_bytes:
-        issues.append(BurnIssue(ERROR, "burn_err_too_large",
-                                {"size": _gb(iso.size), "free": _gb(media.capacity_bytes)}))
+        # über 50 GB passt nur ein BDXL-Rohling: das sagen statt nur „zu groß“ (UHD-Plan, Phase 6)
+        key = "burn_err_too_large_bdxl" if iso.size > BD50_BYTES and not media.is_bdxl else "burn_err_too_large"
+        issues.append(BurnIssue(ERROR, key, {"size": _gb(iso.size), "free": _gb(media.capacity_bytes)}))
     if media.needs_erase:
         issues.append(BurnIssue(WARNING, "burn_warn_erase"))
     if iso is not None and not iso.has_bdmv:
         issues.append(BurnIssue(WARNING, "burn_warn_no_bdmv"))
+    elif iso is not None and iso.size > BD50_BYTES and not iso.is_uhd:
+        issues.append(BurnIssue(WARNING, "burn_warn_bdxl_bluray"))     # Blu-ray-Player lesen BDXL nicht
     return issues
 
 

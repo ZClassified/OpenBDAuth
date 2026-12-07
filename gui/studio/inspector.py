@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from core import menu_design, menu_templates, disc_edit, node_frames
 from core.translations import tr, tr_file_filter, ui_language
-from core.disc_model import START_NODE_ID, DISC_SIZE_NAMES
+from core.disc_model import START_NODE_ID, DISC_SIZE_NAMES, DISC_UHD, disc_sizes
 from core.disc_edit import TRACK_AUDIO, TRACK_SUBTITLE, tracks
 from core.disc_rules import button_label, starts_3d_film
 from core.disc_model import (
@@ -151,8 +151,8 @@ class StartPage(_Page):
         # Disc-Größe (v1.36): gehört zum Projekt; Vorbereiten zeigt sie mit Füllstand an
         self.lbl_size = QLabel()
         self.combo_size = QComboBox()
-        for key, name in DISC_SIZE_NAMES.items():
-            self.combo_size.addItem(name, key)
+        for key in disc_sizes(DISC_UHD):          # refresh() lässt nur die Größen des Disc-Typs stehen
+            self.combo_size.addItem(DISC_SIZE_NAMES[key], key)
         self.combo_size.activated.connect(
             lambda _i: self.controller.set_settings("Disc-Größe ändern", disc_size=self.combo_size.currentData()))
         # Grafik über HDR10 (UHD-Plan Phase 5): nur auf UHD-Discs sichtbar
@@ -212,7 +212,7 @@ class StartPage(_Page):
             self.combo_lang.setCurrentIndex(idx)
             self.combo_lang.blockSignals(False)
         self.lbl_type_value.setText(self.t("studio_disc_type_uhd" if s.is_uhd else "studio_disc_type_bluray"))
-        _fill_combo(self.combo_size, [(k, n) for k, n in DISC_SIZE_NAMES.items()], s.disc_size_key())
+        _fill_combo(self.combo_size, [(k, DISC_SIZE_NAMES[k]) for k in disc_sizes(s.disc_type)], s.disc_size_key())
         for w in self.hdr_widgets:
             w.setVisible(s.is_uhd)
         _fill_combo(self.combo_menu_bright, [(False, self.t("studio_menu_bright_off")),
@@ -239,7 +239,8 @@ class StartPage(_Page):
         self.btn_type_change.setText(self.t("studio_disc_type_change"))
         self.btn_type_change.setToolTip(self.t("studio_disc_type_change_tip"))
         self.lbl_size.setText(self.t("studio_disc_size"))
-        self.combo_size.setToolTip(self.t("studio_disc_size_tip"))
+        self.combo_size.setToolTip(self.t("studio_disc_size_tip") + (
+            "\n" + self.t("studio_disc_size_tip_bdxl") if self.controller.project.settings.is_uhd else ""))
         self.lbl_menu_bright.setText(self.t("studio_menu_bright"))
         self.combo_menu_bright.setToolTip(self.t("studio_menu_bright_tip"))
         self.lbl_sub_nits.setText(self.t("studio_subtitle_nits"))

@@ -200,11 +200,24 @@ class MenuNode:
 # Projekt
 # -------------------------------------------------------------------------
 
-DISC_SIZE_BYTES = {"bd25": 25_000_000_000, "bd50": 50_000_000_000}   # dezimal wie die Rohlinge
-DISC_SIZE_NAMES = {"bd25": "BD-25", "bd50": "BD-50"}
+# Dezimal wie die Rohlinge. BD-100 (UHD-Plan, Phase 6) = BD-R XL bzw. BD-RE XL mit drei Schichten; nur für UHD, weil
+# Blu-ray-Player BDXL nicht lesen müssen. BD-66 gibt es nur gepresst, BD-128 (vier Schichten) kennt die UHD-Norm nicht.
+DISC_SIZE_BYTES = {"bd25": 25_000_000_000, "bd50": 50_000_000_000, "bd100": 100_000_000_000}
+DISC_SIZE_NAMES = {"bd25": "BD-25", "bd50": "BD-50", "bd100": "BD-100"}
 DEFAULT_DISC_SIZE = "bd25"
 # Disc-Typ (UHD-Plan, Phase 1): eine Ultra HD Blu-ray spielt nur auf UHD-Playern und kennt kein 3D
 DISC_BLURAY, DISC_UHD = "bluray", "uhd"
+DISC_SIZES_BY_TYPE = {DISC_BLURAY: ("bd25", "bd50"), DISC_UHD: ("bd25", "bd50", "bd100")}
+
+
+def disc_sizes(disc_type: str) -> tuple:
+    """Größen, die es für diesen Disc-Typ zur Auswahl gibt, kleinste zuerst."""
+    return DISC_SIZES_BY_TYPE.get(disc_type, DISC_SIZES_BY_TYPE[DISC_BLURAY])
+
+
+def smallest_fitting_size(disc_type: str, fits) -> Optional[str]:
+    """Kleinste Größe des Disc-Typs, für die fits(Größe in Byte) wahr ist; None, wenn keine reicht."""
+    return next((key for key in disc_sizes(disc_type) if fits(DISC_SIZE_BYTES[key])), None)
 HEVC_EXTENSIONS = (".hevc", ".h265", ".265")
 
 
@@ -234,8 +247,12 @@ class DiscSettings:
         return self.disc_type == DISC_UHD
 
     def disc_size_key(self) -> str:
-        """Gültige Disc-Größe ("bd25" | "bd50"); nicht gesetzt oder unbekannt: BD-25."""
-        return self.disc_size if self.disc_size in DISC_SIZE_BYTES else DEFAULT_DISC_SIZE
+        """Gültige Disc-Größe für den Disc-Typ; nicht gesetzt oder unbekannt: BD-25. BD-100 auf einer Blu-ray (Typ
+        nachträglich umgestellt) gilt als BD-50, die größte dort."""
+        allowed = disc_sizes(self.disc_type)
+        if self.disc_size in allowed:
+            return self.disc_size
+        return allowed[-1] if self.disc_size in DISC_SIZE_BYTES else DEFAULT_DISC_SIZE
 
     def player_title(self) -> str:
         """Titel, den der Player anzeigt: eigener Titel oder der Disc-Name mit Leerzeichen statt „_“."""

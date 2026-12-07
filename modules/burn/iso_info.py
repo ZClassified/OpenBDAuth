@@ -7,6 +7,9 @@ ist und ob die Disc 3D (SSIF) enthält.
   bei Sektor 256.
 - BDMV und SSIF: Die Verzeichniseinträge (File Identifier Descriptors) liegen bei Blu-ray-ISOs am Anfang (UDF-2.50-
   Metadaten). Gesucht wird in den ersten SCAN_BYTES. Wird nichts gefunden, ist das nur ein Hinweis, kein Fehler.
+- Ultra HD (UHD-Plan, Phase 6): eine `index.bdmv` der Version 3 („INDX0300“ am Anfang eines Sektors). Unser
+  UDF-Schreiber legt die kleinen Dateien hinter die Videos, andere Programme davor; gesucht wird deshalb in den ersten
+  und letzten SCAN_BYTES.
 """
 
 import os
@@ -17,6 +20,7 @@ from modules.burn.model import SECTOR
 
 BD25_BYTES = 12_219_392 * SECTOR
 BD50_BYTES = 24_438_784 * SECTOR
+BD100_BYTES = 48_878_592 * SECTOR       # BD-R XL / BD-RE XL mit drei Schichten
 SCAN_BYTES = 64 * 1024 * 1024
 ANCHOR_SECTOR = 256
 TAG_AVDP, TAG_PVD, TAG_LVD, TAG_FID = 2, 1, 6, 257
@@ -29,6 +33,7 @@ class IsoInfo:
     label: Optional[str] = None      # None: kein UDF gefunden
     has_bdmv: bool = False
     is_3d: bool = False
+    is_uhd: bool = False
 
     @property
     def udf(self) -> bool:
@@ -36,10 +41,12 @@ class IsoInfo:
 
     @property
     def fits(self) -> str:
-        """bd25, bd50 oder too_large."""
+        """bd25, bd50, bd100 oder too_large."""
         if self.size <= BD25_BYTES:
             return "bd25"
-        return "bd50" if self.size <= BD50_BYTES else "too_large"
+        if self.size <= BD50_BYTES:
+            return "bd50"
+        return "bd100" if self.size <= BD100_BYTES else "too_large"
 
 
 def _u16(data: bytes, pos: int) -> int:
@@ -102,6 +109,16 @@ def has_directory(data: bytes, name: str) -> bool:
     return False
 
 
+def has_sector_starting_with(data: bytes, magic: bytes) -> bool:
+    """Beginnt ein Sektor in data mit magic? data muss an einer Sektorgrenze anfangen."""
+    pos = data.find(magic)
+    while pos >= 0:
+        if pos % SECTOR == 0:
+            return True
+        pos = data.find(magic, pos + 1)
+    return False
+
+
 def read_iso_info(path: str) -> IsoInfo:
     """Liest die Angaben; OSError, wenn die Datei nicht lesbar ist."""
     size = os.path.getsize(path)
@@ -109,5 +126,9 @@ def read_iso_info(path: str) -> IsoInfo:
         label = read_label(f)
         f.seek(0)
         head = f.read(min(size, SCAN_BYTES))
+        tail_start = max(len(head), size - SCAN_BYTES) // SECTOR * SECTOR
+        f.seek(tail_start)
+        tail = f.read() if tail_start < size else b""
+    is_uhd = has_sector_starting_with(head, b"INDX0300") or has_sector_starting_with(tail, b"INDX0300")
     return IsoInfo(path=path, size=size, label=label, has_bdmv=has_directory(head, "BDMV"),
-                   is_3d=has_directory(head, "SSIF"))
+                   is_3d=has_directory(head, "SSIF"), is_uhd=is_uhd)

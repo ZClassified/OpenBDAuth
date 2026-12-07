@@ -159,7 +159,8 @@ class TestIsoInfo(TempDirCase):
     def test_fits(self):
         self.assertEqual(IsoInfo("a", BD25_BYTES).fits, "bd25")
         self.assertEqual(IsoInfo("a", BD25_BYTES + 1).fits, "bd50")
-        self.assertEqual(IsoInfo("a", 60 * 10 ** 9).fits, "too_large")
+        self.assertEqual(IsoInfo("a", 60 * 10 ** 9).fits, "bd100")             # BDXL (UHD-Plan, Phase 6)
+        self.assertEqual(IsoInfo("a", 110 * 10 ** 9).fits, "too_large")
 
 
 class TestMacParsers(unittest.TestCase):

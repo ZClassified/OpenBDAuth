@@ -48,6 +48,22 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.4", "2026-12-07",
+            de=Notes("Ultra HD auf BD-100", (
+                "Für Ultra HD Blu-ray gibt es die Disc-Größe BD-100 (BD-R XL oder BD-RE XL). Der Brenner muss BDXL "
+                "können; Blu-ray-Player ohne UHD lesen solche Discs nicht.",
+                "Wird die Disc zu voll, nennt Vorbereiten die kleinste Disc, auf die alles passt.",
+                "Brennen erkennt BDXL-Rohlinge und Ultra-HD-ISOs und zeigt beim Schreiben und Prüfen die Restzeit.",
+                "Noch ungetestet: Brennen auf echte BDXL-Rohlinge. Rückmeldungen sind willkommen.",
+            )),
+            en=Notes("Ultra HD on BD-100", (
+                "Ultra HD Blu-ray now offers the disc size BD-100 (BD-R XL or BD-RE XL). The burner must support "
+                "BDXL; Blu-ray players without UHD do not read such discs.",
+                "If the disc gets too full, Prepare names the smallest disc everything fits on.",
+                "Burning recognizes BDXL blanks and Ultra HD ISOs and shows the remaining time while writing and "
+                "verifying.",
+                "Not yet tested: burning real BDXL blanks. Feedback is welcome.",
+            ))),
     Release("1.50.0-beta.3", "2026-12-07",
             de=Notes("Linux: Auswerfen nach dem Brennen", (
                 "Unter Linux blieb die Disc nach erfolgreicher Prüfung manchmal im Laufwerk, und der Brenner "

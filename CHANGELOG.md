@@ -5,6 +5,23 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0-beta.4] - 2026-12-07
+
+### Ultra HD: BD-100 (BDXL)
+
+UHD-Plan, Phase 6, soweit ohne Hardware möglich. Bespielbare BDXL-Rohlinge haben 100 GB (BD-R XL und BD-RE XL, drei Schichten) oder 128 GB (BD-R XL, vier Schichten); BD-66 gibt es nur gepresst, und 128 GB kennt die UHD-Norm nicht. Gebrannt wurde noch keine BDXL-Disc.
+
+- **Disc-Größe BD-100** im Start-Knoten, nur bei Ultra HD Blu-ray (`disc_sizes` in `core/disc_model.py`). Blu-ray-Player müssen BDXL nicht lesen, deshalb gibt es BD-100 für Blu-ray nicht: Dort gilt es als BD-50, und beim Umstellen auf Blu-ray wird es im selben Rückgängig-Schritt BD-50. Der Tooltip erklärt, dass der Brenner BDXL können muss.
+- **Kleinste passende Disc:** Ist die Disc zu voll, nennt die Füllanzeige in Vorbereiten die kleinste Disc, auf die es passt („passt auf BD-100“). Passt ein UHD-Auftrag mit seiner Datenrate nicht, nennt der Hinweis neben der kleineren Stufe auch die größere Disc. Umgestellt wird nichts von selbst.
+- **Brennen:**
+  - Ein BDXL-Rohling heißt „BD-R XL“ bzw. „BD-RE XL“. Erkennbar ist er nur an der Größe, das Laufwerk meldet dasselbe Profil wie bei BD-R/BD-RE (`Media.is_bdxl`).
+  - Die ISO-Angaben nennen „Ultra HD Blu-ray“ (`index.bdmv` der Version 3, gesucht am Anfang und am Ende der ISO, weil unser Schreiber die kleinen Dateien hinter die Videos legt) und „braucht BD-100 (BDXL)“.
+  - Eine ISO über 50 GB auf einem kleineren Rohling: eigene Meldung, dass ein BDXL-Rohling und ein Brenner mit BDXL nötig sind. Ohne erkannte Disc steht bei einer solchen ISO, dass ein Brenner ohne BDXL den Rohling nicht erkennt.
+  - Eine Blu-ray-ISO (nicht Ultra HD) über 50 GB ergibt eine Warnung: Blu-ray-Player ohne UHD lesen BDXL meist nicht.
+  - Restzeit beim Schreiben und Prüfen („noch ca. 1 h 05 min“); das Prüfen einer BD-100 dauert über eine Stunde.
+- **Datenraten-Stufen** bleiben unverändert (höchstens 60 Mbit/s): Auf BD-100 passt mehr Film, ob Player höhere Raten von gebrannten Rohlingen lesen, ist nicht geprüft.
+- **Tests:** `tests/test_bdxl.py`.
+
 ## [1.50.0-beta.3] - 2026-12-07
 
 ### Linux: Disc nach dem Brennen auswerfen

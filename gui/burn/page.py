@@ -12,8 +12,10 @@ ohne das Projekt neu zu packen.
 Die Einstellungen sind Vorlieben des Nutzers und stehen in den App-Einstellungen, nicht im Projekt.
 """
 
+import math
 import os
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from typing import List, Optional
@@ -78,6 +80,40 @@ def _bool(value, default: bool) -> bool:
     return bool(value)
 
 
+class RemainingTime:
+    """Restzeit einer Phase aus dem Fortschritt seit ihrem ersten Wert (UHD-Plan, Phase 6: Prüfen einer BD-100 dauert
+    über eine Stunde). Erst nach MIN_ELAPSED Sekunden und MIN_GAIN Fortschritt, damit die Zahl nicht springt."""
+    MIN_ELAPSED = 15.0
+    MIN_GAIN = 0.01
+
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.key = None
+        self.start: Optional[tuple] = None
+
+    def update(self, key, share: Optional[float]) -> Optional[float]:
+        if key != self.key:
+            self.key, self.start = key, None
+        if share is None:
+            return None
+        now = self.clock()
+        if self.start is None:
+            self.start = (now, share)
+            return None
+        elapsed, gained = now - self.start[0], share - self.start[1]
+        if elapsed < self.MIN_ELAPSED or gained < self.MIN_GAIN:
+            return None
+        return elapsed * max(0.0, 1.0 - share) / gained
+
+
+def remaining_text(seconds: float, t) -> str:
+    """„unter 1 min“, „12 min“, „1 h 05 min“ (Minuten aufgerundet)."""
+    if seconds < 60:
+        return t("burn_eta_under_minute")
+    minutes = math.ceil(seconds / 60)
+    return f"{minutes // 60} h {minutes % 60:02d} min" if minutes >= 60 else f"{minutes} min"
+
+
 class BurnPage(QWidget):
     status = Signal(str)                 # Meldung für die Statusleiste des Studios
     running_changed = Signal(bool)
@@ -115,6 +151,7 @@ class BurnPage(QWidget):
         self._probe_pool = ThreadPoolExecutor(max_workers=1)
         self._probe_future = None
         self._probe_drive_key: Optional[str] = None
+        self._remaining = RemainingTime()     # Restzeit beim Schreiben und Prüfen (BDXL: über eine Stunde)
         self._timer = QTimer(self)
         self._timer.setInterval(POLL_MS)
         self._timer.timeout.connect(self._poll)
@@ -593,7 +630,8 @@ class BurnPage(QWidget):
         else:
             iso = self.iso
             self.lbl_iso_title.setText(iso.label or os.path.splitext(os.path.basename(iso.path))[0])
-            content = self.t("burn_content_3d" if iso.is_3d else "burn_content_2d") if iso.has_bdmv else None
+            content_key = "burn_content_uhd" if iso.is_uhd else "burn_content_3d" if iso.is_3d else "burn_content_2d"
+            content = self.t(content_key) if iso.has_bdmv else None
             facts = [content, _gb(iso.size, lang), self.t("burn_fits_" + iso.fits)]
             self.lbl_iso_facts.setText(" · ".join(f for f in facts if f))
             if not iso.has_bdmv:
@@ -625,10 +663,13 @@ class BurnPage(QWidget):
         if media is None:
             return self.t("burn_media_unknown")
         if not media.present:
-            return self.t("burn_media_none")
+            text = self.t("burn_media_none")
+            if self.iso is not None and self.iso.fits in ("bd100", "too_large"):
+                text += "\n" + self.t("burn_media_none_bdxl")     # BDXL erkennt nur ein Brenner, der es kann
+            return text
         if media.busy:
             return self.t("burn_media_busy")
-        kind = media.kind or media.media_class or "?"
+        kind = media.kind_label
         if not media.is_bd:
             return self.t("burn_media_not_bd", kind=kind)
         size = _gb(media.capacity_bytes, lang)
@@ -869,7 +910,9 @@ class BurnPage(QWidget):
         phase = self.t(f"burn_phase_{run.current_phase}")
         copy = self.t("burn_copy_of", n=self._copy, total=self._copies) + " · " if self._copies > 1 else ""
         self.lbl_phase.setText(f"{copy}{phase}")
-        self.lbl_percent.setText(f"{int(share * 100)} %" if share is not None else "")
+        remaining = self._remaining.update((id(run), run.current_phase), share)
+        eta = " · " + self.t("burn_eta", time=remaining_text(remaining, self.t)) if remaining is not None else ""
+        self.lbl_percent.setText(f"{int(share * 100)} %{eta}" if share is not None else "")
         self.progress_text.emit(f"{int(share * 100)} %" if share is not None else "…")
         self._update_cancel_text()
         if run.finished:
