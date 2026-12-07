@@ -15,6 +15,7 @@ Die Einstellungen sind Vorlieben des Nutzers und stehen in den App-Einstellungen
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 from typing import List, Optional
 
 from PySide6 import QtGui
@@ -551,7 +552,8 @@ class BurnPage(QWidget):
         drive = self.selected_drive()
         if drive is None or self.is_running:
             return
-        if not self.backend.eject(drive):
+        if not self.backend.eject(drive, report=SimpleNamespace(log=self._log)):     # Befehle ins Protokoll
+            self._log(self.t("burn_log_eject_failed"))
             self.status.emit(self.t("burn_log_eject_failed"))
         self.refresh_devices(sync=True)
 

@@ -12,6 +12,7 @@ Letzte Version, mit der eine Funktion auf dem Gerät bestätigt wurde.
 | Player | Baujahr | Zuletzt getestet | Filme 2D | Filme 3D | Menü | Menüseiten wechseln | Kapitelsprung | Ton-/Untertitelwahl im Menü | Ultra HD Blu-ray |
 |---|---|---|---|---|---|---|---|---|---|
 | Sony UBP-X700 | 2018 | v1.40.1 | ✅ v1.13.0 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, Kapitel- und Untertitelmenü, Menü und Untertitel über HDR10, BD-RE; Version 3 aus dem Programm) |
+| LG UP970 (Linux-Tester) | – | v1.50.0-beta.2 | – | – | ✅ v1.50.0-beta.2 (einfache Menüs) | – | – | – | ✅ v1.50.0-beta.2 (BD-25, 60 Mbit/s, 3 Tonspuren; unter Linux gebrannt) |
 | Sony BDP-S4200 | 2014 | v1.18.1 | ✅ v1.17.7 | ✅ v1.4.0 | ✅ v1.18.1 (7 Menüs; Filmende im Extras-Menü, Trailer vor dem Menü) | ✅ v1.17.7 (zwischen 7 Menü-Playlists) | ✅ v1.17.7 | ✅ v1.17.7 (Ton und Untertitel) | – |
 | Sony PlayStation 3 | – | v1.9.7 | ⚠ v1.9.7 (kein Ton) | – | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 (Untertitel an/aus; Ton nicht prüfbar) | – |
 | Panasonic DMP-BDT111EG | – | v1.40.1 | ❌ v1.17.7 (ruckelt, wie schon immer) | ❌ bleibt stehen | ✅ v1.40.1 (6 Menü-Varianten, `IG_VARIANTEN.iso`) | ✅ v1.17.7 | ✅ v1.17.7 | – | – |
@@ -23,6 +24,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | Gerät | Typ | Hinweis |
 |---|---|---|
 | Sony UBP-X700 (2018) | Player | 4K-UHD-Player, Blu-ray 3D |
+| LG UP970 | Player | 4K-UHD-Player; beim Linux-Tester |
 | Sony BDP-S4200 (2014) | Player | Blu-ray 3D |
 | Panasonic DMP-BDT111EG | Player | Blu-ray 3D, strenge Prüfung |
 | Sony PlayStation 3 | Spielkonsole als Player | Modell und Firmware nicht erfasst |
@@ -34,6 +36,16 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 ---
 
 ## Testläufe (neueste zuerst)
+
+### 2026-12-07 · v1.50.0-beta.2 (Linux-Paket) · erste UHD-Disc des Linux-Testers
+
+- **Inhalt:** Projekt des Testers: UHD-Film mit 60 Mbit/s, drei Tonspuren, einfache Menüs. Unter Linux mit OpenBDAuth (xorriso) auf eine BD-25 gebrannt und geprüft: gleich der ISO. Brenner und Fernseher nicht erfasst.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| LG UP970 | nicht erfasst | ✅ | Laut Tester ging alles: Film, Tonspuren, Menüs. |
+
+- **Problem beim Brennen:** Nach der erfolgreichen Prüfung wurde die Disc nicht ausgeworfen, im Protokoll stand nichts vom Auswerfen, und der Brenner fehlte in der Auswahl, bis das Programm neu gestartet wurde. Vermutete Ursache: Der Desktop hat die Disc eingehängt. Behoben in v1.50.0-beta.3 (aushängen vor dem Auswerfen, Laufwerk aus `/sys/block`, Auswerfen im Protokoll); das Protokoll des Testers steht noch aus.
 
 ### 2026-12-06/07 · v1.40.1 + Test-Discs 4 und 5 (Issue #2) · `TEST_DISC4.iso`, `TEST_DISC5.iso` · Menü-Buttons auf dem Samsung BD-E5300
 

@@ -53,7 +53,7 @@ class FakeBackend:
     def media_info(self, drive: Drive) -> Media:
         return self.media
 
-    def eject(self, drive: Drive) -> bool:
+    def eject(self, drive: Drive, report=None) -> bool:
         self.ejects += 1
         return self.eject_ok
 

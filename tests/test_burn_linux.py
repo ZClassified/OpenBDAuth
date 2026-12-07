@@ -268,6 +268,111 @@ class TestVerify(unittest.TestCase):
                                 ["/usr/bin/xorriso", "-outdev", "/dev/sr0", "-toc"]])
 
 
+class TestEjectAndMountedDrive(unittest.TestCase):
+    """Rückmeldung des Linux-Testers mit 1.50.0-beta.2 (2026-12-07): Nach erfolgreicher Prüfung blieb die Disc drin,
+    im Protokoll stand nichts vom Auswerfen, und der Brenner fehlte in der Auswahl, bis das Programm neu startete.
+    Vermutete Ursache: Der Desktop hatte die Disc eingehängt."""
+
+    def setUp(self):
+        self.backend = linux.LinuxBackend.__new__(linux.LinuxBackend)
+        self.backend._xorriso = "/usr/bin/xorriso"
+        self.drive = Drive(key="/dev/sr0", name="ASUS", device="/dev/sr0")
+
+    def _eject(self, which, codes, mounted=()):
+        import subprocess
+        results = iter(subprocess.CompletedProcess([], code, "", "eject: unable to eject") for code in codes)
+        report = FakeReport()
+        with mock.patch.object(linux, "mount_points", return_value=list(mounted)), \
+                mock.patch.object(linux.shutil, "which", side_effect=lambda name: which.get(name)), \
+                mock.patch.object(linux, "_run", side_effect=lambda cmd: next(results)) as run:
+            ok = self.backend.eject(self.drive, report=report)
+        return ok, [c.args[0] for c in run.call_args_list], report.lines
+
+    def test_unmounts_first_and_logs_the_command(self):
+        ok, cmds, lines = self._eject({"udisksctl": "/usr/bin/udisksctl", "eject": "/usr/bin/eject"}, [0, 0],
+                                      mounted=["/media/anna/DISC"])
+        self.assertTrue(ok)
+        self.assertEqual(cmds, [["udisksctl", "unmount", "-b", "/dev/sr0"], ["/usr/bin/eject", "/dev/sr0"]])
+        self.assertIn("umount /media/anna/DISC", lines)
+        self.assertIn("$ /usr/bin/eject /dev/sr0", lines)
+
+    def test_falls_back_to_xorriso_and_logs_the_error(self):
+        ok, cmds, lines = self._eject({"eject": "/usr/bin/eject"}, [1, 0])
+        self.assertTrue(ok)
+        self.assertEqual(cmds[1], ["/usr/bin/xorriso", "-outdev", "/dev/sr0", "-eject", "all"])
+        self.assertIn("eject: unable to eject", lines)
+
+    def test_failure_is_reported_not_raised(self):
+        ok, cmds, lines = self._eject({}, [1])
+        self.assertFalse(ok)
+        self.assertEqual(cmds, [["/usr/bin/xorriso", "-outdev", "/dev/sr0", "-eject", "all"]])
+        self.assertEqual(lines[-1], "eject: unable to eject")
+
+    def test_eject_without_report_still_works(self):
+        import subprocess
+        with mock.patch.object(linux, "mount_points", return_value=[]), \
+                mock.patch.object(linux.shutil, "which", return_value=None), \
+                mock.patch.object(linux, "_run", return_value=subprocess.CompletedProcess([], 0, "", "")):
+            self.assertTrue(self.backend.eject(self.drive))
+
+    def _sysfs(self):
+        root = tempfile.mkdtemp(prefix="sysblock_")
+        self.addCleanup(shutil.rmtree, root, True)
+        for name, vendor, model in (("sr0", "HL-DT-ST", "BD-RE BP40NS20"), ("sr1", "ASUS", "BW-16D1HT")):
+            os.makedirs(os.path.join(root, name, "device"))
+            for field, value in (("vendor", vendor + "  \n"), ("model", model + "\n")):
+                with open(os.path.join(root, name, "device", field), "w") as f:
+                    f.write(value)
+        os.makedirs(os.path.join(root, "sda"))
+        return root
+
+    def test_sysfs_drives(self):
+        root = self._sysfs()
+        self.assertEqual(linux.sysfs_drives(root), [("/dev/sr0", "HL-DT-ST BD-RE BP40NS20"),
+                                                    ("/dev/sr1", "ASUS BW-16D1HT")])
+        self.assertEqual(linux.sysfs_drives(os.path.join(root, "fehlt")), [])
+
+    def test_mounted_drive_missing_from_xorriso_is_listed(self):
+        root = self._sysfs()
+        only_sr0 = DEVICES.replace("1  -dev '/dev/sr1' rwrw-- :  'HL-DT-ST' 'DVDRAM GH24NSD1'\n", "")
+        self.backend._x = lambda *args, **kw: only_sr0 if args == ("-devices",) else PROFILES
+        mounted = {"/dev/sr1": ["/media/anna/DISC"]}
+        real = linux.sysfs_drives
+        with mock.patch.object(linux, "sysfs_drives", side_effect=lambda: real(root)), \
+                mock.patch.object(linux, "mount_points", side_effect=lambda dev: mounted.get(dev, [])):
+            drives = self.backend.list_drives()
+        self.assertEqual([(d.device, d.name) for d in drives],
+                         [("/dev/sr0", "HL-DT-ST BD-RE BP40NS20"), ("/dev/sr1", "ASUS BW-16D1HT")])
+        self.assertTrue(drives[1].can_write_bd)
+        mounted.clear()                         # nicht eingehängt und von xorriso nicht gelistet: z. B. keine Rechte
+        with mock.patch.object(linux, "sysfs_drives", side_effect=lambda: real(root)), \
+                mock.patch.object(linux, "mount_points", side_effect=lambda dev: mounted.get(dev, [])):
+            self.assertEqual([d.device for d in self.backend.list_drives()], ["/dev/sr0"])
+
+
+class TestJobLogsEject(unittest.TestCase):
+    def test_eject_phase_and_commands_are_in_the_log(self):
+        from modules.burn.fake import FakeBackend
+        from modules.burn.job import BurnRun
+        from modules.burn.model import PHASE_EJECT
+
+        class Backend(FakeBackend):
+            def eject(self, drive, report=None):
+                report.log("$ eject /dev/sr0")
+                return super().eject(drive, report)
+
+        backend = Backend()
+        run = BurnRun(backend, Drive(key="/dev/sr0", name="ASUS", device="/dev/sr0"), "/x/a.iso", BurnOptions(),
+                      True, start=False)
+        run._run()
+        lines = run.take_log()
+        self.assertTrue(run.outcome.ejected)
+        self.assertEqual(run.current_phase, PHASE_EJECT)
+        self.assertIn("$ eject /dev/sr0", lines)
+        from core.translations import tr
+        self.assertIn(tr("burn_phase_eject", "de"), lines)
+
+
 def _xorriso_for_tests():
     return os.environ.get("OPENBDAUTH_TEST_XORRISO") or shutil.which("xorriso")
 

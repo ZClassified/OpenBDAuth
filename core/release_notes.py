@@ -48,6 +48,19 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.3", "2026-12-07",
+            de=Notes("Linux: Auswerfen nach dem Brennen", (
+                "Unter Linux blieb die Disc nach erfolgreicher Prüfung manchmal im Laufwerk, und der Brenner "
+                "verschwand bis zum Neustart aus der Auswahl. Eine eingehängte Disc wird jetzt vor dem Auswerfen "
+                "ausgehängt, und das Laufwerk bleibt in der Liste.",
+                "Das Protokoll zeigt das Auswerfen mit Befehl und, wenn es scheitert, mit dem Grund.",
+            )),
+            en=Notes("Linux: ejecting after burning", (
+                "On Linux the disc sometimes stayed in the drive after a successful verification, and the burner "
+                "disappeared from the list until the program was restarted. A mounted disc is now unmounted before "
+                "ejecting, and the drive stays in the list.",
+                "The log shows the eject step with its command and, if it fails, the reason.",
+            ))),
     Release("1.50.0-beta.2", "2026-12-06",
             de=Notes("Ultra HD: Prüfung des ffmpeg", (
                 "Kann das ffmpeg kein HEVC in 10 Bit (x265), sagt Vorbereiten das gleich beim Hinzufügen eines "

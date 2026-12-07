@@ -5,6 +5,17 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0-beta.3] - 2026-12-07
+
+### Linux: Disc nach dem Brennen auswerfen
+
+Anlass: Rückmeldung des Linux-Testers mit 1.50.0-beta.2. Eine UHD-Disc (BD-25, Film mit 60 Mbit/s, drei Tonspuren, einfache Menüs) wurde gebrannt und erfolgreich geprüft und lief auf einem LG UP970. Danach blieb die Disc aber im Laufwerk, im Protokoll stand nichts vom Auswerfen, und der Brenner fehlte in der Auswahl, bis das Programm neu gestartet wurde. Vermutete Ursache (das Protokoll des Testers steht noch aus): Der Desktop hängt die frisch gebrannte oder beim Prüfen neu eingelesene Disc ein. Eine eingehängte Disc wirft der Kernel nicht aus, und `xorriso -devices` lässt ein belegtes Laufwerk weg.
+
+- **Auswerfen** (`LinuxBackend.eject` in `modules/burn/linux.py`): erst aushängen (`udisksctl unmount`, sonst `umount`), dann `eject` (util-linux), sonst `xorriso -outdev … -eject all`. Jeder Befehl und seine Fehlermeldung stehen im Protokoll, auch beim Knopf „Auswerfen“.
+- **Protokoll:** Die Phase „Disc wird ausgeworfen …“ steht jetzt auf allen Systemen im Protokoll (`modules/burn/job.py`). Die Backends bekommen dafür beim Auswerfen das Protokoll mit (`report`).
+- **Laufwerksliste:** Ein optisches Laufwerk mit eingehängter Disc, das `xorriso -devices` nicht nennt, kommt aus `/sys/block/srN` (Hersteller und Modell) dazu. Medium lesen und Brennen gehen trotzdem, weil das Brennen vorher aushängt. Laufwerke, die weder gelistet noch eingehängt sind (z. B. ohne Rechte), bleiben weg. Die Diagnose nennt die Laufwerke laut Kernel und ihre Einhängepunkte.
+- **Tests:** `tests/test_burn_linux.py` (Aushängen vor dem Auswerfen, Ersatz über xorriso, Fehler im Protokoll, `/sys/block`, eingehängtes Laufwerk in der Liste, Phase im Protokoll).
+
 ## [1.40.2] - 2026-12-07
 
 ### Menü-Buttons auf dem Samsung BD-E5300

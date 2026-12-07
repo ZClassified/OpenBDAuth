@@ -615,7 +615,7 @@ class WindowsBackend:
             except Exception as e:
                 return Media(present=True, busy=True, status=com_error_text(e))
 
-    def eject(self, drive: Drive) -> bool:
+    def eject(self, drive: Drive, report=None) -> bool:
         with com_thread():
             try:
                 _recorder(drive).EjectMedia()

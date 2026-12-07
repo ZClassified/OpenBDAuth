@@ -27,7 +27,9 @@ stderr; Zeilen mit „FAILURE“ oder „SORRY“ sind Fehler.
   Brennen meldet der Kernel oft noch die alte Größe (1 073 741 312 Byte, Rückmeldung eines Testers mit xorriso 1.5.6,
   2026-11-29): Er liest die Kapazität erst nach einem Medienwechsel neu. Dann wird die Disc einmal ausgeworfen und
   wieder eingezogen (`eject`, `eject -t`; ohne eject über xorriso), bei Slot-Laufwerken geht das nicht.
-- Auswerfen: `xorriso -outdev <dev> -eject all`.
+- Auswerfen: erst aushängen, dann `eject <dev>` (util-linux), sonst `xorriso -outdev <dev> -eject all`. Eine
+  eingehängte Disc wirft der Kernel nicht aus, und `xorriso -devices` listet ein belegtes Laufwerk gar nicht – das
+  kommt dann aus /sys/block (Rückmeldung des Testers mit 1.50.0-beta.2, 2026-12-07).
 """
 
 import os
@@ -190,6 +192,26 @@ def mount_points(device: str, mounts_text: Optional[str] = None) -> List[str]:
     return points
 
 
+def sysfs_drives(root: str = "/sys/block") -> List[Tuple[str, str]]:
+    """Optische Laufwerke laut Kernel: [("/dev/sr0", "HL-DT-ST BD-RE BP40NS20"), …], unabhängig davon, ob sie belegt
+    sind."""
+    try:
+        names = sorted(n for n in os.listdir(root) if re.fullmatch(r"sr\d+", n))
+    except OSError:
+        return []
+    found = []
+    for name in names:
+        parts = []
+        for field in ("vendor", "model"):
+            try:
+                with open(os.path.join(root, name, "device", field), encoding="utf-8", errors="replace") as f:
+                    parts.append(f.read().strip())
+            except OSError:
+                pass
+        found.append((f"/dev/{name}", " ".join(p for p in parts if p)))
+    return found
+
+
 def _run(cmd: List[str], timeout: int = RUN_TIMEOUT) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
                           timeout=timeout, stdin=subprocess.DEVNULL)
@@ -218,6 +240,13 @@ class LinuxBackend:
 
     def list_drives(self) -> List[Drive]:
         drives = parse_devices(self._x("-devices"))
+        listed = {os.path.realpath(d.device) for d in drives}
+        for device, name in sysfs_drives():
+            # xorriso -devices lässt belegte Laufwerke weg – auch eines mit eingehängter Disc. Das verschwand nach dem
+            # Brennen aus der Auswahl (Tester, 2026-12-07); Medium lesen (shared:readonly) und Brennen (hängt
+            # vorher aus) gehen trotzdem.
+            if os.path.realpath(device) not in listed and mount_points(device):
+                drives.append(Drive(key=device, name=name or device, device=device))
         for drive in drives:
             drive.can_write_bd = parse_can_write_bd(self._x("-drive_access", "shared:readonly", "-indev",
                                                             drive.device, "-list_profiles", "all"))
@@ -227,17 +256,40 @@ class LinuxBackend:
         return parse_media(self._x("-drive_access", "shared:readonly", "-indev", drive.device,
                                    "-toc", "-list_speeds"))
 
-    def eject(self, drive: Drive) -> bool:
+    def eject(self, drive: Drive, report=None) -> bool:
+        """Disc auswerfen. Vorher aushängen: Der Desktop hängt eine frisch gebrannte (oder beim Prüfen neu
+        eingelesene) Disc gern gleich ein, und eine eingehängte Disc wirft weder xorriso noch der Kernel aus
+        (Rückmeldung des Linux-Testers mit 1.50.0-beta.2, 2026-12-07: nach erfolgreicher Prüfung blieb die Disc
+        drin). Erst `eject` (util-linux), dann xorriso; jeder Befehl und sein Fehler stehen im Protokoll."""
+        log = report.log if report is not None else (lambda _text: None)
         try:
-            result = _run([self._xorriso, "-outdev", drive.device, "-eject", "all"])
-        except (OSError, subprocess.SubprocessError):
-            return False
-        return result.returncode == 0
+            self._unmount(drive, report)
+        except BurnError as e:
+            log(str(e))                 # trotzdem versuchen; scheitert es, steht der Grund im Protokoll
+        commands = []
+        eject = shutil.which("eject")
+        if eject:
+            commands.append([eject, drive.device])
+        if self._xorriso:
+            commands.append([self._xorriso, "-outdev", drive.device, "-eject", "all"])
+        for cmd in commands:
+            log("$ " + " ".join(shlex.quote(c) for c in cmd))
+            try:
+                result = _run(cmd)
+            except (OSError, subprocess.SubprocessError) as e:
+                log(str(e))
+                continue
+            if result.returncode == 0:
+                return True
+            output = _output(result).strip()
+            log(output.splitlines()[-1] if output else f"exit {result.returncode}")
+        return False
 
-    def _unmount(self, drive: Drive, report):
+    def _unmount(self, drive: Drive, report=None):
         """Eine eingehängte Disc aushängen (der Desktop hängt eine BD-RE mit Daten ein)."""
         for point in mount_points(drive.device):
-            report.log(f"umount {point}")
+            if report is not None:
+                report.log(f"umount {point}")
             for cmd in (["udisksctl", "unmount", "-b", drive.device], ["umount", point]):
                 if shutil.which(cmd[0]) and _run(cmd).returncode == 0:
                     break
@@ -358,6 +410,8 @@ class LinuxBackend:
                           self._x("-drive_access", "shared:readonly", "-indev", drive.device, "-toc", "-list_speeds",
                                   "-list_profiles", "all").strip()]
                 parts.append(f"eingehängt: {', '.join(mount_points(drive.device)) or 'nein'}")
+        for device, name in sysfs_drives():
+            parts.append(f"Kernel: {device} '{name}' · eingehängt: {', '.join(mount_points(device)) or 'nein'}")
         for cmd in (["id", "-nG"], ["sh", "-c", "ls -l /dev/sr* /dev/cdrom 2>&1"]):
             try:
                 parts += ["$ " + " ".join(cmd), _output(_run(cmd)).strip()]

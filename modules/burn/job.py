@@ -113,8 +113,8 @@ class BurnRun:
         finally:
             inhibitor.stop()
         if outcome.ok and self.eject_on_success:
-            self.current_phase = PHASE_EJECT
-            outcome.ejected = bool(self.backend.eject(self.drive))
+            self.phase(PHASE_EJECT)                     # steht so auch im Protokoll
+            outcome.ejected = bool(self.backend.eject(self.drive, report=self))
             if not outcome.ejected:
                 self.log(tr("burn_log_eject_failed", self.lang))
         self.outcome = outcome

@@ -237,7 +237,7 @@ class MacBackend:
             return Media()
         return parse_media_status(result.stdout)
 
-    def eject(self, drive: Drive) -> bool:
+    def eject(self, drive: Drive, report=None) -> bool:
         try:
             return _run(["drutil", "-drive", drive.key, "tray", "eject"]).returncode == 0
         except (OSError, subprocess.SubprocessError):
