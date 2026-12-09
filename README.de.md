@@ -189,6 +189,7 @@ Ein Teil der Tests braucht ffmpeg mit libx264 und tsMuxeR (sonst übersprungen).
 | [docs/mvc/](docs/mvc/README.md) | eigener MVC-Encoder für Blu-ray 3D: Wissen, Phasen, Messungen |
 | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | mitgelieferte Fremdkomponenten und ihre Lizenzen |
 | [NOTICE](NOTICE) | Copyright und Namensnennung, in Forks zu behalten |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Fehler, Ideen und Hardware-Tests melden (Englisch) |
 
 ## Projektstruktur
 

@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in OpenBDAuth doesn't work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! English or German is fine.
+        Is a finished disc the problem on your player? The hardware test report asks for the right details.
+
+  - type: input
+    id: version
+    attributes:
+      label: OpenBDAuth version
+      description: Shown in the window title.
+      placeholder: "1.41.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: system
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Step by step if possible.
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Logs, screenshots, project file (optional)
+      description: |
+        Drag files in here. Useful: the export log, a screenshot, the project file (.bdproj).
+        For burning problems, click "Copy diagnostics" on the Burn page and paste the text here.
+        This issue is public. Logs and project files can contain folder and file names, so remove anything private first.

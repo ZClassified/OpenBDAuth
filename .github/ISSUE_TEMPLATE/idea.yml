@@ -1,0 +1,17 @@
+name: Idea or wish
+description: Something is missing or could be easier.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      description: Describe what you want to achieve and what is missing for it. English or German is fine.
+    validations:
+      required: true
+
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today? (optional)
+      description: A workaround, or another program that does it well. Screenshots help.

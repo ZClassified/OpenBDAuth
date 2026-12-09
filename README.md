@@ -191,6 +191,7 @@ The documentation files are currently in German.
 | [docs/mvc/](docs/mvc/README.md) | own MVC encoder for Blu-ray 3D: background, phases, measurements |
 | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | bundled third-party components and their licenses |
 | [NOTICE](NOTICE) | copyright and attribution, to be kept in forks |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | how to report bugs, ideas and hardware tests |
 
 ## Project structure
 
