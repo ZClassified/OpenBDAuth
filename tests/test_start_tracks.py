@@ -20,7 +20,7 @@ from modules.bdsim.explore import explore
 from modules.bdsim.hdmv import PSR_PRIMARY_AUDIO, PSR_PG_STREAM
 from modules.bdsim.player import Player, STATE_FILM, STATE_MENU
 from modules.disc_export import fix_audio_only_start, starts_with_audio_only
-from tests.test_inspector_selection import InspectorCase, choose
+from tests.test_inspector_selection import InspectorCase, app_instance, choose
 from tests.test_sim_disc import SimDiscTestCase, make_project
 
 SHOWN = 0x80000000
@@ -256,6 +256,22 @@ class TestInspector(InspectorCase):
         self.ctrl.undo_stack.undo()
         self.assertIsNone(self.project.films[0].start_subtitle)
         self.assertEqual(row.combo.currentData(), "")
+
+    def test_many_tracks_are_not_squeezed(self):
+        """Viele Spuren auf einmal: Jede Zeile behält ihre Höhe, der Rest wird gescrollt."""
+        self.win.resize(1500, 900)
+        self.win.show()
+        self._select_node(self.film_id)
+        for i in range(6):
+            self.ctrl.add_track(self.film_id, TRACK_SUBTITLE, f"ut{i}.srt", "eng")
+        for _ in range(3):
+            app_instance.processEvents()
+        rows = self.win.inspector.film_page.sub_list.rows
+        heights = [(rows.itemAt(i).widget().height(), rows.itemAt(i).widget().sizeHint().height())
+                   for i in range(rows.count())]
+        self.assertEqual(len(heights), 7)
+        for height, needed in heights:
+            self.assertGreaterEqual(height, needed)
 
     def test_hidden_without_a_choice(self):
         film = self.project.films[0]
