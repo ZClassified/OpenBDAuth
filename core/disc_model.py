@@ -375,10 +375,11 @@ class DiscProject:
         )
 
     def save_to_file(self, filepath: str):
-        """Schreibt das Projekt; Mediendateien relativ zum Projektordner, wo möglich (core/media_paths.py, v1.17)."""
+        """Schreibt das Projekt; Mediendateien relativ zum Projektordner, wo möglich (core/media_paths.py, v1.17).
+        Geht beim Schreiben etwas schief, bleibt der vorige Stand erhalten (core/safe_write.py, v1.50)."""
         from core.media_paths import project_for_file
-        with open(filepath, "w", encoding="utf-8") as f:
-            json.dump(project_for_file(self, filepath).to_dict(), f, indent=2, ensure_ascii=False)
+        from core.safe_write import write_text
+        write_text(filepath, json.dumps(project_for_file(self, filepath).to_dict(), indent=2, ensure_ascii=False))
 
 
 class ProjectFormatError(ValueError):

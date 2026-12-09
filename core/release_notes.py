@@ -48,6 +48,15 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.6", "2026-12-09",
+            de=Notes("Projekte sicher speichern", (
+                "Geht beim Speichern etwas schief, etwa weil die Festplatte voll ist oder der Strom ausfällt, bleibt "
+                "der zuletzt gespeicherte Stand des Projekts erhalten.",
+            )),
+            en=Notes("Safer project saving", (
+                "If something goes wrong while saving, for example because the disk is full or the power fails, the "
+                "last saved state of the project is kept.",
+            ))),
     Release("1.50.0-beta.5", "2026-12-09",
             de=Notes("Hinweis auf neue Versionen", (
                 "Gibt es eine neue Version von OpenBDAuth, steht das jetzt auf dem Startbildschirm, mit Link zur "

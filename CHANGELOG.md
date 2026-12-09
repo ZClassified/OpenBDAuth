@@ -5,6 +5,15 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0-beta.6] - 2026-12-09
+
+### Projekte sicher speichern
+
+- **Ursache:** Beim Speichern wurde die Projektdatei zuerst geleert und dann neu geschrieben. Brach das ab (Absturz, Platte voll, Stick abgezogen), war auch der alte Stand verloren.
+- **Jetzt** (`core/safe_write.py`): Der neue Stand wird vollständig in eine zweite Datei daneben geschrieben (`.bdproj.tmp`) und ersetzt die alte in einem Schritt. Bei einem Fehler bleibt die alte Datei unverändert, die Meldung erscheint wie bisher.
+- Hält ein Virenscanner oder Cloud-Ordner die Datei kurz offen, wird der Tausch mehrmals versucht. Schreibgeschützte Dateien bleiben geschützt, Verknüpfungen (Symlinks) bleiben erhalten.
+- **Tests:** `tests/test_safe_write.py`.
+
 ## [1.50.0-beta.5] - 2026-12-09
 
 ### Hinweis auf neue Versionen
