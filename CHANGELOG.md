@@ -33,6 +33,22 @@ Anlass: Rückmeldung des Linux-Testers mit 1.50.0-beta.2. Eine UHD-Disc (BD-25, 
 - **Laufwerksliste:** Ein optisches Laufwerk mit eingehängter Disc, das `xorriso -devices` nicht nennt, kommt aus `/sys/block/srN` (Hersteller und Modell) dazu. Medium lesen und Brennen gehen trotzdem, weil das Brennen vorher aushängt. Laufwerke, die weder gelistet noch eingehängt sind (z. B. ohne Rechte), bleiben weg. Die Diagnose nennt die Laufwerke laut Kernel und ihre Einhängepunkte.
 - **Tests:** `tests/test_burn_linux.py` (Aushängen vor dem Auswerfen, Ersatz über xorriso, Fehler im Protokoll, `/sys/block`, eingehängtes Laufwerk in der Liste, Phase im Protokoll).
 
+## [1.41.0] - 2026-12-09
+
+### Ton und Untertitel beim Filmstart
+
+Anlass: Wunsch in Issue #2. Untertitel ließen sich nur über ein Sprachmenü oder mit der Fernbedienung einschalten; die Reihenfolge der Spuren schaltet sie nicht ein.
+
+- **„Beim Start“ im Film-Knoten** (`gui/studio/inspector.py`): unter den Tonspuren (ab zwei Spuren) und unter den Untertiteln, je Film „Player entscheidet“ (Standard, wie bisher) oder eine Spur. Die Vorgabe hängt an der Spur und bleibt beim Verschieben erhalten; wird die Spur entfernt, entscheidet wieder der Player. Projektdatei: `start_audio` und `start_subtitle` am Film (Spur-ID oder `null`); v1.40.2 und älter öffnen damit gespeicherte Projekte nicht.
+- **Reihenfolge beim Start** (`start_stream_commands` in `modules/bdmv/movie_object_generator.py`): Wahl im Sprachmenü oder mit der Fernbedienung, sofern der Film die Spur hat, dann die Vorgabe des Films, dann der Player. Das Titel-Objekt setzt die Spuren vor `PlayPL`, wie seit v1.8.5 bei der Wahl aus dem Menü.
+- **Nur Änderungen zählen als Wahl** (`changed_stream_commands`): Auf Discs mit Startspuren merkt sich der Titel, womit er gestartet ist. Nach dem Film wird nur übernommen, was der Zuschauer geändert hat. Sonst würde die Vorgabe des ersten Films auch im nächsten gelten.
+- **Filme ohne Vorgabe auf derselben Disc** starten mit der Untertitel-Einstellung, die der Player beim Einlegen hatte. Grenze: Beim Ton kann nach einem Film mit Vorgabe dessen Spurnummer weiter gelten; dann für beide Filme eine Tonspur festlegen.
+- **Ton umschalten** löscht laut libbluray die Untertitel-Anzeige. Auf Discs mit Startspuren wird sie direkt danach wiederhergestellt.
+- **Discs ohne Menü:** Die Navigation schreibt tsMuxeR, die Vorgabe steht in der Meta-Datei (`default`, `default=all`). Ist nur der Ton vorgegeben, schaltet tsMuxeR die Untertitel mit ein; das wird nach dem Muxen korrigiert (`fix_audio_only_start`), die ISO entsteht in diesem Fall über den Ordner.
+- **Ohne Vorgabe** ist `MovieObject.bdmv` byte-gleich wie bisher. Neue Register: GPR 17–21.
+- **Im Simulator und mit echtem Export geprüft, auf einem Player noch nicht.**
+- **Tests:** `tests/test_start_tracks.py` (jeder Start, Fernbedienung, Sprachmenü, mehrere Filme, Film nach Film, weniger Spuren, 3D und Kapitel, Projektdatei, Inspektor), `tests/test_e2e_export.py` (mit Menü, ohne Menü, nur Ton).
+
 ## [1.40.2] - 2026-12-07
 
 ### Menü-Buttons auf dem Samsung BD-E5300

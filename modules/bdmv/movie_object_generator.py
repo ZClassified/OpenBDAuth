@@ -10,6 +10,7 @@ HDMV Virtual Machine Navigations-Opcodes:
 """
 
 import struct
+from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 # HDMV Instruction Groups
@@ -58,12 +59,13 @@ PROFILE_5_3D = 0x00130240          # Profil 5 (3D) – dieselbe Maske prüft lib
 # Compare Options (Group 1)
 CMP_EQ = 2
 CMP_NE = 3
+CMP_GT = 5
 
 # ─── Registerbelegung (GPR) von OpenBDAuth ─────────────────────────────────────
 # Menü-Buttons merken sich Wünsche nur in Registern; der Titel des Films setzt sie beim Start um.
 # Grund (Sony UBP-X700, v1.8.3): Spurwechsel aus dem Menü verwirft der Player, weil die Menü-Playlist
 # die Spur nicht hat; Kapitelsprünge über JumpObject hinterlassen eine nie verworfene Unterbrechung.
-# GPR 0–16 sind für OpenBDAuth reserviert (11–15: Stufe 3.1 „Letzte Auswahl merken“).
+# GPR 0–21 sind für OpenBDAuth reserviert (11–15: Stufe 3.1 „Letzte Auswahl merken“).
 GPR_CHAPTER = 0          # Kapitelwunsch: 0 = von vorn, n = PlayListMark-Index + 1
 GPR_AUDIO = 1            # Tonspur-Wunsch: 0 = unverändert, n = Tonspur n
 GPR_SUBTITLE = 2         # Untertitel-Spur: n = PG-Spur n (gilt mit GPR_SUBTITLE_MODE = SUB_ON)
@@ -76,6 +78,13 @@ GPR_MENU_BUTTON = 8      # Button-Wunsch: 0 = Standard-Button der Seite, sonst d
 GPR_PAGE_NOW = 9         # Startseite: Seite, die gleich gezeigt wird (Wunsch schon zurückgesetzt)
 GPR_BUTTON_NOW = 10      # Startseite: Button, der gleich ausgewählt wird
 GPR_PLAY_2D = 16         # 3D-Filme in 2D (v1.20): 0 = 3D, 1 = 2D; gesetzt vom Button, der den Film startet
+# Spuren beim Filmstart (v1.41, start_stream_commands). Untertitel als eine Zahl: 0 = unbekannt, n = Spur n, SUBS_HIDDEN = aus
+GPR_START_AUDIO = 17     # Tonspur, mit der der laufende Film startete; 0 = der Player hat entschieden
+GPR_START_SUBS = 18      # Untertitel, mit denen der laufende Film startete
+GPR_PLAYER_SUBS = 19     # Einstellung des Players beim Einlegen: SUBS_HIDDEN = Untertitel aus, 0 = an
+GPR_NOW = 20             # Zwischenwert: aktuelle Spur
+GPR_NOW_MODE = 21        # Zwischenwert: Untertitel-Anzeige (SUB_ON / SUB_OFF)
+SUBS_HIDDEN = 0x1000     # größer als jede Spurnummer (höchstens 0xFFF)
 NO_BUTTON = 0xFFFF       # PSR 10 ohne ausgewählten Button
 FLAG = 0x80000000
 SUB_ON = 1
@@ -327,24 +336,131 @@ def cmd_shift_right_gpr(register: int, bits: int) -> bytes:
     return make_hdmv_cmd(op_cnt=2, grp=INSN_GROUP_SET, sub_grp=SET_SUBGRP_SET, imm_op1=0, imm_op2=1,
                          set_opt=INSN_SHIFT_RIGHT, dst=register, src=bits)
 
-def menu_capture_commands() -> List[bytes]:
+def cmd_compare_registers(cmp_opt: int, register: int, other: int) -> bytes:
+    """Vergleich zweier GPR; ist er falsch, überspringt der Player den nächsten Befehl."""
+    return make_hdmv_cmd(op_cnt=2, grp=INSN_GROUP_CMP, sub_grp=0, imm_op1=0, imm_op2=0,
+                         branch_opt=0, cmp_opt=cmp_opt, dst=register, src=other)
+
+# ─── Spuren beim Filmstart (v1.41) ─────────────────────────────────────────────
+@dataclass(frozen=True)
+class StartTracks:
+    """Ein Titel auf einer Disc mit Startspuren: Anzahl seiner Spuren und die Spur, mit der er startet (ab 1);
+    0 = der Player entscheidet."""
+    audio_count: int = 0
+    subtitle_count: int = 0
+    audio: int = 0
+    subtitle: int = 0
+
+@dataclass(frozen=True)
+class StreamRules:
+    """Was alle Titel der Disc beim Start und danach mit den Spuren tun. audio/subtitles: Wahl aus Menü und Film
+    gilt weiter; *_starts: mindestens ein Film gibt die Startspur vor, übernommen wird deshalb nur, was der
+    Zuschauer geändert hat (sonst gälte die Vorgabe des ersten Films auch im nächsten)."""
+    audio: bool
+    subtitles: bool
+    audio_starts: bool
+    subtitle_starts: bool
+
+def stream_rules(start_tracks: Optional[Dict[int, StartTracks]], has_stream_menu: bool) -> Optional[StreamRules]:
+    """None, wenn kein Film eine Startspur hat: dann bleibt alles byte-gleich wie bis v1.40."""
+    titles = list((start_tracks or {}).values())
+    audio, subtitles = any(t.audio for t in titles), any(t.subtitle for t in titles)
+    if not (audio or subtitles):
+        return None
+    return StreamRules(audio or has_stream_menu, subtitles or has_stream_menu, audio, subtitles)
+
+def player_subtitle_commands() -> List[bytes]:
+    """Anfang von First Play: merken, ob der Player Untertitel zeigt. Filme ohne Vorgabe starten dann wie vom
+    Player gewünscht, auch wenn ein Film davor seine Untertitel eingeschaltet hat."""
+    return [
+        cmd_copy_gpr(GPR_PLAYER_SUBS, PSR_PG_STREAM), cmd_shift_right_gpr(GPR_PLAYER_SUBS, 31),
+        cmd_compare_gpr(CMP_EQ, GPR_PLAYER_SUBS, 0), cmd_move_gpr(GPR_PLAYER_SUBS, SUBS_HIDDEN),
+        cmd_compare_gpr(CMP_EQ, GPR_PLAYER_SUBS, 1), cmd_move_gpr(GPR_PLAYER_SUBS, 0),
+    ]
+
+def start_stream_commands(tracks: StartTracks, rules: StreamRules) -> List[bytes]:
+    """
+    Spuren vor dem Abspielen setzen, in dieser Reihenfolge: Wahl des Zuschauers (Menü oder Fernbedienung, sofern
+    der Film die Spur hat), Vorgabe des Films, Player. GPR_START_* hält fest, womit der Film startet.
+    Ohne Goto, damit die Befehle an jeder Stelle eines MovieObjects stehen können.
+    """
+    cmds = [cmd_move_gpr(GPR_START_AUDIO, 0), cmd_move_gpr(GPR_START_SUBS, 0)]
+    if rules.audio and tracks.audio_count:
+        cmds += [
+            cmd_copy_gpr(GPR_START_AUDIO, GPR_AUDIO),
+            cmd_compare_gpr(CMP_GT, GPR_START_AUDIO, tracks.audio_count), cmd_move_gpr(GPR_START_AUDIO, 0),
+        ]
+        if tracks.audio:
+            cmds += [cmd_compare_gpr(CMP_EQ, GPR_START_AUDIO, 0), cmd_move_gpr(GPR_START_AUDIO, tracks.audio)]
+        # Ton umschalten löscht laut libbluray die Untertitel-Anzeige: danach wiederherstellen (nur die Anzeige)
+        cmds += [
+            cmd_copy_gpr(GPR_NOW_MODE, PSR_PG_STREAM), cmd_shift_right_gpr(GPR_NOW_MODE, 31),
+            cmd_compare_gpr(CMP_NE, GPR_START_AUDIO, 0), cmd_set_audio_from_register(GPR_START_AUDIO),
+            cmd_compare_gpr(CMP_EQ, GPR_NOW_MODE, SUB_ON), cmd_show_subtitles(),
+        ]
+    if rules.subtitles and tracks.subtitle_count:
+        cmds += [
+            cmd_compare_gpr(CMP_EQ, GPR_SUBTITLE_MODE, SUB_ON), cmd_copy_gpr(GPR_START_SUBS, GPR_SUBTITLE),
+            cmd_compare_gpr(CMP_GT, GPR_START_SUBS, tracks.subtitle_count), cmd_move_gpr(GPR_START_SUBS, 0),
+            cmd_compare_gpr(CMP_EQ, GPR_SUBTITLE_MODE, SUB_OFF), cmd_move_gpr(GPR_START_SUBS, SUBS_HIDDEN),
+        ]
+        if tracks.subtitle:
+            cmds += [cmd_compare_gpr(CMP_EQ, GPR_START_SUBS, 0), cmd_move_gpr(GPR_START_SUBS, tracks.subtitle)]
+        elif rules.subtitle_starts:
+            cmds += [cmd_compare_gpr(CMP_EQ, GPR_START_SUBS, 0), cmd_copy_gpr(GPR_START_SUBS, GPR_PLAYER_SUBS)]
+        cmds += [
+            cmd_move_gpr(GPR_NOW_MODE, SUB_ON),
+            cmd_compare_gpr(CMP_EQ, GPR_START_SUBS, 0), cmd_move_gpr(GPR_NOW_MODE, 0),
+            cmd_compare_gpr(CMP_EQ, GPR_START_SUBS, SUBS_HIDDEN), cmd_move_gpr(GPR_NOW_MODE, SUB_OFF),
+            cmd_compare_gpr(CMP_EQ, GPR_NOW_MODE, SUB_ON), cmd_show_subtitle_from_register(GPR_START_SUBS),
+            cmd_compare_gpr(CMP_EQ, GPR_NOW_MODE, SUB_OFF), cmd_set_stream(subtitle_id=1, subtitle_on=False),
+        ]
+    cmds.append(cmd_move_gpr(GPR_NOW_MODE, 0))
+    return cmds
+
+def changed_stream_commands(rules: StreamRules) -> List[bytes]:
+    """Nach dem Film: nur Spuren als Wahl übernehmen, die der Zuschauer im Film geändert hat. Hat der Player die
+    Startspur gewählt (GPR_START_* = 0), ist das nicht erkennbar; gibt es auf der Disc Vorgaben, bleibt sie außen vor."""
+    cmds = [cmd_move_gpr(GPR_FILM_PLAYED, 0)]
+    if rules.audio:
+        cmds.append(cmd_copy_gpr(GPR_NOW, PSR_PRIMARY_AUDIO))
+        if rules.audio_starts:
+            cmds += [cmd_compare_gpr(CMP_EQ, GPR_START_AUDIO, 0), cmd_copy_gpr(GPR_START_AUDIO, GPR_NOW)]
+        cmds += [cmd_compare_registers(CMP_NE, GPR_NOW, GPR_START_AUDIO), cmd_copy_gpr(GPR_AUDIO, GPR_NOW)]
+    if rules.subtitles:
+        cmds += [
+            cmd_copy_gpr(GPR_NOW, PSR_PG_STREAM), cmd_and_gpr(GPR_NOW, 0x0FFF),
+            cmd_copy_gpr(GPR_NOW_MODE, PSR_PG_STREAM), cmd_shift_right_gpr(GPR_NOW_MODE, 31),
+            cmd_compare_gpr(CMP_EQ, GPR_NOW_MODE, 0), cmd_move_gpr(GPR_NOW_MODE, SUB_OFF),
+            cmd_compare_gpr(CMP_EQ, GPR_NOW_MODE, SUB_OFF), cmd_move_gpr(GPR_NOW, SUBS_HIDDEN),
+        ]
+        if rules.subtitle_starts:
+            cmds += [cmd_compare_gpr(CMP_EQ, GPR_START_SUBS, 0), cmd_copy_gpr(GPR_START_SUBS, GPR_NOW)]
+        cmds += [
+            cmd_compare_registers(CMP_NE, GPR_NOW, GPR_START_SUBS), cmd_copy_gpr(GPR_SUBTITLE, GPR_NOW),
+            cmd_compare_registers(CMP_NE, GPR_NOW, GPR_START_SUBS), cmd_copy_gpr(GPR_SUBTITLE_MODE, GPR_NOW_MODE),
+        ]
+    return cmds + [cmd_move_gpr(r, 0) for r in (GPR_START_AUDIO, GPR_START_SUBS, GPR_NOW, GPR_NOW_MODE)]
+
+def menu_capture_commands(rules: Optional[StreamRules] = None) -> List[bytes]:
     """
     Anfang des TopMenu-Objekts bei Discs mit Sprachmenü: Lief zuvor ein Film (GPR_FILM_PLAYED), werden dessen
     aktuelle Ton- und Untertitelspur als Wahl übernommen. Eine im Film per Fernbedienung gewählte Spur gilt so
     beim nächsten Start weiter (Move GPR = PSR1 beim Menüeintritt).
     Ohne vorherigen Film (Disc eingelegt, Menü-Schleife) bleibt alles unverändert, auch die Player-Voreinstellung.
     Die Befehle stehen vor PlayPL(0); das Objekt beginnt danach mit Index len(...) = PlayPL.
+    rules (v1.41): Disc mit Startspuren, siehe changed_stream_commands.
     """
-    skip_to = 10
-    cmds = [cmd_compare_gpr(CMP_NE, GPR_FILM_PLAYED, 1), cmd_goto(skip_to)] + stream_capture_commands()
-    assert len(cmds) == skip_to
-    return cmds
+    capture = stream_capture_commands(rules)
+    return [cmd_compare_gpr(CMP_NE, GPR_FILM_PLAYED, 1), cmd_goto(2 + len(capture))] + capture
 
 
-def stream_capture_commands() -> List[bytes]:
+def stream_capture_commands(rules: Optional[StreamRules] = None) -> List[bytes]:
     """Aktuelle Ton- und Untertitelspur als Wahl übernehmen (Kern von menu_capture_commands). Steht ab v1.18 auch
     am Ende eines Films, der in einem anderen Menü als dem Hauptmenü endet: Nur das TopMenu-Objekt übernimmt die
     Spuren beim Menüeintritt, und bis dahin hat die Menü-Playlist die Spur-Register schon umgestellt."""
+    if rules is not None:
+        return changed_stream_commands(rules)
     return [
         cmd_move_gpr(GPR_FILM_PLAYED, 0),
         cmd_copy_gpr(GPR_AUDIO, PSR_PRIMARY_AUDIO),
@@ -386,6 +502,11 @@ def cmd_show_subtitle_from_register(register: int) -> bytes:
     return make_hdmv_cmd(op_cnt=2, grp=INSN_GROUP_SET, sub_grp=SET_SUBGRP_SETSYSTEM, imm_op1=0, imm_op2=1,
                          set_opt=INSN_SET_STREAM, dst=0x0000C000 | (register & 0xFFF), src=0)
 
+def cmd_show_subtitles() -> bytes:
+    """SetStream: nur die Untertitel-Anzeige einschalten, die Spur bleibt (ohne Bit 15, so schreibt es auch tsMuxeR)."""
+    return make_hdmv_cmd(op_cnt=2, grp=INSN_GROUP_SET, sub_grp=SET_SUBGRP_SETSYSTEM, imm_op1=1, imm_op2=1,
+                         set_opt=INSN_SET_STREAM, dst=0x00004000, src=0)
+
 def play_mode_commands(play_2d: bool) -> List[bytes]:
     """Button, der einen 3D-Film startet, auf einer Disc mit 2D-Wahl (v1.20): 3D oder 2D merken. Kapitel,
     Film → Film und Top Menu behalten die zuletzt gemerkte Wahl."""
@@ -412,7 +533,8 @@ def stream_choice_commands(audio_id: Optional[int] = None, subtitle_id: Optional
 
 def title_commands(title: int, is_3d: bool, with_chapters: bool = False, with_streams: bool = False,
                    end_commands: Optional[List[bytes]] = None, stay_3d: bool = False,
-                   with_2d_choice: bool = False) -> List[bytes]:
+                   with_2d_choice: bool = False, start_tracks: Optional[StartTracks] = None,
+                   rules: Optional[StreamRules] = None) -> List[bytes]:
     """
     Befehle des MovieObjects eines Titels:
     - with_streams: gemerkte Ton-/Untertitelwahl vor dem Abspielen umsetzen (keine Menü-Playlist läuft mehr)
@@ -423,6 +545,7 @@ def title_commands(title: int, is_3d: bool, with_chapters: bool = False, with_st
     - stay_3d (v1.18.1): 3D-Film, nach dem ein 3D-Film folgt – kein Umschalten auf 2D dazwischen
     - with_2d_choice (v1.20): 3D-Film auf einer Disc mit 2D-Wahl – GPR 16 = 1 schaltet aktiv auf 2D statt 3D
       (output_choice_commands); auf 2D-Fernsehern ändert das nichts
+    - rules (v1.41): Disc mit Startspuren; ersetzt with_streams (start_stream_commands mit start_tracks)
     Ohne die Optionen unverändert: [SetOutputMode(1)], PlayPL(t), [SetOutputMode(0)], JumpObject(1).
     """
     cmds: List[bytes] = []
@@ -430,7 +553,10 @@ def title_commands(title: int, is_3d: bool, with_chapters: bool = False, with_st
         cmds += output_choice_commands(0)
     elif is_3d:
         cmds += output_mode_commands(1)      # HDMI-Transmitter vor dem Start auf 3D (nur 3D-Player)
-    if with_streams:
+    if rules is not None:
+        cmds.append(cmd_move_gpr(GPR_FILM_PLAYED, 1))
+        cmds += start_stream_commands(start_tracks or StartTracks(), rules)
+    elif with_streams:
         cmds.append(cmd_move_gpr(GPR_FILM_PLAYED, 1))   # Menü übernimmt beim Zurückkehren die aktuellen Spuren
         cmds += [
             cmd_compare_gpr(CMP_NE, GPR_AUDIO, 0), cmd_set_audio_from_register(GPR_AUDIO),
@@ -452,8 +578,8 @@ def title_commands(title: int, is_3d: bool, with_chapters: bool = False, with_st
     if is_3d and not stay_3d:
         cmds += output_mode_commands(0)      # Nach Filmende zurück ins 2D-Menü
     if end_commands:
-        if with_streams:
-            cmds += stream_capture_commands()
+        if with_streams or rules is not None:
+            cmds += stream_capture_commands(rules)
         return cmds + list(end_commands)
     cmds.append(cmd_jump_object(1))          # Nach Filmende: zurück ins TopMenu
     return cmds
@@ -519,7 +645,8 @@ def build_standard_movie_objects(
     title_ends: Optional[Dict[int, object]] = None,
     first_play_title: Optional[int] = None,
     with_2d_choice: bool = False,
-    version3: bool = False
+    version3: bool = False,
+    start_tracks: Optional[Dict[int, StartTracks]] = None
 ) -> bytes:
     """
     version3: Ultra HD Blu-ray (UHD-Plan Phase 4) – nur die Kennung MOBJ0300, Befehle wie in Version 2.
@@ -532,6 +659,7 @@ def build_standard_movie_objects(
     der Befehle auch die Nummer des Titels, der danach startet (JumpTitle, zwischen zwei 3D-Filmen ohne 2D).
     first_play_title (v1.18.1): First Play startet diesen Titel statt des Menüs (z. B. Trailer vor dem Menü).
     with_2d_choice (v1.20): Disc mit 2D-Wahl – alle 3D-Titel schalten nach GPR 16 auf 3D oder 2D.
+    start_tracks (v1.41): {Titel: StartTracks} für alle Titel; wirkt nur, wenn mindestens einer eine Startspur hat.
     Ohne diese Angaben byte-gleich wie bisher.
 
     Erzeugt MovieObject.bdmv mit Standard-Navigation nach BD-ROM Part 3:
@@ -553,6 +681,7 @@ def build_standard_movie_objects(
     menu_groups = list(menu_groups or [(0, False)])
     keep_main = bool(menu_groups[0][1])
     menu_flags = FLAGS_RESUME if menu_resume else FLAGS_MENU_NO_RESUME
+    rules = None if auto_play_movie_after_menu else stream_rules(start_tracks, bool(stream_titles))
 
     objects: List[MovieObject] = []
 
@@ -573,6 +702,8 @@ def build_standard_movie_objects(
             cmd_play_playlist(0),  # Spielt Menü-Playlist 00000.mpls mit IGS
             cmd_jump_object(1)     # Geht bei Ende ins TopMenu (MovieObject 1)
         ]
+    if rules is not None and rules.subtitle_starts:
+        first_pb_cmds = player_subtitle_commands() + first_pb_cmds
     objects.append(MovieObject(first_pb_cmds, menu_flags))
 
     # Object 1: TopMenu (Interaktives Menü)
@@ -585,7 +716,7 @@ def build_standard_movie_objects(
         menu_cmds.append(cmd_jump_title(1))      # startet den Hauptfilm (Title 1)
     else:
         # Mit Sprachmenü: zuerst die Spuren des zuletzt gelaufenen Films übernehmen (siehe menu_capture_commands)
-        menu_cmds = menu_capture_commands() if stream_titles else []
+        menu_cmds = menu_capture_commands(rules) if stream_titles or rules is not None else []
         # Spielt Menü-Playlist 00000.mpls mit IGS und loopt im TopMenu (MovieObject 1)
         menu_cmds += menu_loop_commands(0, len(menu_cmds), keep_main, 1)
     objects.append(MovieObject(menu_cmds, menu_flags))
@@ -598,7 +729,8 @@ def build_standard_movie_objects(
         if isinstance(end, int):
             end = [cmd_jump_title(end)]
         objects.append(MovieObject(title_commands(t, t in titles_3d, t in chapter_titles, t in stream_titles,
-                                                  end, stay_3d, with_2d_choice)))
+                                                  end, stay_3d, with_2d_choice,
+                                                  (start_tracks or {}).get(t), rules)))
 
     # Object N+2 …: weitere Menügruppen mit eigenem Hintergrund (v1.13)
     for k, (playlist_id, keep_page) in enumerate(menu_groups[1:], start=1):
@@ -647,7 +779,8 @@ def write_movie_object_file(
     title_ends: Optional[Dict[int, object]] = None,
     first_play_title: Optional[int] = None,
     with_2d_choice: bool = False,
-    version3: bool = False
+    version3: bool = False,
+    start_tracks: Optional[Dict[int, StartTracks]] = None
 ):
     """Schreibt die MovieObject.bdmv Datei. version3: Ultra HD Blu-ray (MOBJ0300)."""
     mobj_bytes = build_standard_movie_objects(
@@ -662,7 +795,8 @@ def write_movie_object_file(
         title_ends=title_ends,
         first_play_title=first_play_title,
         with_2d_choice=with_2d_choice,
-        version3=version3
+        version3=version3,
+        start_tracks=start_tracks
     )
     with open(output_path, "wb") as f:
         f.write(mobj_bytes)

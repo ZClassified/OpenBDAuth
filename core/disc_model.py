@@ -88,6 +88,8 @@ class FilmNode:
     compliance_warnings: List[dict] = field(default_factory=list)
     warnings_acknowledged: bool = False
     dismissed_hints: List[str] = field(default_factory=list)
+    start_audio: Optional[str] = None      # v1.41: Spur-ID, mit der der Film startet; None = der Player entscheidet
+    start_subtitle: Optional[str] = None   # ebenso für Untertitel (eingeschaltet)
 
     @property
     def is_3d(self) -> bool:

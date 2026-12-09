@@ -50,7 +50,34 @@ def menu_injection_args(project, pages_specs: Optional[List[Tuple[int, list]]] =
         with_2d_choice=getattr(project, "with_2d_choice", False),      # v1.20: 3D-Filme wahlweise in 2D
         uhd=getattr(project, "uhd", False),                            # UHD-Plan Phase 4: Disc-Struktur Version 3
         hdr_graphics=getattr(project, "hdr_graphics", None),          # UHD-Plan Phase 5: Menü über HDR10
+        start_tracks=getattr(project, "start_tracks", None),           # v1.41: Ton/Untertitel beim Filmstart
     )
+
+
+def starts_with_audio_only(project) -> bool:
+    """Disc ohne Menü, deren Film mit einer festgelegten Tonspur startet, die Untertitel aber dem Player überlässt:
+    tsMuxeR schaltet dann die Untertitel mit ein (fix_audio_only_start)."""
+    titles = getattr(project, "titles", None) or []
+    return bool(titles and not project.enable_menu and getattr(titles[0], "start_audio", 0)
+                and titles[0].subtitle_tracks and not getattr(titles[0], "start_subtitle", 0))
+
+
+def fix_audio_only_start(bdmv_dir: str) -> int:
+    """MovieObject.bdmv von tsMuxeR: SetStream(Ton n) ohne das Bit, das die Untertitel einschaltet (v1.41).
+    Gibt die Zahl der geänderten Dateien zurück."""
+    pattern = re.compile(rb"(\x51\xC0\x00\x01[\x80-\x8F].)\x40\x00(\x00{4})", re.DOTALL)
+    changed = 0
+    for path in (os.path.join(bdmv_dir, "MovieObject.bdmv"), os.path.join(bdmv_dir, "BACKUP", "MovieObject.bdmv")):
+        if not os.path.exists(path):
+            continue
+        with open(path, "rb") as f:
+            data = f.read()
+        fixed = pattern.sub(lambda m: m.group(1) + b"\x00\x00" + m.group(2), data)
+        if fixed != data:
+            with open(path, "wb") as f:
+                f.write(fixed)
+            changed += 1
+    return changed
 
 
 def export_disc(
@@ -89,7 +116,10 @@ def export_disc(
             legacy_extra.audio_tracks = getattr(project, "extra_audio_tracks", [])
             additional_titles = [legacy_extra]
 
-        direct_iso_mode = is_iso_requested and (not project.enable_menu) and (not additional_titles)
+        # MovieObject.bdmv wird nachbearbeitet, deshalb über den Ordner statt direkt als ISO (v1.41)
+        audio_only_start = starts_with_audio_only(project)
+        direct_iso_mode = (is_iso_requested and (not project.enable_menu) and (not additional_titles)
+                           and not audio_only_start)
 
         if direct_iso_mode:
             iso_target = os.path.join(dest, f"{safe_name}.iso")
@@ -282,6 +312,9 @@ def export_disc(
             bdmv_dir = os.path.join(dest, "BDMV")
             inject_menu_into_bdmv(bdmv_dir=bdmv_dir, **menu_injection_args(project, pages_specs))
             log(tr("log_menu_success", project.app_lang))
+
+        if audio_only_start:
+            fix_audio_only_start(os.path.join(dest, "BDMV"))
 
         # 2.5 BD-ROM Part 3 Stream-Attribut-Patch (1080i Hardware-Player Compliance) – nur Blu-ray (H.264)
         uhd = getattr(project, "uhd", False)

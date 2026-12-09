@@ -172,29 +172,35 @@ class MetaBuilder:
             lines.append(f'V_MPEG4/ISO/MVC, "{mvc_path}", fps={fps_str}, insertSEI, contSPS')
 
         # 3. AUDIO-TRACKS
-        for audio in getattr(title, "audio_tracks", []):
+        # Disc ohne Menü: tsMuxeR schreibt die Navigation und damit auch die Startspuren (v1.41)
+        menu = getattr(self.state, "enable_menu", True)
+        start_audio = 0 if menu else getattr(title, "start_audio", 0)
+        start_subtitle = 0 if menu else getattr(title, "start_subtitle", 0)
+        for idx, audio in enumerate(getattr(title, "audio_tracks", []), start=1):
+            start = ", default" if idx == start_audio else ""
             path = self._format_path(audio["path"])
             lang = audio.get("lang", "und")
             path_lower = path.lower()
             
             if path_lower.endswith('.wav'):
-                lines.append(f'A_LPCM, "{path}", lang={lang}')
+                lines.append(f'A_LPCM, "{path}", lang={lang}{start}')
             elif path_lower.endswith(('.dts', '.dtshd', '.dts-hd')):
-                lines.append(f'A_DTS, "{path}", lang={lang}')
+                lines.append(f'A_DTS, "{path}", lang={lang}{start}')
             elif path_lower.endswith(('.thd', '.truehd', '.mlp')):
-                lines.append(f'A_MLP, "{path}", lang={lang}')
+                lines.append(f'A_MLP, "{path}", lang={lang}{start}')
             elif path_lower.endswith(('.ac3', '.eac3', '.ec3')):
-                lines.append(f'A_AC3, "{path}", lang={lang}')
+                lines.append(f'A_AC3, "{path}", lang={lang}{start}')
             else:
                 print(f"Warnung: Unbekanntes Audioformat bei {path}. Versuche als AC3 zu deklarieren.")
-                lines.append(f'A_AC3, "{path}", lang={lang}')
+                lines.append(f'A_AC3, "{path}", lang={lang}{start}')
 
         # 4. UNTERTITEL (Automatisch nach BD-ROM PGS konvertiert)
         for idx, sub in enumerate(getattr(title, "subtitle_tracks", []), start=1):
             path = sub["path"]
             lang = sub.get("lang", "und")
             sup_path = self._ensure_sup_path(path, lang=lang, idx=idx, sup_dir=sup_dir, title=title)
-            lines.append(f'S_HDMV/PGS, "{sup_path}", lang={lang}')
+            start = ", default=all" if idx == start_subtitle else ""
+            lines.append(f'S_HDMV/PGS, "{sup_path}", lang={lang}{start}')
 
         return "\n".join(lines)
 

@@ -66,7 +66,7 @@ Before burning many discs, test one on your player – a BD-RE is ideal for that
 ### The resulting Blu-ray
 
 - **HDMV menus** (Interactive Graphics, preloaded menu stream), page changes without loading pauses, buttons with normal / selected / activated states
-- **Chapters, audio and subtitles** from the menu; a track chosen during the film is kept for the next start
+- **Chapters, audio and subtitles** from the menu; a track chosen during the film is kept for the next start. For each film you can set which audio and subtitle track it starts with
 - **3D (MVC)** with SSIF interleaving; switches to 3D only on 3D-capable players, on 2D TVs the film plays in 2D
 - **ISO** with its own UDF 2.50 engine (large files, 3D interleaving)
 - **Disc title** shown on the player instead of "BD-RE"

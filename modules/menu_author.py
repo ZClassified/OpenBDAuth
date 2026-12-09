@@ -824,7 +824,8 @@ def inject_menu_into_bdmv(
     first_play_title: Optional[int] = None,
     with_2d_choice: bool = False,
     uhd: bool = False,
-    hdr_graphics: Optional[Any] = None
+    hdr_graphics: Optional[Any] = None,
+    start_tracks: Optional[Dict[int, object]] = None
 ) -> bool:
     """
     hdr_graphics (UHD-Plan Phase 5, modules.igs.hdr_graphics.HdrGraphics): Disc mit HDR10-Film – Hintergründe in
@@ -842,6 +843,7 @@ def inject_menu_into_bdmv(
     title_ends (v1.18): {Titel: Befehle am Filmende} für Filme, die nicht im Hauptmenü enden, ab v1.18.1 auch die
     Nummer des nächsten Titels; first_play_title (v1.18.1): Film vor dem Menü (beides vom Export-Adapter).
     with_2d_choice (v1.20): Disc mit 2D-Wahl, die 3D-Titel schalten nach GPR 16 (Buttons mit play_2d).
+    start_tracks (v1.41): {Titel: StartTracks} – Filme, die mit einer festgelegten Ton-/Untertitelspur starten.
     Ohne diese Angaben byte-gleich.
 
     Injiziert das HDMV-Menü in eine bestehende BDMV-Verzeichnisstruktur (z. B. nach tsMuxeR-Export):
@@ -1128,7 +1130,8 @@ def inject_menu_into_bdmv(
         title_ends=None if no_buttons else title_ends,
         first_play_title=None if no_buttons else first_play_title,
         with_2d_choice=with_2d_choice and not no_buttons,
-        version3=uhd
+        version3=uhd,
+        start_tracks=None if no_buttons else start_tracks
     )
 
     # 7. Stream-Attribute nach BD-ROM Part 3 korrigieren (1080i / 25 fps)

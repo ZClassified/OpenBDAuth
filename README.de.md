@@ -66,7 +66,7 @@ Bevor du viele Discs brennst, teste eine auf deinem Player – dafür eignet sic
 ### Erzeugte Blu-ray
 
 - **HDMV-Menüs** (Interactive Graphics, vorgeladener Menüstrom), Seitenwechsel ohne Ladepause, Buttons mit den Zuständen normal / ausgewählt / aktiviert
-- **Kapitel, Ton und Untertitel** aus dem Menü; eine im Film gewählte Spur bleibt beim nächsten Start erhalten
+- **Kapitel, Ton und Untertitel** aus dem Menü; eine im Film gewählte Spur bleibt beim nächsten Start erhalten. Pro Film lässt sich festlegen, mit welcher Ton- und Untertitelspur er startet
 - **3D (MVC)** mit SSIF-Interleaving; Umschaltung auf 3D nur auf 3D-fähigen Playern, auf 2D-Fernsehern läuft der Film in 2D
 - **ISO** mit eigener UDF-2.50-Engine (große Dateien, 3D-Interleaving)
 - **Disc-Titel** im Player statt „BD-RE“
