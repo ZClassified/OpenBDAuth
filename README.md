@@ -37,7 +37,7 @@ OpenBDAuth is developed by one person and tested on the hardware at hand:
 
 - **Players:** Sony UBP-X700, Sony BDP-S4200, PlayStation 3 and a Panasonic DMP-BDT111EG (2D, 3D, menus, chapters, audio and subtitle selection – details in **[HARDWARE_TESTS.md](HARDWARE_TESTS.md)**, German). Other players may behave differently; the HDMV standard leaves room for interpretation.
 - **Ultra HD Blu-ray:** new. Home-burned discs (BD-25) played on the Sony UBP-X700 in SDR and HDR10, and for a tester on an LG UP970. 100 GB discs (BDXL) have not been burned yet.
-- **Burning:** confirmed on Windows and macOS with one drive (HL-DT-ST BP40NS20, BD-RE), and on Linux by a tester, including verification after burning.
+- **Burning:** confirmed on Windows and macOS with one drive (HL-DT-ST BP40NS20, BD-RE), and on Linux by a tester with an ASUS BW-16D1HT, including verification after burning.
 - **Software players** such as VLC support Blu-ray menus only partly. Kodi or a hardware player give a more reliable picture.
 
 Before burning many discs, test one on your player – a BD-RE is ideal for that. Feedback with your player model is very welcome.

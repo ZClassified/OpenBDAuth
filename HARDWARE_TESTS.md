@@ -31,6 +31,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | LG OLED55C27LA | Fernseher | 2D |
 | LG OLED55E6V | Fernseher | 3D |
 | HL-DT-ST BP40NS20 | Brenner (USB, extern) | BD-R/BD-RE; Brenntests aus OpenBDAuth unter macOS (ab v1.30.0) und Windows (ab v1.32.0) |
+| ASUS BW-16D1HT | Brenner | beim Linux-Tester; Brenntests aus OpenBDAuth unter Linux (xorriso), Auswerfen ab v1.50.0-beta.3, BD-50 und BD-100 noch offen |
 | VLC (macOS) | Software-Player | libbluray; HDMV-Menüs, 3D nur als 2D – kein Ersatz für einen Player |
 
 ---
