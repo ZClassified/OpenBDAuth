@@ -313,6 +313,18 @@ def tracks(film: FilmNode, kind: str) -> List[Track]:
     return film.audio_tracks if kind == TRACK_AUDIO else film.subtitle_tracks
 
 
+def start_track(film: FilmNode, kind: str) -> Optional[str]:
+    """Spur, mit der der Film startet (v1.41); None = der Player entscheidet."""
+    return film.start_audio if kind == TRACK_AUDIO else film.start_subtitle
+
+
+def set_start_track(film: FilmNode, kind: str, track_id: Optional[str]):
+    if kind == TRACK_AUDIO:
+        film.start_audio = track_id
+    else:
+        film.start_subtitle = track_id
+
+
 def add_track(film: FilmNode, kind: str, path: str, lang: str, track_id: Optional[str] = None) -> Track:
     track = Track(id=track_id or new_id("trk"), path=path, lang=lang)
     tracks(film, kind).append(track)
@@ -322,6 +334,8 @@ def add_track(film: FilmNode, kind: str, path: str, lang: str, track_id: Optiona
 def remove_track(film: FilmNode, kind: str, track_id: str):
     items = tracks(film, kind)
     items[:] = [t for t in items if t.id != track_id]
+    if start_track(film, kind) == track_id:
+        set_start_track(film, kind, None)
 
 
 def move_track(film: FilmNode, kind: str, track_id: str, delta: int):

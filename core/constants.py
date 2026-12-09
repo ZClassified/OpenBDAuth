@@ -7,7 +7,7 @@ import re
 from typing import Dict, List, Tuple
 
 APP_NAME = "OpenBDAuth"
-APP_VERSION = "1.40.2"
+APP_VERSION = "1.41.0"
 APP_AUTHOR = "ZClassified"
 APP_URL = "https://github.com/ZClassified/OpenBDAuth"
 APP_COPYRIGHT = f"© 2026 {APP_AUTHOR}"

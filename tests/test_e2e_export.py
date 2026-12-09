@@ -395,6 +395,45 @@ class TestEndToEndExport(unittest.TestCase):
             self.assertTrue(filecmp.cmp(os.path.join(real, "BDMV", rel), os.path.join(sim.root, "BDMV", rel),
                                         shallow=False), rel)
 
+    def test_start_tracks(self):
+        """v1.41: Ton 2 und Untertitel 1 beim Filmstart – mit Menü, ohne Menü (tsMuxeR) und nur der Ton."""
+        from modules.bdsim.disc import load_disc
+        from modules.bdsim.player import Player, STATE_FILM
+        from modules.disc_export import export_disc
+        from modules.bdsim.hdmv import PSR_PRIMARY_AUDIO, PSR_PG_STREAM
+        for name, menu, subtitle, shown in (("menu", True, True, True), ("direct", False, True, True),
+                                            ("audio_only", False, False, False)):
+            with self.subTest(name=name):
+                graph = self._graph(menus=False)
+                film = graph.films[0]
+                film.start_audio = "a_eng"
+                film.start_subtitle = "s_eng" if subtitle else None
+                if not menu:
+                    graph.films = [film]
+                    graph.start_target = film.id
+                    graph.menus.clear()
+                dest = os.path.join(self.tmp.name, f"start_{name}")
+                os.makedirs(dest)
+                graph.settings.output_path = dest
+                plan = build_export_plan(graph)
+                ok, message = export_disc(plan.project_state, log=lambda m: None, progress=lambda p: None,
+                                          pages_specs=plan.pages_specs)
+                self.assertTrue(ok, message)
+                disc = load_disc(dest)
+                player = Player(disc)
+                if menu:
+                    player.insert_disc()
+                    player.activate_button(1)
+                else:                                  # First Play von tsMuxeR führt über JumpTitle(0) hierher
+                    player.machine.start_object(disc.title_object(1))
+                    player._run()
+                self.assertEqual(player.state, STATE_FILM)
+                pg = player.regs.psr[PSR_PG_STREAM]
+                self.assertEqual(player.regs.psr[PSR_PRIMARY_AUDIO], 2)
+                self.assertEqual(bool(pg & 0x80000000), shown)
+                if shown:
+                    self.assertEqual(pg & 0xFFF, 1)
+
     def test_disc_title_meta(self):
         """v1.10.1: Disc-Titel im Player (ab v1.11.2 Standard). Ohne Häkchen kein META/DL, mit Häkchen
         bdmt_eng.xml und bdmt_deu.xml mit dem Titel im Player (Unicode); Navigation unverändert."""

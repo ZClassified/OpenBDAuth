@@ -48,6 +48,19 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.41.0", "2026-12-09",
+            de=Notes("Ton und Untertitel beim Filmstart", (
+                "Pro Film lässt sich festlegen, mit welcher Tonspur er startet und welche Untertitel dann "
+                "eingeschaltet sind: „Beim Start“ unter den Tonspuren und Untertiteln im Film-Knoten.",
+                "Ohne Vorgabe entscheidet wie bisher der Player. Was im Sprachmenü oder mit der Fernbedienung "
+                "gewählt wird, geht vor und bleibt beim nächsten Start erhalten.",
+            )),
+            en=Notes("Audio and subtitles at movie start", (
+                "For each movie you can set which audio track it starts with and which subtitles are switched on: "
+                "“At start” below the audio tracks and subtitles in the movie node.",
+                "Without a setting, the player decides as before. A choice in the language menu or with the remote "
+                "takes priority and is kept for the next start.",
+            ))),
     Release("1.40.2", "2026-12-07",
             de=Notes("Menü-Buttons auf Samsung-Playern", (
                 "Auf manchen Samsung-Playern (z. B. BD-E5300) zeigten Menüs nur den Hintergrund ohne Buttons. "

@@ -292,9 +292,13 @@ def _check_audio_hint(disc: Disc, out: _Collector):
     if not any(pl.count("pg") for pid, pl in disc.playlists.items() if pid not in disc.compositions):
         return
     for mo in disc.movie_objects:
-        for cmd in mo.commands:
+        for i, cmd in enumerate(mo.commands):
             if (cmd.grp == GRP_SET and cmd.sub_grp == SET_SETSYSTEM and cmd.set_opt == 1
                     and cmd.dst & 0x80000000 and not cmd.dst & 0x4000):
+                restore = mo.commands[i + 2] if i + 2 < len(mo.commands) else None
+                if (restore is not None and restore.grp == GRP_SET and restore.sub_grp == SET_SETSYSTEM
+                        and restore.set_opt == 1 and restore.dst == 0x4000):
+                    continue   # Startspuren (v1.41): gleich danach wird die Anzeige wiederhergestellt
                 out.new("hinweis", "ton_schaltet_untertitel_aus",
                         tr("sim_mo_audio_turns_subs_off", mo=mo.object_id, cmd=cmd.text()), [])
                 return

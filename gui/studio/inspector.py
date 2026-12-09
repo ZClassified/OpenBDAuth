@@ -21,8 +21,8 @@ from PySide6.QtWidgets import (
 from core import menu_design, menu_templates, disc_edit, node_frames
 from core.translations import tr, tr_file_filter, ui_language
 from core.disc_model import START_NODE_ID, DISC_SIZE_NAMES
-from core.disc_edit import TRACK_AUDIO, TRACK_SUBTITLE, tracks
-from core.disc_rules import button_label, starts_3d_film
+from core.disc_edit import TRACK_AUDIO, TRACK_SUBTITLE, tracks, start_track
+from core.disc_rules import button_label, language_display_name, starts_3d_film
 from core.disc_model import (
     BUTTON_NAV, BUTTON_CHAPTER, BUTTON_AUDIO, BUTTON_SUBTITLE,
     FILM_COLORS, STYLE_TEXT, STYLE_SHAPE,
@@ -253,6 +253,37 @@ class _TrackList(QWidget):
         return row
 
 
+class _StartTrackRow(QWidget):
+    """„Beim Start“ unter einer Spurliste (v1.41): Spur, mit der der Film startet, oder der Player entscheidet.
+    Erscheint erst, wenn es etwas zu wählen gibt."""
+
+    def __init__(self, page: "FilmPage", kind: str):
+        super().__init__()
+        self.page = page
+        self.kind = kind
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.label = QLabel()
+        self.combo = QComboBox()
+        self.combo.setMinimumWidth(60)
+        self.combo.activated.connect(
+            lambda _i: self.page.controller.set_start_track(self.page.node_id, self.kind,
+                                                            self.combo.currentData() or None))
+        row.addWidget(self.label)
+        row.addWidget(self.combo, stretch=1)
+
+    def refresh(self, film):
+        items, current = tracks(film, self.kind), start_track(film, self.kind)
+        self.setVisible(len(items) > (1 if self.kind == TRACK_AUDIO else 0) or current is not None)
+        _fill_combo(self.combo, [("", self.page.t("studio_start_track_player"))] +
+                    [(track.id, f"{i} · {language_display_name(track.lang)}") for i, track in enumerate(items, start=1)],
+                    current)
+        self.label.setText(self.page.t("studio_start_track"))
+        tip = self.page.t("studio_start_audio_tip" if self.kind == TRACK_AUDIO else "studio_start_subs_tip")
+        self.label.setToolTip(tip)
+        self.combo.setToolTip(tip)
+
+
 class FilmPage(_Page):
     def __init__(self, inspector):
         super().__init__(inspector)
@@ -315,7 +346,9 @@ class FilmPage(_Page):
         self.btn_audio = QPushButton()
         self.btn_audio.clicked.connect(lambda: self._pick(AUDIO_FILTER, lambda p: importer.add_audio(self.node_id, p),
                                                           multiple=True))
+        self.start_audio = _StartTrackRow(self, TRACK_AUDIO)
         self.card_audio.layout_.addWidget(self.audio_list)
+        self.card_audio.layout_.addWidget(self.start_audio)
         self.card_audio.layout_.addWidget(self.btn_audio, alignment=Qt.AlignLeft)
         layout.addWidget(self.card_audio)
 
@@ -325,7 +358,9 @@ class FilmPage(_Page):
         self.btn_sub = QPushButton()
         self.btn_sub.clicked.connect(lambda: self._pick(SUB_FILTER, lambda p: importer.add_subtitle(self.node_id, p),
                                                         multiple=True))
+        self.start_sub = _StartTrackRow(self, TRACK_SUBTITLE)
         self.card_subs.layout_.addWidget(self.sub_list)
+        self.card_subs.layout_.addWidget(self.start_sub)
         self.card_subs.layout_.addWidget(self.btn_sub, alignment=Qt.AlignLeft)
         layout.addWidget(self.card_subs)
 
@@ -442,6 +477,8 @@ class FilmPage(_Page):
 
         self.audio_list.refresh(film)
         self.sub_list.refresh(film)
+        self.start_audio.refresh(film)
+        self.start_sub.refresh(film)
         self._refresh_chapters(film)
         project = self.controller.project
         end, next_film = project.menu(film.end_target), project.film(film.end_target)

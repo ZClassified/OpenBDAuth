@@ -3,7 +3,7 @@
 [![English](https://img.shields.io/badge/lang-English-lightgrey)](README.md)
 [![Deutsch](https://img.shields.io/badge/lang-Deutsch-1F6FEB)](README.de.md)
 
-[![Version 1.40.2](https://img.shields.io/badge/Version-1.40.2-orange)](CHANGELOG.md)
+[![Version 1.41.0](https://img.shields.io/badge/Version-1.41.0-orange)](CHANGELOG.md)
 [![Plattform Windows | Linux | macOS](https://img.shields.io/badge/Plattform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6)](#plattformen)
 [![Download](https://img.shields.io/badge/Download-Releases-2EA44F)](../../releases/latest)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -66,7 +66,7 @@ Bevor du viele Discs brennst, teste eine auf deinem Player – dafür eignet sic
 ### Erzeugte Blu-ray
 
 - **HDMV-Menüs** (Interactive Graphics, vorgeladener Menüstrom), Seitenwechsel ohne Ladepause, Buttons mit den Zuständen normal / ausgewählt / aktiviert
-- **Kapitel, Ton und Untertitel** aus dem Menü; eine im Film gewählte Spur bleibt beim nächsten Start erhalten
+- **Kapitel, Ton und Untertitel** aus dem Menü; eine im Film gewählte Spur bleibt beim nächsten Start erhalten. Pro Film lässt sich festlegen, mit welcher Ton- und Untertitelspur er startet
 - **3D (MVC)** mit SSIF-Interleaving; Umschaltung auf 3D nur auf 3D-fähigen Playern, auf 2D-Fernsehern läuft der Film in 2D
 - **ISO** mit eigener UDF-2.50-Engine (große Dateien, 3D-Interleaving)
 - **Disc-Titel** im Player statt „BD-RE“

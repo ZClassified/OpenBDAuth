@@ -400,7 +400,23 @@ def _film_to_title(film: FilmNode):
     title.video_details = film.video_details
     title.compliance_warnings = list(film.compliance_warnings)
     title.warnings_acknowledged = film.warnings_acknowledged
+    title.start_audio = _track_number(film.audio_index(film.start_audio))
+    title.start_subtitle = _track_number(film.subtitle_index(film.start_subtitle))
     return title
+
+
+def _track_number(index: Optional[int]) -> int:
+    """Spurnummer auf der Disc (ab 1); 0 = keine festgelegt."""
+    return 0 if index is None else index + 1
+
+
+def _start_tracks(titles: list) -> Optional[dict]:
+    """{Titel: StartTracks} für alle Filme, sobald einer seine Startspur festlegt (v1.41); sonst None."""
+    from modules.bdmv.movie_object_generator import StartTracks
+    if not any(t.start_audio or t.start_subtitle for t in titles):
+        return None
+    return {n: StartTracks(len(t.audio_tracks), len(t.subtitle_tracks), t.start_audio, t.start_subtitle)
+            for n, t in enumerate(titles, start=1)}
 
 
 def _build_project_state(project: DiscProject, main: Optional[MenuNode]):
@@ -425,5 +441,6 @@ def _build_project_state(project: DiscProject, main: Optional[MenuNode]):
         state.menu_duration = main.background.duration
     state.custom_button_positions = {}  # Positionen stecken bereits in den pages_specs
     state.titles = [_film_to_title(f) for f in project.films]
+    state.start_tracks = _start_tracks(state.titles)
     state.current_title_index = 0
     return state

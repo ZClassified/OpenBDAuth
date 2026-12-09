@@ -172,6 +172,14 @@ class GraphController(QObject):
     def move_track(self, film_id: str, kind: str, track_id: str, delta: int):
         self.edit_film(film_id, "Spur verschieben", lambda f: disc_edit.move_track(f, kind, track_id, delta))
 
+    def set_start_track(self, film_id: str, kind: str, track_id: Optional[str]):
+        """Spur, mit der der Film startet; None = der Player entscheidet (v1.41)."""
+        film = self.project.film(film_id)
+        if film is None or disc_edit.start_track(film, kind) == track_id:
+            return
+        text = "Ton beim Start" if kind == disc_edit.TRACK_AUDIO else "Untertitel beim Start"
+        self.edit_film(film_id, text, lambda f: disc_edit.set_start_track(f, kind, track_id))
+
     def set_track_lang(self, film_id: str, kind: str, track_id: str, lang: str):
         film = self.project.film(film_id)
         track = next((t for t in disc_edit.tracks(film, kind) if t.id == track_id), None) if film else None
