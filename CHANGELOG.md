@@ -17,6 +17,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Projekt auf GitHub
 
 - Fragen und gezeigte Discs gehören jetzt in die Discussions; `CONTRIBUTING.md` und die Issue-Auswahl verweisen darauf.
+- READMEs: Ultra HD Blu-ray beschrieben (Abzeichen, Abschnitt, Formate, Stand).
+- Lizenzhinweise: x265 (im mitgelieferten FFmpeg) ergänzt, in `THIRD_PARTY_LICENSES.md` und im Info-Fenster.
 
 ## [1.50.0-beta.5] - 2026-12-09
 

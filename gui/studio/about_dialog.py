@@ -171,6 +171,8 @@ def components(de: bool) -> List[Tuple[str, str, str, str]]:
          "GPL-3.0", "© the FFmpeg developers"),
         ("x264 (in FFmpeg)", "Video-Encoding in Vorbereiten" if de else "Video encoding in Prepare",
          "GPL-2.0-or-later", "© x264 project"),
+        ("x265 (in FFmpeg)", "Video-Encoding für Ultra HD Blu-ray" if de else "Video encoding for Ultra HD Blu-ray",
+         "GPL-2.0-or-later", "© MulticoreWare, Inc"),
         ("Liberation Sans", "Schrift auf der Disc (Menüs)" if de else "Font on the disc (menus)", "OFL-1.1",
          "© Red Hat, Inc.; © Google Corporation"),
         ("Noto Sans", "Schrift auf der Disc (Untertitel)" if de else "Font on the disc (subtitles)", "OFL-1.1",

@@ -11,6 +11,7 @@
 
 [![GUI: desktop app](https://img.shields.io/badge/GUI-desktop%20app-2EA44F)](#features)
 [![Blu-ray 2D + 3D (MVC)](https://img.shields.io/badge/Blu--ray-2D%20%2B%203D%20%28MVC%29-2EA44F)](#features)
+[![Ultra HD Blu-ray: 4K · HDR10](https://img.shields.io/badge/Ultra%20HD%20Blu--ray-4K%20%C2%B7%20HDR10-2EA44F)](#ultra-hd-blu-ray)
 [![Menus: HDMV, freely designed](https://img.shields.io/badge/Menus-HDMV%2C%20freely%20designed-2EA44F)](#features)
 [![Surround 5.1 & 7.1](https://img.shields.io/badge/Surround-5.1%20%26%207.1-2EA44F)](#formats)
 [![HD audio: TrueHD · DTS-HD passthrough](https://img.shields.io/badge/HD%20audio-TrueHD%20%C2%B7%20DTS--HD%20passthrough-2EA44F)](#formats)
@@ -18,7 +19,7 @@
 [![Disc simulator built in](https://img.shields.io/badge/Disc%20simulator-built%20in-2EA44F)](#check-a-disc)
 [![Output BDMV + ISO](https://img.shields.io/badge/Output-BDMV%20%2B%20ISO-2EA44F)](#features)
 
-**OpenBDAuth** is a free Blu-ray authoring tool. It turns your own footage into **2D and 3D Blu-rays (MVC)** with **real HDMV menus** – arrow-key navigation, multiple menu pages, chapter, audio and subtitle menus – as a BDMV folder or a ready-to-burn ISO. A built-in encoder prepares any source material (MP4, MOV, MKV, 3D as Full-TAB/SBS) for Blu-ray.
+**OpenBDAuth** is a free Blu-ray authoring tool. It turns your own footage into **2D and 3D Blu-rays (MVC)** and **Ultra HD Blu-rays (4K, SDR and HDR10)** with **real HDMV menus** – arrow-key navigation, multiple menu pages, chapter, audio and subtitle menus – as a BDMV folder or a ready-to-burn ISO. A built-in encoder prepares any source material (MP4, MOV, MKV, 3D as Full-TAB/SBS) for Blu-ray.
 
 Everything happens in a graphical interface: the disc is built as a node graph, menu buttons are placed directly in the viewer. The interface is available in English and German.
 
@@ -35,6 +36,7 @@ Everything happens in a graphical interface: the disc is built as a node graph, 
 OpenBDAuth is developed by one person and tested on the hardware at hand:
 
 - **Players:** Sony UBP-X700, Sony BDP-S4200, PlayStation 3 and a Panasonic DMP-BDT111EG (2D, 3D, menus, chapters, audio and subtitle selection – details in **[HARDWARE_TESTS.md](HARDWARE_TESTS.md)**, German). Other players may behave differently; the HDMV standard leaves room for interpretation.
+- **Ultra HD Blu-ray:** new. Home-burned discs (BD-25) played on the Sony UBP-X700 in SDR and HDR10, and for a tester on an LG UP970. 100 GB discs (BDXL) have not been burned yet.
 - **Burning:** confirmed on Windows and macOS with one drive (HL-DT-ST BP40NS20, BD-RE). Burning on Linux is new and currently being tested.
 - **Software players** such as VLC support Blu-ray menus only partly. Kodi or a hardware player give a more reliable picture.
 
@@ -48,9 +50,10 @@ Before burning many discs, test one on your player – a BD-RE is ideal for that
 
 - **Prepare** – turns any material into disc-ready files:
   - 2D video (H.264, Blu-ray compliant; 720p/1080, 25p as PsF, 30/60 fps adjusted to 29.97/59.94)
+  - Ultra HD video (10-bit HEVC, 2160p or 1080p, SDR and HDR10), see [Ultra HD Blu-ray](#ultra-hd-blu-ray)
   - 3D video from Full-TAB (1920 × 2160) or Full-SBS (3840 × 1080) as MVC (`.264` + `.mvc`), with its own cross-platform MVC path
   - Audio (AC-3, DTS, LPCM; passed through 1:1 where possible)
-  - Queue: drop everything in, set options per file, let it run overnight; fill gauge for BD-25/BD-50
+  - Queue: drop everything in, set options per file, let it run overnight; fill gauge for BD-25/BD-50, for Ultra HD also BD-100
   - Results only go onto the disc on request ("Add to film node")
 - **Disc** – builds the Blu-ray as a node graph:
   - Start, film and menu nodes; a connection is a jump (button → film, end of film → menu, film → film)
@@ -72,6 +75,16 @@ Before burning many discs, test one on your player – a BD-RE is ideal for that
 - **Disc title** shown on the player instead of "BD-RE"
 - Bundled fonts (Liberation Sans, Noto Sans) for buttons and subtitles
 
+### Ultra HD Blu-ray
+
+You choose whether a project becomes a Blu-ray or an Ultra HD Blu-ray when you create it; you can change it later via the format in the top bar. An Ultra HD Blu-ray plays **only on UHD players**, including its HD films, and cannot contain 3D.
+
+- **Video:** HEVC (Main 10) in 2160p or 1080p at 23.976 / 24 / 25 / 50 / 59.94 fps, in SDR (BT.709, BT.2020) or HDR10
+- **Encoder:** x265 with fixed data rates (2160p: 25 to 60 Mbit/s). OpenBDAuth shows how much film fits on the disc and checks every result. Finished HEVC streams are used without re-encoding and checked as well
+- **Menus, chapters, audio and subtitles** work as on Blu-ray. On HDR10 discs, OpenBDAuth converts menus and `.srt` subtitles to HDR so they are not glaringly bright; the brightness is adjustable. Finished `.sup` subtitles stay unchanged and can look very bright over HDR
+- **Disc sizes:** BD-25, BD-50 and BD-100. BD-100 needs a burner with BDXL support
+- **Not supported:** Dolby Vision, HDR10+ and HLG. The dynamic range and color space of films are not converted, and all films on a disc must have the same dynamic range
+
 ### New versions
 
 At startup, OpenBDAuth asks GitHub at most once a day whether a newer version is available and shows a notice on the start screen. Nothing is downloaded or installed, and no information about you or your projects is sent; as with any web request, GitHub sees your IP address. You can switch this off in the About window (click the logo at the top left).
@@ -81,6 +94,7 @@ At startup, OpenBDAuth asks GitHub at most once a day whether a newer version is
 | Type | Disc side (direct) | Prepare (converted) |
 |---|---|---|
 | Video | H.264 elementary stream (`.264`), `.m2ts` | anything ffmpeg reads (MP4, MOV, MKV, …) |
+| Ultra HD video | HEVC elementary stream (`.hevc`, Main 10) | 10- or 12-bit video with correct color tags, ideally ProRes 422 or DNxHR HQX; 3840 × 2160, for 1080p also 1920 × 1080 |
 | 3D | `.264` + `.mvc` (23.976 / 24 fps) | Full-TAB 1920 × 2160 or Full-SBS 3840 × 1080, 23.976 / 24 fps |
 | Audio | AC-3, E-AC-3, DTS / DTS-HD, Dolby TrueHD, WAV (LPCM) | WAV, FLAC and other audio files (e.g. MP3, AAC); stereo, 5.1 and 7.1 |
 | Subtitles | `.srt` (own renderer), `.sup` (PGS) | – |
@@ -158,11 +172,12 @@ Without `tools/<platform>/`, OpenBDAuth looks for ffmpeg, ffprobe and tsMuxeR in
 
 ## Typical workflow
 
-1. **Prepare:** drop in films, extras and audio tracks, set options per file (2D/3D, bitrate, audio), **Start**.
-2. **Add:** move finished files into film nodes with one click (or pick "New film node …" as the target beforehand).
-3. **Disc:** create and design menus, add chapter and language menus via the suggestions in the graph, drag subtitles and chapters onto the film node.
-4. **Simulate disc** and click through it with the remote.
-5. **Create disc** (folder or ISO), write it to Blu-ray under **Burn**, test on the player.
+1. **Choose the format:** Blu-ray or Ultra HD Blu-ray.
+2. **Prepare:** drop in films, extras and audio tracks, set options per file (2D/3D, bitrate, audio), **Start**.
+3. **Add:** move finished files into film nodes with one click (or pick "New film node …" as the target beforehand).
+4. **Disc:** create and design menus, add chapter and language menus via the suggestions in the graph, drag subtitles and chapters onto the film node.
+5. **Simulate disc** and click through it with the remote.
+6. **Create disc** (folder or ISO), write it to Blu-ray under **Burn**, test on the player.
 
 ## Check a disc
 
@@ -180,7 +195,7 @@ The disc simulator replays the navigation of the finished disc according to BD-R
 python -m unittest discover tests     # or: python -m pytest tests
 ```
 
-Some tests need ffmpeg with libx264 and tsMuxeR (skipped otherwise). The click test of the Windows interface only runs with `OPENBDAUTH_GUI_SMOKE=1`.
+Some tests need ffmpeg with libx264 and libx265, and tsMuxeR (skipped otherwise). The click test of the Windows interface only runs with `OPENBDAUTH_GUI_SMOKE=1`.
 
 ---
 
@@ -204,6 +219,7 @@ The documentation files are currently in German.
 | `core/` | graph data model, export adapter, checks, rules, import, translations |
 | `modules/` | Blu-ray generation (`bdmv`, `igs`, `mpls`, `m2ts`, subtitles, UDF), export pipeline, disc simulator (`bdsim`), Prepare (`prepare`) |
 | `mvctools/` | MVC rewriter, checks and analysis (pure Python) |
+| `hevctools/` | checks for Ultra HD HEVC streams (pure Python) |
 | `gui/` | main window and Disc workspace (`studio`, `node_editor`), Prepare (`prepare`), shared building blocks |
 | `tools/` | simulator, tool download, package build |
 | `tests/` | unit, interface and end-to-end tests |
@@ -214,9 +230,9 @@ The documentation files are currently in German.
 ## Legal
 
 - **Copyright:** © 2026 ZClassified – original repository: [github.com/ZClassified/OpenBDAuth](https://github.com/ZClassified/OpenBDAuth). Forks and derived works must keep the [NOTICE](NOTICE) file and name OpenBDAuth and this repository as their origin.
-- **License:** Apache License 2.0 with the Commons Clause ([LICENSE](LICENSE)). You may use OpenBDAuth for free, also commercially, and sell the discs you make with it. You may not sell OpenBDAuth itself, a modified version of it, or parts of it. Versions up to and including 1.36.0 were released under GPL-3.0 and stay available under it. Bundled third-party components (FFmpeg with x264, tsMuxeR, Qt, Pillow, Python, fonts) are under their own licenses, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+- **License:** Apache License 2.0 with the Commons Clause ([LICENSE](LICENSE)). You may use OpenBDAuth for free, also commercially, and sell the discs you make with it. You may not sell OpenBDAuth itself, a modified version of it, or parts of it. Versions up to and including 1.36.0 were released under GPL-3.0 and stay available under it. Bundled third-party components (FFmpeg with x264 and x265, tsMuxeR, Qt, Pillow, Python, fonts) are under their own licenses, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - **Why "Open"?** The source code is open, and OpenBDAuth is free – for everyone, for good. You may read it, change it and share it. The only thing nobody may do is sell it. That is why OpenBDAuth is formally "source available" rather than "open source" as defined by the OSI.
 - **No copy protection:** OpenBDAuth creates discs from your own material. It does not circumvent copy protection and does not decrypt content.
-- **Patents:** H.264 and MVC are covered by patents in some countries. If you distribute discs commercially, check the situation for your country.
+- **Patents:** H.264, MVC and HEVC are covered by patents in some countries. If you distribute discs commercially, check the situation for your country.
 
 Developed with the help of AI.
