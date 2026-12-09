@@ -10,7 +10,7 @@ import os
 import re
 from typing import Callable, Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import (
     QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
@@ -1763,7 +1763,12 @@ class InspectorPanel(QScrollArea):
         self._fit_height()
 
     def _fit_height(self):
-        """Mindesthöhe = natürliche Höhe der sichtbaren Seite; der Rest wird gescrollt."""
+        """Mindesthöhe = natürliche Höhe der sichtbaren Seite; der Rest wird gescrollt. Gerade angelegte Zeilen
+        (z. B. Spuren) zählen erst mit, wenn Qt sie angezeigt hat: deshalb danach noch einmal messen (v1.41)."""
+        self._measure_page()
+        QTimer.singleShot(0, self, self._measure_page)
+
+    def _measure_page(self):
         page = self.stack.currentWidget()
         if page is not None:
             page.adjustSize()

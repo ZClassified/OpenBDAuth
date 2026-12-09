@@ -21,6 +21,11 @@ Anlass: Wunsch in Issue #2. Untertitel ließen sich nur über ein Sprachmenü od
 - **Im Simulator und mit echtem Export geprüft, auf einem Player noch nicht.**
 - **Tests:** `tests/test_start_tracks.py` (jeder Start, Fernbedienung, Sprachmenü, mehrere Filme, Film nach Film, weniger Spuren, 3D und Kapitel, Projektdatei, Inspektor), `tests/test_e2e_export.py` (mit Menü, ohne Menü, nur Ton).
 
+### Inspektor: viele Spuren
+
+- **Gestauchte Zeilen:** Nach dem Hinzufügen mehrerer Ton- oder Untertitelspuren waren die Zeilen zusammengedrückt, bis sich die Ansicht neu aufbaute (z. B. durch einen Sprachwechsel). Der Inspektor maß seine Höhe, bevor die neuen Zeilen angezeigt waren; jetzt misst er danach noch einmal (`_fit_height`).
+- **Lange Sprachnamen** („Niederländisch [nld]“) zeigen in der Sprachauswahl ihren Anfang statt des Endes; der ganze Name steht im Tooltip.
+
 ## [1.40.2] - 2026-12-07
 
 ### Menü-Buttons auf dem Samsung BD-E5300

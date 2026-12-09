@@ -80,8 +80,18 @@ class LanguageComboBox(QtWidgets.QComboBox):
     def _on_index_changed(self, index: int):
         if index >= 0 and self.itemData(index) != "sep":
             self._last_valid_index = index
+        self._show_start()
+
+    def _show_start(self):
+        """Lange Namen von vorn zeigen; das Eingabefeld stünde sonst am Textende (v1.41). Ganzer Name im Tooltip."""
+        self.lineEdit().setCursorPosition(0)
+        self.setToolTip(self.currentText())
 
     def _on_editing_finished(self):
+        self._snap_to_language()
+        self._show_start()
+
+    def _snap_to_language(self):
         """Auto-Snap-Back bei fehlerhafter Eingabe oder Fokusverlust."""
         text = self.currentText().strip()
         if not text or "─────" in text:

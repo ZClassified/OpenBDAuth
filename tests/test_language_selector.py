@@ -68,6 +68,18 @@ class TestLanguageResolver(unittest.TestCase):
 
 
 class TestLanguageComboBoxWidget(unittest.TestCase):
+    def test_long_names_show_their_start(self):
+        """v1.41: „Niederländisch [nld]“ in einem schmalen Feld zeigt den Anfang, der ganze Name steht im Tooltip."""
+        combo = LanguageComboBox(default_code="nld")
+        self.assertEqual(combo.lineEdit().cursorPosition(), 0)
+        self.assertEqual(combo.toolTip(), combo.currentText())
+        combo.set_selected_code("jpn")
+        self.assertEqual(combo.lineEdit().cursorPosition(), 0)
+        combo.lineEdit().setText("unbekannt")
+        combo._on_editing_finished()
+        self.assertEqual(combo.get_selected_lang_code(), "jpn")
+        self.assertEqual(combo.lineEdit().cursorPosition(), 0)
+
     def test_widget_initialization_and_default(self):
         """Prüft Initialisierung des LanguageComboBox Widgets."""
         combo = LanguageComboBox(default_code="deu")
