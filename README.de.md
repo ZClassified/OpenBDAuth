@@ -3,7 +3,7 @@
 [![English](https://img.shields.io/badge/lang-English-lightgrey)](README.md)
 [![Deutsch](https://img.shields.io/badge/lang-Deutsch-1F6FEB)](README.de.md)
 
-[![Version 1.50.0-beta.4](https://img.shields.io/badge/Version-1.50.0--beta.4-orange)](CHANGELOG.md)
+[![Version 1.50.0-beta.5](https://img.shields.io/badge/Version-1.50.0--beta.5-orange)](CHANGELOG.md)
 [![Plattform Windows | Linux | macOS](https://img.shields.io/badge/Plattform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6)](#plattformen)
 [![Download](https://img.shields.io/badge/Download-Releases-2EA44F)](../../releases/latest)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -71,6 +71,10 @@ Bevor du viele Discs brennst, teste eine auf deinem Player – dafür eignet sic
 - **ISO** mit eigener UDF-2.50-Engine (große Dateien, 3D-Interleaving)
 - **Disc-Titel** im Player statt „BD-RE“
 - Mitgelieferte Schriften (Liberation Sans, Noto Sans) für Buttons und Untertitel
+
+### Neue Versionen
+
+Beim Start fragt OpenBDAuth höchstens einmal am Tag bei GitHub nach, ob es eine neuere Version gibt, und zeigt dann einen Hinweis auf dem Startbildschirm. Heruntergeladen oder installiert wird nichts, und es werden keine Angaben über dich oder deine Projekte gesendet; wie bei jedem Aufruf sieht GitHub deine IP-Adresse. Abschalten lässt es sich im Info-Fenster (Klick auf das Logo oben links).
 
 ### Formate
 

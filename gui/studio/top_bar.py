@@ -89,6 +89,7 @@ QLabel#brand_name { color: #FBBF24; font-size: 16px; font-weight: 700; backgroun
 QLabel#brand_version {
     color: #71717A; font-size: 12px; background: transparent; border: none; padding-top: 3px;
 }
+QLabel#brand_update { color: #FBBF24; font-size: 10px; background: transparent; border: none; padding-top: 3px; }
 QFrame#brand:hover QLabel#brand_version { color: #D4D4D8; }
 """
 
@@ -114,6 +115,13 @@ class BrandButton(QFrame):
         row.addWidget(self.logo)
         row.addWidget(self.name)
         row.addWidget(self.version, 0, Qt.AlignVCenter)
+        self.dot = QLabel("●")                     # neuere Version vorhanden (v1.50)
+        self.dot.setObjectName("brand_update")
+        self.dot.hide()
+        row.addWidget(self.dot, 0, Qt.AlignVCenter)
+
+    def set_update(self, available: bool):
+        self.dot.setVisible(available)
 
     def set_compact(self, compact: bool):
         """Bei wenig Platz nur Logo und Version."""

@@ -5,6 +5,26 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0-beta.5] - 2026-12-09
+
+### Hinweis auf neue Versionen
+
+Anlass: Wer OpenBDAuth heruntergeladen hatte, erfuhr von wichtigen Korrekturen (z. B. den fehlenden Menü-Buttons auf Samsung-Playern) nur zufällig.
+
+- **Abfrage** (`core/update_check.py`): Release-Liste des Projekts auf GitHub, beim Programmstart, im Hintergrund, höchstens einmal in 24 Stunden. Die Anfrage enthält nur den Programmnamen. Heruntergeladen oder installiert wird nichts. Ohne Internet passiert nichts, beim nächsten Start wird es wieder versucht.
+- **Anzeige** (`gui/updates.py`): Zeile auf dem Startbildschirm mit Version, Überschrift des Releases und „Ansehen“ (öffnet die Release-Seite); ✕ blendet sie für diese Version aus. Dazu ein Punkt neben der Versionsnummer oben links und eine Zeile im Info-Fenster.
+- **Wichtige Updates:** Enthält die Beschreibung eines Releases den GitHub-Kasten `> [!IMPORTANT]`, ist die Zeile gelb gefüllt und heißt „Wichtiges Update“. Das gilt auch, wenn danach schon weitere Versionen erschienen sind.
+- **Vorabversionen** werden nicht gemeldet; wer eine hat, bekommt den Hinweis zur fertigen Version.
+- **Abschalten:** Info-Fenster, „Beim Start nach neuen Versionen suchen“ (ab Werk an).
+- **Zertifikate:** Findet das mitgelieferte Python keine, gelten die des Systems (macOS, Linux). Der Selbsttest der Pakete prüft das mit.
+- **Tests:** `tests/test_update_check.py`.
+
+Enthält außerdem alles aus 1.41.0.
+
+### Projekt auf GitHub
+
+- `CONTRIBUTING.md` (Fehler, Ideen und Hardware-Tests gern als Issue, keine Pull Requests), `SECURITY.md` (Sicherheitslücken privat melden), Issue-Vorlagen für Fehler und Ideen.
+
 ## [1.50.0-beta.4] - 2026-12-07
 
 ### Ultra HD: BD-100 (BDXL)

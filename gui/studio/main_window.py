@@ -83,6 +83,12 @@ class StudioWindow(QMainWindow):
         self.welcome.recent_requested.connect(self.open_recent)
         self.welcome.back_requested.connect(self.leave_welcome)
         self.pages.addWidget(self.welcome)
+        # Hinweis auf neue Versionen (v1.50); gefragt wird erst mit updates.start() in main.py
+        from gui.updates import UpdateNotifier, open_release
+        self.updates = UpdateNotifier.for_app(persist_layout, self)
+        self.updates.changed.connect(self._show_update)
+        self.welcome.update_banner.show_requested.connect(lambda: open_release(self.updates.update))
+        self.welcome.update_banner.dismissed.connect(self.updates.dismiss)
         self.page = PAGE_DISC
         self._disc_docks_visible = {}
 
@@ -340,7 +346,7 @@ class StudioWindow(QMainWindow):
         self.act_redo.setText(self.t("studio_redo"))
         self._on_undo_text(self.controller.undo_stack.undoText())
         self._on_redo_text(self.controller.undo_stack.redoText())
-        self.brand.setToolTip(self.t("studio_brand_tip"))
+        self._show_update()
         self.view.fit_button.setToolTip(self.t("structure_btn_fit") + " (F)")
         self.btn_workspace.setText(self.t("studio_view") + " ▾")
         self.btn_workspace.setToolTip(self.t("studio_view_tip"))
@@ -480,6 +486,16 @@ class StudioWindow(QMainWindow):
         answer = QMessageBox.question(self, self.t("prep_needs_prepare_title"), self.t("prep_needs_prepare", files=names))
         return answer == QMessageBox.Yes
 
+    def _show_update(self):
+        """Neue Version auf dem Startbildschirm und neben der Versionsnummer anzeigen (gui/updates.py)."""
+        self.welcome.update_banner.set_update(self.updates.banner)
+        update = self.updates.update
+        self.brand.set_update(update is not None)
+        tip = self.t("studio_brand_tip")
+        if update is not None:
+            tip = self.t("update_available").format(version=update.version) + "\n" + tip
+        self.brand.setToolTip(tip)
+
     def open_about(self, tab: Optional[int] = None):
         from gui.studio.about_dialog import TAB_OVERVIEW
         self.about_dialog(TAB_OVERVIEW if tab is None else tab).exec()
@@ -492,7 +508,7 @@ class StudioWindow(QMainWindow):
     def about_dialog(self, tab: int):
         """Das Info-Fenster (in Tests ersetzbar, exec blockiert)."""
         from gui.studio.about_dialog import AboutDialog
-        return AboutDialog(ui_language(), tab, parent=self)
+        return AboutDialog(ui_language(), tab, parent=self, updates=self.updates)
 
     # --- Arbeitsbereiche --------------------------------------------------------
     def _apply_single_screen_layout(self):

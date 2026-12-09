@@ -22,6 +22,7 @@ def main():
         from gui.studio.main_window import StudioWindow
         window = StudioWindow(welcome=True)     # Startbildschirm: Disc-Format wählen oder Projekt öffnen
         window.show()
+        window.updates.start()                  # neue Version? Im Hintergrund, höchstens einmal am Tag
 
         sys.exit(app.exec())
     except Exception:

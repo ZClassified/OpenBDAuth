@@ -186,6 +186,10 @@ class WelcomePage(QWidget):
         outer.addStretch(1)
 
         column.addStretch(2)
+        from gui.updates import UpdateBanner
+        self.update_banner = UpdateBanner(t)           # neue Version (v1.50), sonst unsichtbar
+        column.addWidget(self.update_banner)
+        column.addSpacing(10)
         self.lbl_title = QLabel()
         self.lbl_title.setObjectName("welcome_title")
         column.addWidget(self.lbl_title, 0, Qt.AlignHCenter)
@@ -272,6 +276,7 @@ class WelcomePage(QWidget):
         self.lbl_recent.setText(self.t("welcome_recent").upper())
         self.btn_open.setText(self.t("welcome_open"))
         self.btn_back.setText(self.t("welcome_back"))
+        self.update_banner.retranslate()
         for card in self.cards.values():
             card.retranslate()
         for button in self.recent_buttons:

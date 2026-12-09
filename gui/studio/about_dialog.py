@@ -13,11 +13,12 @@ from typing import List, Tuple
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QTableWidget, QTableWidgetItem,
-    QHeaderView, QAbstractItemView, QWidget, QScrollArea, QFrame, QButtonGroup, QTextBrowser,
+    QHeaderView, QAbstractItemView, QWidget, QScrollArea, QFrame, QButtonGroup, QTextBrowser, QCheckBox,
 )
 
 from core.constants import APP_COPYRIGHT, APP_NAME, APP_URL, APP_VERSION
 from core.release_notes import RELEASES, date_text
+from core.translations import tr
 from gui.icons import app_icon
 
 TAB_OVERVIEW, TAB_NEWS, TAB_SHORTCUTS, TAB_LICENSES = range(4)
@@ -29,6 +30,8 @@ QFrame#about_tabs { background-color: #1C1C1F; border-bottom: 1px solid #2E2E33;
 QFrame#about_footer { background-color: #1C1C1F; border-top: 1px solid #2E2E33; }
 QLabel#about_title { font-size: 17px; font-weight: 600; color: #FAFAFA; background: transparent; }
 QLabel#about_version, QLabel#about_subtitle, QLabel#about_credit { color: #A1A1AA; background: transparent; }
+QLabel#about_update { color: #FAFAFA; background: transparent; }
+QFrame#about_footer QCheckBox { color: #A1A1AA; background: transparent; }
 QLabel#about_section { color: #A1A1AA; font-size: 11px; font-weight: 600; letter-spacing: 1px; }
 QPushButton#about_tab {
     background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0;
@@ -225,10 +228,12 @@ HEADER_HEIGHT = 28
 
 
 class AboutDialog(QDialog):
-    def __init__(self, lang: str = "de", tab: int = TAB_OVERVIEW, parent=None):
+    def __init__(self, lang: str = "de", tab: int = TAB_OVERVIEW, parent=None, updates=None):
+        """updates: gui.updates.UpdateNotifier für den Hinweis auf neue Versionen samt Schalter (v1.50)."""
         super().__init__(parent)
         self.setObjectName("about")
         self.setStyleSheet(ABOUT_QSS)
+        self.lang = lang
         de = lang == "de"
         self.setWindowTitle(f"Info – {APP_NAME}" if de else f"About {APP_NAME}")
         self.resize(820, 660)
@@ -268,6 +273,13 @@ class AboutDialog(QDialog):
         credit.setTextFormat(Qt.RichText)
         credit.setOpenExternalLinks(True)
         head.addWidget(credit)
+        self.updates = updates
+        self.lbl_update = QLabel()
+        self.lbl_update.setObjectName("about_update")
+        self.lbl_update.setTextFormat(Qt.RichText)
+        self.lbl_update.setOpenExternalLinks(True)
+        self.lbl_update.setWordWrap(True)
+        head.addWidget(self.lbl_update)
         layout.addWidget(header)
 
         tabs = QFrame()
@@ -297,6 +309,15 @@ class AboutDialog(QDialog):
         footer.setObjectName("about_footer")
         foot = QHBoxLayout(footer)
         foot.setContentsMargins(24, 10, 24, 10)
+        self.chk_updates = QCheckBox("Beim Start nach neuen Versionen suchen" if de
+                                     else "Check for new versions at startup")
+        self.chk_updates.setToolTip(
+            "Fragt höchstens einmal am Tag bei GitHub nach. Dabei werden keine Angaben über dich oder deine Projekte "
+            "gesendet; heruntergeladen wird nichts." if de else
+            "Asks GitHub at most once a day. No information about you or your projects is sent, and nothing is "
+            "downloaded.")
+        self.chk_updates.setVisible(updates is not None)
+        foot.addWidget(self.chk_updates)
         foot.addStretch(1)
         close = QPushButton("Schließen" if de else "Close")
         close.clicked.connect(self.accept)
@@ -304,6 +325,20 @@ class AboutDialog(QDialog):
         layout.addWidget(footer)
 
         self.show_tab(tab)
+        self._show_update()
+        if updates is not None:
+            self.chk_updates.setChecked(updates.enabled)
+            self.chk_updates.toggled.connect(updates.set_enabled)
+            updates.changed.connect(self._show_update)
+
+    def _show_update(self):
+        update = self.updates.update if self.updates is not None else None
+        self.lbl_update.setVisible(update is not None)
+        if update is not None:
+            from gui.updates import update_text
+            text = update_text(update, lambda key, **kw: tr(key, self.lang).format(**kw))
+            self.lbl_update.setText(f'{html.escape(text)} · <a href="{update.url}" style="color: #FBBF24;">'
+                                    f'{tr("update_show", self.lang)}</a>')
 
     def show_tab(self, tab: int):
         self.tab_group.button(tab).setChecked(True)

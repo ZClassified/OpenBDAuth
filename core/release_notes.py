@@ -48,6 +48,21 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.5", "2026-12-09",
+            de=Notes("Hinweis auf neue Versionen", (
+                "Gibt es eine neue Version von OpenBDAuth, steht das jetzt auf dem Startbildschirm, mit Link zur "
+                "Release-Seite. Wichtige Korrekturen fallen stärker auf.",
+                "Gefragt wird höchstens einmal am Tag bei GitHub, ohne Angaben über dich oder deine Projekte. "
+                "Abschalten lässt es sich unten in diesem Fenster.",
+                "Enthält alles aus 1.41.0: Ton und Untertitel beim Filmstart.",
+            )),
+            en=Notes("Notice about new versions", (
+                "When a new version of OpenBDAuth is available, the start screen now tells you, with a link to the "
+                "release page. Important fixes stand out more.",
+                "GitHub is asked at most once a day, without any information about you or your projects. You can "
+                "switch it off at the bottom of this window.",
+                "Includes everything from 1.41.0: audio and subtitles at movie start.",
+            ))),
     Release("1.50.0-beta.4", "2026-12-07",
             de=Notes("Ultra HD auf BD-100", (
                 "Für Ultra HD Blu-ray gibt es die Disc-Größe BD-100 (BD-R XL oder BD-RE XL). Der Brenner muss BDXL "

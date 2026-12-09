@@ -42,6 +42,8 @@ def child_check(progress=None) -> dict:
     use_bundled_tools()
     result = {"ffmpeg": jobs.tool("ffmpeg"), "libx264": jobs.ffmpeg_has_libx264(),
               "libx265_10bit": jobs.ffmpeg_has_libx265_10bit()}
+    from core.update_check import tls_context      # Hinweis auf neue Versionen: im Paket fehlte sonst unbemerkt TLS
+    result["tls"] = bool(tls_context().cert_store_stats()["x509_ca"])
     work = tempfile.mkdtemp(prefix="openbdauth_selftest_")
     try:
         for n, (kind, (graph, name, encode, disc_type)) in enumerate(SOURCES.items(), start=1):
@@ -81,6 +83,7 @@ def run(out_path: str) -> int:
             report["result"], report["error"] = task.result, task.error or ""
             result = task.result or {}
             report["ok"] = bool(not task.error and result.get("libx264") and result.get("libx265_10bit")
+                                and result.get("tls")
                                 and all(result.get(kind) == names for kind, names in EXPECTED.items()))
     except Exception as e:      # alles ins Ergebnis, das Paket hat keine Konsole
         report["error"] = f"{type(e).__name__}: {e}"
