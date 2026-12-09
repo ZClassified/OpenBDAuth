@@ -9,7 +9,8 @@ Bug reports, ideas and hardware tests. Many fixes came from users who reported a
 - **Bug report:** something doesn't work as expected.
 - **Idea or wish:** something is missing or could be easier.
 - **Hardware test report:** how a disc plays on your Blu-ray player. Works or not, both help.
-- Anything else, e.g. a question: open a blank issue.
+
+For questions, showing your discs or anything else, use the [Discussions](https://github.com/ZClassified/OpenBDAuth/discussions).
 
 ## Code contributions
 

@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Question or something to show
+    url: https://github.com/ZClassified/OpenBDAuth/discussions
+    about: Ask questions, show your menus and discs, or talk about ideas.
   - name: Security problem
     url: https://github.com/ZClassified/OpenBDAuth/security/advisories/new
     about: Please report security problems privately, not in a public issue.

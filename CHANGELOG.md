@@ -14,6 +14,10 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Hält ein Virenscanner oder Cloud-Ordner die Datei kurz offen, wird der Tausch mehrmals versucht. Schreibgeschützte Dateien bleiben geschützt, Verknüpfungen (Symlinks) bleiben erhalten.
 - **Tests:** `tests/test_safe_write.py`.
 
+### Projekt auf GitHub
+
+- Fragen und gezeigte Discs gehören jetzt in die Discussions; `CONTRIBUTING.md` und die Issue-Auswahl verweisen darauf.
+
 ## [1.50.0-beta.5] - 2026-12-09
 
 ### Hinweis auf neue Versionen
