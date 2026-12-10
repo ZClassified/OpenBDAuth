@@ -465,6 +465,17 @@ class TestBurnPage(TempDirCase):
         self.assertFalse(page.backend.burns[0][2].verify)
         self.assertIn("✅", page.log_view.toPlainText())
 
+    def test_media_is_not_called_blank_while_burning(self):
+        page = self.make_page()
+        page.set_iso(make_iso(self.tmp))
+        page.refresh_devices(sync=True)
+        blank_text = page.lbl_media.text()
+        page.start_burn()
+        kind, size = page.media.kind_label, blank_text.split(" · ")[-1]
+        self.assertEqual(page.lbl_media.text(), page.t("burn_media_in_use", kind=kind, size=size))
+        self.wait(page)
+        self.assertEqual(page.lbl_media.text(), page.t("burn_media_unknown"))     # bis zur neuen Abfrage
+
     def test_burn_without_eject(self):
         page = self.make_page()
         page.chk_eject.setChecked(False)

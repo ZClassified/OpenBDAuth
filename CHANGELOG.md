@@ -5,6 +5,16 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0-beta.7] - 2026-12-10
+
+### Brennen unter Linux
+
+- **Geschwindigkeit:** Die Stufen des Laufwerks wurden nicht erkannt (xorriso schreibt `8.0xB`, erwartet wurde `8.0xBD`). Dadurch fehlte die Auswahl, und „Automatisch“ brannte mit der Höchststufe des Laufwerks statt mit höchstens 4×.
+
+### Brennen (alle Systeme)
+
+- Während des Brennens steht beim Rohling nicht mehr „leer“, sondern „in Arbeit“.
+
 ## [1.50.0-beta.6] - 2026-12-09
 
 ### Projekte sicher speichern

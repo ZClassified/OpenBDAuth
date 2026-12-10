@@ -31,12 +31,19 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | LG OLED55C27LA | Fernseher | 2D |
 | LG OLED55E6V | Fernseher | 3D |
 | HL-DT-ST BP40NS20 | Brenner (USB, extern) | BD-R/BD-RE; Brenntests aus OpenBDAuth unter macOS (ab v1.30.0) und Windows (ab v1.32.0) |
-| ASUS BW-16D1HT | Brenner | beim Linux-Tester; Brenntests aus OpenBDAuth unter Linux (xorriso), Auswerfen ab v1.50.0-beta.3, BD-50 und BD-100 noch offen |
+| ASUS BW-16D1HT | Brenner | beim Linux-Tester; Brenntests aus OpenBDAuth unter Linux (xorriso), BD-25 und BD-50 ✅, Auswerfen ✅ (v1.50.0-beta.4); BD-100 noch offen |
 | VLC (macOS) | Software-Player | libbluray; HDMV-Menüs, 3D nur als 2D – kein Ersatz für einen Player |
 
 ---
 
 ## Testläufe (neueste zuerst)
+
+### 2026-12-10 · v1.50.0-beta.4 (Linux-Paket) · BD-25 und BD-50 beim Linux-Tester
+
+- **Ergebnis:** ✅ BD-25 und BD-50 gebrannt und angesehen, laut Tester alles problemlos, auch am Rand der Disc. Player nicht genannt. BD-100 testet er als Nächstes.
+- **BD-50 laut Protokoll:** ASUS BW-16D1HT (Firmware 3.00), BD-R DL von Verbatim, ISO 46,1 GB (92 % der Disc), bis 8,1×, rund 24 Minuten, danach geprüft: gleich der ISO.
+- **Auswerfen:** klappt. Der Desktop hatte die Disc eingehängt, wie vermutet; sie wird jetzt vorher ausgehängt.
+- **Gefunden, behoben in v1.50.0-beta.7:** Die Brennstufen wurden unter Linux nicht erkannt, deshalb 8× statt höchstens 4×; beim Brennen stand der Rohling weiter als „leer“ da.
 
 ### 2026-12-07 · v1.50.0-beta.2 (Linux-Paket) · erste UHD-Disc des Linux-Testers
 
@@ -46,7 +53,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 |---|---|---|---|
 | LG UP970 | nicht erfasst | ✅ | Laut Tester ging alles: Film, Tonspuren, Menüs. |
 
-- **Problem beim Brennen:** Nach der erfolgreichen Prüfung wurde die Disc nicht ausgeworfen, im Protokoll stand nichts vom Auswerfen, und der Brenner fehlte in der Auswahl, bis das Programm neu gestartet wurde. Vermutete Ursache: Der Desktop hat die Disc eingehängt. Behoben in v1.50.0-beta.3 (aushängen vor dem Auswerfen, Laufwerk aus `/sys/block`, Auswerfen im Protokoll); das Protokoll des Testers steht noch aus.
+- **Problem beim Brennen:** Nach der erfolgreichen Prüfung wurde die Disc nicht ausgeworfen, im Protokoll stand nichts vom Auswerfen, und der Brenner fehlte in der Auswahl, bis das Programm neu gestartet wurde. Vermutete Ursache: Der Desktop hat die Disc eingehängt. Behoben in v1.50.0-beta.3 (aushängen vor dem Auswerfen, Laufwerk aus `/sys/block`, Auswerfen im Protokoll); bestätigt mit v1.50.0-beta.4 (siehe 2026-12-10).
 
 ### 2026-12-06/07 · v1.40.1 + Test-Discs 4 und 5 (Issue #2) · `TEST_DISC4.iso`, `TEST_DISC5.iso` · Menü-Buttons auf dem Samsung BD-E5300
 

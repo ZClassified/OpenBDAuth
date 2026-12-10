@@ -48,6 +48,16 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.7", "2026-12-10",
+            de=Notes("Brenngeschwindigkeit unter Linux", (
+                "Unter Linux lässt sich die Brenngeschwindigkeit jetzt auswählen. „Automatisch“ brennt auch dort mit "
+                "höchstens 4×.",
+                "Während des Brennens steht beim Rohling nicht mehr „leer“.",
+            )),
+            en=Notes("Burning speed on Linux", (
+                "On Linux you can now choose the burning speed. “Automatic” burns at 4× at most there, too.",
+                "The disc is no longer shown as “blank” while it is being burned.",
+            ))),
     Release("1.50.0-beta.6", "2026-12-09",
             de=Notes("Projekte sicher speichern", (
                 "Geht beim Speichern etwas schief, etwa weil die Festplatte voll ist oder der Strom ausfällt, bleibt "

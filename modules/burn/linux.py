@@ -12,7 +12,8 @@ stderr; Zeilen mit „FAILURE“ oder „SORRY“ sind Fehler.
 - Medium: `xorriso -drive_access shared:readonly -indev <dev> -toc -list_speeds -list_profiles all` – nur lesend und
   ohne exklusiven Zugriff, damit es auch bei eingehängter Disc antwortet. „Media current: BD-RE“,
   „Media status : is blank | is written , is appendable | is written , is closed | is not present“,
-  „Media blocks : 2304 readable , 0 writable , 2304 overall“, „Write speed  :  8990k ,  2.0xBD“.
+  „Media blocks : 2304 readable , 0 writable , 2304 overall“, „Write speed  :  8990k ,  2.0xB“
+  (Einheit „B“ = Blu-ray, „D“ = DVD, „C“ = CD; Protokoll des Testers, 2026-12-10).
 - Brennen: `xorriso -as cdrecord -v dev=<dev> -nopad blank=as_needed [speed=4b] <iso>`.
     -nopad            nichts anhängen: die Disc ist Byte für Byte die ISO (geprüft: identisch bei ganzen Sektoren)
     blank=as_needed   BD-RE wenn nötig formatieren; eine BD-RE mit Daten wird einfach überschrieben
@@ -118,7 +119,7 @@ def parse_media(text: str) -> Media:
     rewritable = kind == "BD-RE"
     speeds = []
     for factor, unit in SPEED_LINE.findall(text):
-        if unit.upper() == "BD":
+        if unit.upper() in ("B", "BD"):          # xorriso 1.5.6 schreibt „8.0xB“
             label = f"{float(factor):g}x"
             if label not in speeds:
                 speeds.append(label)

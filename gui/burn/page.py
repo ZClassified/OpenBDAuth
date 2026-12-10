@@ -673,6 +673,8 @@ class BurnPage(QWidget):
         if not media.is_bd:
             return self.t("burn_media_not_bd", kind=kind)
         size = _gb(media.capacity_bytes, lang)
+        if self.is_running:                   # abgefragt wird währenddessen nicht, „leer“ stimmt dann nicht mehr
+            return self.t("burn_media_in_use", kind=kind, size=size)
         if media.blank:
             return self.t("burn_media_blank", kind=kind, size=size)
         if media.needs_erase:
@@ -868,6 +870,7 @@ class BurnPage(QWidget):
         self.run = BurnRun(self.backend, drive, self.iso_path, options, eject, ui_language())
         self._timer.start()
         self.running_changed.emit(True)
+        self._update_media(ui_language())
         self._update_actions()
         self._update_drive_combo()
 
@@ -991,5 +994,6 @@ class BurnPage(QWidget):
         self.status.emit(self._results[-1] if self._results else "")
         if not self.isVisible():
             self._timer.stop()
+        self.media = None                     # Stand von vor dem Brennen („leer“); die Abfrage holt den neuen
         self.refresh_devices()
         self._update_all()

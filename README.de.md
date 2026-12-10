@@ -3,7 +3,7 @@
 [![English](https://img.shields.io/badge/lang-English-lightgrey)](README.md)
 [![Deutsch](https://img.shields.io/badge/lang-Deutsch-1F6FEB)](README.de.md)
 
-[![Version 1.50.0-beta.6](https://img.shields.io/badge/Version-1.50.0--beta.6-orange)](CHANGELOG.md)
+[![Version 1.50.0-beta.7](https://img.shields.io/badge/Version-1.50.0--beta.7-orange)](CHANGELOG.md)
 [![Plattform Windows | Linux | macOS](https://img.shields.io/badge/Plattform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6)](#plattformen)
 [![Download](https://img.shields.io/badge/Download-Releases-2EA44F)](../../releases/latest)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -36,7 +36,7 @@ Alles geschieht in einer grafischen Oberfläche: Die Disc entsteht als Knoten-Gr
 OpenBDAuth wird von einer Person entwickelt und auf der vorhandenen Hardware getestet:
 
 - **Player:** Sony UBP-X700, Sony BDP-S4200, PlayStation 3 und ein Panasonic DMP-BDT111EG (2D, 3D, Menüs, Kapitel, Ton- und Untertitelwahl – Einzelheiten in **[HARDWARE_TESTS.md](HARDWARE_TESTS.md)**). Andere Player können sich anders verhalten; der HDMV-Standard lässt Spielraum.
-- **Ultra HD Blu-ray:** neu. Selbst gebrannte Discs (BD-25) liefen auf dem Sony UBP-X700 in SDR und HDR10 und bei einem Tester auf einem LG UP970. Discs mit 100 GB (BDXL) wurden noch nicht gebrannt.
+- **Ultra HD Blu-ray:** neu. Selbst gebrannte Discs (BD-25) liefen auf dem Sony UBP-X700 in SDR und HDR10 und bei einem Tester auf einem LG UP970; BD-50 hat der Tester ebenfalls gebrannt und abgespielt. Discs mit 100 GB (BDXL) wurden noch nicht gebrannt.
 - **Brennen:** bestätigt unter Windows und macOS mit einem Laufwerk (HL-DT-ST BP40NS20, BD-RE), unter Linux durch einen Tester mit einem ASUS BW-16D1HT, samt Prüfen nach dem Brennen.
 - **Software-Player** wie VLC können Blu-ray-Menüs nur teilweise. Kodi oder ein Hardware-Player zeigen verlässlicher, wie die Disc wirkt.
 

@@ -45,15 +45,15 @@ Drive type   : vendor 'HL-DT-ST' product 'BD-RE BP40NS20' revision 'ML01'
 Media current: BD-RE
 Media status : is written , is appendable
 Media blocks : 3868896 readable , 8350496 writable , 12219392 overall
-Write speed  :   8990k ,  2.0xBD
-Write speed  :  17980k ,  4.0xBD
-Write speed L:   8990k ,  2.0xBD
-Write speed H:  17980k ,  4.0xBD
+Write speed  :   8990k ,  2.0xB
+Write speed  :  17980k ,  4.0xB
+Write speed L:   8990k ,  2.0xB
+Write speed H:  17980k ,  4.0xB
 """
 TOC_BD_R_BLANK = """Media current: BD-R sequential recording
 Media status : is blank
 Media blocks : 0 readable , 12219392 writable , 12219392 overall
-Write speed  :  26970k ,  6.0xBD
+Write speed  :  26970k ,  6.0xB
 """
 TOC_NO_DISC = """Drive current: -indev '/dev/sr0'
 Media current: is not recognizable
