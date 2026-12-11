@@ -12,7 +12,7 @@ Letzte Version, mit der eine Funktion auf dem Gerät bestätigt wurde.
 | Player | Baujahr | Zuletzt getestet | Filme 2D | Filme 3D | Menü | Menüseiten wechseln | Kapitelsprung | Ton-/Untertitelwahl im Menü | Ultra HD Blu-ray |
 |---|---|---|---|---|---|---|---|---|---|
 | Sony UBP-X700 | 2018 | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.50.0-beta.8 (HDR10- und SDR-Film auf einer Disc); v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, Kapitel- und Untertitelmenü, Menü und Untertitel über HDR10, BD-RE; Version 3 aus dem Programm) |
-| LG UP970 (Linux-Tester) | – | v1.50.0-beta.2 | – | – | ✅ v1.50.0-beta.2 (einfache Menüs) | – | – | – | ✅ v1.50.0-beta.2 (BD-25, 60 Mbit/s, 3 Tonspuren; unter Linux gebrannt) |
+| LG UP970 (Linux-Tester) | – | v1.50.0-beta.7 | – | – | ✅ v1.50.0-beta.2 (einfache Menüs) | – | – | – | ✅ v1.50.0-beta.2 (BD-25, 60 Mbit/s, 3 Tonspuren; unter Linux gebrannt); ⚠ v1.50.0-beta.7 (volle BD-100, mit 8× gebrannt: Ruckeln am Ende) |
 | Sony BDP-S4200 | 2014 | v1.18.1 | ✅ v1.17.7 | ✅ v1.4.0 | ✅ v1.18.1 (7 Menüs; Filmende im Extras-Menü, Trailer vor dem Menü) | ✅ v1.17.7 (zwischen 7 Menü-Playlists) | ✅ v1.17.7 | ✅ v1.17.7 (Ton und Untertitel) | – |
 | Sony PlayStation 3 | – | v1.9.7 | ⚠ v1.9.7 (kein Ton) | – | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 (Untertitel an/aus; Ton nicht prüfbar) | – |
 | Panasonic DMP-BDT111EG | – | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 (bis beta.7 ❌: ruckelten oder starteten nicht) | ✅ v1.50.0-beta.8 (bis beta.7 ❌) | ✅ v1.50.0-beta.8 | ✅ v1.17.7 | ✅ v1.17.7 | – (Startspuren ✅ v1.50.0-beta.8) | – |
@@ -86,8 +86,17 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 
 ### 2026-12-11 · v1.50.0-beta.7 (Linux-Paket) · erste BD-100 beim Linux-Tester
 
-- **Ergebnis:** ✅ ASUS BW-16D1HT, BD-R XL von Verbatim, UHD-ISO mit 98,7 GB, 4× bis 8×, rund 66 Minuten, danach geprüft: gleich der ISO, ausgeworfen. Wiedergabe auf einem Player noch nicht gemeldet.
-- **Gefunden, behoben in v1.50.0-beta.8:** Die Brennstufen fehlten weiterhin in der Auswahl (xorriso nennt sie nur für das Ausgabelaufwerk). Bestätigung des Testers steht aus.
+- **Inhalt:** UHD-Film des Testers mit 60 Mbit/s, ISO 98,7 GB (Disc fast voll). ASUS BW-16D1HT, BD-R XL von Verbatim, rund 66 Minuten, geprüft: gleich der ISO.
+- **Geschwindigkeit:** Das Laufwerk wählte selbst, 4× bis 8× je nach Radius. Das Ende der Disc (Schicht 3, ganz außen) wurde mit 8× gebrannt.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| LG UP970 | nicht erfasst | ⚠ | In den letzten rund 5 Minuten Ruckeln und Bildfehler. |
+| VLC am PC, Pioneer BDR-S12U | – | ⚠ | In den letzten Minuten zwei ganz kurze Hänger. |
+
+- **Vermutung:** Lesequalität am äußeren Rand, gebrannt mit 8×, nicht die Datenrate. Ab v1.50.0-beta.9 zwei Hinweise in der App (BD-R XL über 4×, BD-100 ab 95 % voll).
+- **Offen:** eine volle BD-100 mit 4× auf dem LG. Läuft sie sauber, kann der Hinweis an der Füllanzeige wieder raus.
+- **Gefunden, behoben in v1.50.0-beta.8:** Die Brennstufen fehlten weiterhin in der Auswahl (xorriso nennt sie nur für das Ausgabelaufwerk).
 
 ### 2026-12-10 · v1.50.0-beta.4 (Linux-Paket) · BD-25 und BD-50 beim Linux-Tester
 

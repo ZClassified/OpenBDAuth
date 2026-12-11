@@ -18,7 +18,7 @@ from core.disc_model import (DISC_BLURAY, DISC_SIZE_BYTES, DISC_UHD, DiscSetting
 from modules.burn import checks
 from modules.burn.fake import FakeBackend, blank_bd_r
 from modules.burn.iso_info import BD50_BYTES, BD100_BYTES, IsoInfo, read_iso_info
-from modules.burn.model import Drive, Media
+from modules.burn.model import SPEED_AUTO, Drive, Media, bdxl_speed_too_fast
 from modules.prepare import uhd
 
 app_instance = QApplication.instance() or QApplication(sys.argv)
@@ -97,6 +97,27 @@ class TestStudio(unittest.TestCase):
         with mock.patch.object(page, "disc_bytes", return_value=int(10e9)):
             page._refresh_header()
             self.assertNotIn("·", page.lbl_gauge.text())
+
+    def test_gauge_mentions_the_edge_of_a_full_bd100(self):
+        page = self.win.prepare_page
+        self.win.change_disc_type(DISC_UHD)
+        self.ctrl.set_settings("Disc-Größe ändern", disc_size="bd100")
+        edge = page.t("prep_gauge_bd100_edge")
+        with mock.patch.object(page, "disc_bytes", return_value=int(98.7e9)):    # wie beim Linux-Tester
+            page._refresh_header()
+            self.assertIn(edge, page.lbl_gauge.text())
+            self.assertIn(page.t("prep_gauge_bd100_edge_tip"), page.lbl_gauge.toolTip())
+            self.assertNotIn("#F87171", page.lbl_gauge.styleSheet())           # keine Warnfarbe
+        with mock.patch.object(page, "disc_bytes", return_value=int(90e9)):
+            page._refresh_header()
+            self.assertNotIn(edge, page.lbl_gauge.text())
+        with mock.patch.object(page, "disc_bytes", return_value=int(110e9)):     # zu voll: das sagt schon Rot
+            page._refresh_header()
+            self.assertNotIn(edge, page.lbl_gauge.text())
+        self.ctrl.set_settings("Disc-Größe ändern", disc_size="bd50")
+        with mock.patch.object(page, "disc_bytes", return_value=int(49e9)):
+            page._refresh_header()
+            self.assertNotIn(edge, page.lbl_gauge.text())
 
     def test_rate_hint_names_a_bigger_disc(self):
         page = self.win.prepare_page
@@ -197,6 +218,38 @@ class TestBurnPage(unittest.TestCase):
         self.assertIn("BDXL", page.media_text("de"))
         page.iso = IsoInfo("a", 20 * 10 ** 9, has_bdmv=True)
         self.assertNotIn("BDXL", page.media_text("de"))
+
+    def test_speed_hint_above_4x_on_bdxl(self):
+        """Volle BD-100 mit 8x ruckelte am Rand auf einem LG UP970 (2026-12-11): Hinweis, keine Warnung."""
+        media = blank_bd_r_xl()
+        media.speeds = ["2x", "4x", "6x", "8x"]
+        page = self.make_page(media)
+        self.assertTrue(page.lbl_speed_hint.isHidden())               # „Automatisch“ = 4x
+        page.speed = "6x"
+        page._update_speed_combo()
+        self.assertFalse(page.lbl_speed_hint.isHidden())
+        self.assertEqual(page.lbl_speed_hint.text(), page.t("burn_hint_bdxl_speed"))
+        self.assertEqual(page.state_level(), "ready")                  # der Punkt bleibt grün
+        page.speed = "4x"
+        page._update_speed_combo()
+        self.assertTrue(page.lbl_speed_hint.isHidden())
+
+    def test_no_speed_hint_on_bd50(self):
+        page = self.make_page(blank_bd_r(50))
+        page.speed = "8x"
+        page._update_speed_combo()
+        self.assertTrue(page.lbl_speed_hint.isHidden())
+
+    def test_bdxl_speed_rule(self):
+        media = blank_bd_r_xl()
+        media.speeds = ["4x", "8x"]
+        self.assertTrue(bdxl_speed_too_fast("8x", media))
+        self.assertFalse(bdxl_speed_too_fast(SPEED_AUTO, media))
+        media.speeds = ["8x"]                                            # nur schnellere Stufen: Automatisch = 8x
+        self.assertTrue(bdxl_speed_too_fast(SPEED_AUTO, media))
+        media.speeds = []                                                # das Laufwerk wählt: nichts zu wählen
+        self.assertFalse(bdxl_speed_too_fast(SPEED_AUTO, media))
+        self.assertFalse(bdxl_speed_too_fast("8x", None))
 
 
 class TestRemainingTime(unittest.TestCase):

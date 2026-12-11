@@ -48,6 +48,15 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.9", "2026-12-11",
+            de=Notes("Hinweise für BD-100", (
+                "Bei BD-100 weist OpenBDAuth darauf hin, dass eine sehr volle oder schnell gebrannte Disc am Rand "
+                "auf manchen Playern ruckeln kann.",
+            )),
+            en=Notes("Hints for BD-100", (
+                "For BD-100, OpenBDAuth points out that a very full or fast-burned disc may stutter at the edge on "
+                "some players.",
+            ))),
     Release("1.50.0-beta.8", "2026-12-11",
             de=Notes("Filme auf strengen Playern, Untertitel oben", (
                 "Filme laufen jetzt auch auf strengen Playern, auf denen sie bisher ruckelten oder nicht starteten, zum "

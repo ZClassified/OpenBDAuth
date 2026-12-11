@@ -5,6 +5,12 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0-beta.9] - 2026-12-11
+
+### BD-100
+
+- **Hinweise:** beim Brennen einer BD-R XL schneller als 4× und an der Füllanzeige ab 95 % einer BD-100. Anlass: Eine volle, mit 8× gebrannte BD-100 ruckelte am Ende auf einem LG UP970.
+
 ## [1.50.0-beta.8] - 2026-12-11
 
 ### Filme auf strengen Playern

@@ -48,6 +48,9 @@ OUT_BESIDE, OUT_COMMON = "beside", "common"
 GAUGE_QSS = "QProgressBar::chunk {{ background-color: {color}; border-radius: 4px; }}"
 GB = 1e9                 # dezimal wie BD-25/BD-50 (v1.30.4; vorher 1024³ – eine leere BD-25 hieß „23,3 GB“)
 DISC_RESERVE = 0.04       # „passt bis …“ (UHD): Dateisystem, Menüs, Puffer (Annahme)
+# Ab hier liegt das Ende einer BD-100 am äußersten Rand von Schicht 3. Eine volle, mit 8x gebrannte BD-100 ruckelte
+# dort auf einem LG UP970 (HARDWARE_TESTS.md, 2026-12-11); Ursache vermutet, nicht bestätigt → nur ein Hinweis.
+BD100_EDGE_SHARE = 0.95
 
 
 def _size_text(n: float) -> str:
@@ -539,9 +542,13 @@ class PreparePage(QMainWindow):
             bigger = smallest_fitting_size(settings.disc_type, lambda cap: used <= cap * (1 - DISC_RESERVE))
             if bigger is not None and DISC_SIZE_BYTES[bigger] > capacity:
                 gauge_text += " · " + self.t("prep_gauge_needs", disc=DISC_SIZE_NAMES[bigger])
+        tip = self.t("prep_gauge_tip")
+        if size == "bd100" and BD100_EDGE_SHARE <= share <= 1.0:      # nur ein Hinweis, keine Warnfarbe
+            gauge_text += " · " + self.t("prep_gauge_bd100_edge")
+            tip += "\n\n" + self.t("prep_gauge_bd100_edge_tip")
         self.lbl_gauge.setText(gauge_text)
-        self.gauge.setToolTip(self.t("prep_gauge_tip"))
-        self.lbl_gauge.setToolTip(self.t("prep_gauge_tip"))
+        self.gauge.setToolTip(tip)
+        self.lbl_gauge.setToolTip(tip)
         color = "#F87171" if share > 1.0 else "#FDE047" if share > 0.9 else "#FBBF24"
         self.gauge.setStyleSheet(GAUGE_QSS.format(color=color))
         self.lbl_gauge.setStyleSheet(f"color: {'#F87171' if share > 1.0 else '#D4D4D8'};")

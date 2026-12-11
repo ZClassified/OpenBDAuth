@@ -60,6 +60,16 @@ def resolve_speed(choice: str, media: Optional["Media"]) -> str:
     return auto_speed(media.speeds if media is not None and media.present else [])
 
 
+def bdxl_speed_too_fast(choice: str, media: Optional["Media"]) -> bool:
+    """Für den Hinweis beim Brennen: BD-R XL mit mehr als AUTO_MAX_FACTOR. Eine volle BD-100, mit 8x gebrannt
+    (Ende der Disc auf Schicht 3 ganz außen), ruckelte dort auf einem LG UP970 (HARDWARE_TESTS.md, 2026-12-11).
+    Wählt das Laufwerk selbst (keine Stufen bekannt), gibt es nichts zu wählen und keinen Hinweis."""
+    if media is None or not media.present or not media.is_bdxl:
+        return False
+    factor = speed_factor(resolve_speed(choice, media))
+    return factor is not None and factor > AUTO_MAX_FACTOR
+
+
 class BurnError(Exception):
     """Brennen fehlgeschlagen. phase: in welcher Phase (PHASE_*)."""
 

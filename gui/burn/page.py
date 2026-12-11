@@ -34,8 +34,8 @@ from modules.burn import checks
 from modules.burn.iso_info import IsoInfo, read_iso_info
 from modules.burn.job import BurnRun, MAX_COPIES, should_eject
 from modules.burn.model import (
-    BurnOptions, Drive, Media, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_speed, drive_labels, resolve_speed,
-    slower_speed, speed_factor,
+    BurnOptions, Drive, Media, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_speed, bdxl_speed_too_fast, drive_labels,
+    resolve_speed, slower_speed, speed_factor,
 )
 
 POLL_MS = 200
@@ -366,6 +366,10 @@ class BurnPage(QWidget):
             grid.addWidget(widget, row_index, 1, Qt.AlignLeft)
         grid.setColumnStretch(2, 1)
         lay.addLayout(grid)
+        # BD-R XL schneller als 4x: nur ein Hinweis, keine Warnung (HARDWARE_TESTS.md, 2026-12-11)
+        self.lbl_speed_hint = hint_label()
+        self.lbl_speed_hint.setVisible(False)
+        lay.addWidget(self.lbl_speed_hint)
         lay.addSpacing(6)
         self.chk_verify = QCheckBox()
         self.chk_verify.toggled.connect(self._on_verify)
@@ -480,6 +484,7 @@ class BurnPage(QWidget):
     def _on_speed(self):
         self.speed = self.combo_speed.currentData() or SPEED_AUTO
         self._save()
+        self._update_speed_hint()
 
     # --- Image --------------------------------------------------------------------------------
     def choose_iso(self):
@@ -695,6 +700,13 @@ class BurnPage(QWidget):
         if self.speed and self.speed not in speeds:
             entries.append((self.speed, speed_text(self.speed)))   # gemerkte Wahl bleibt sichtbar
         fill_combo(self.combo_speed, entries, self.speed)
+        self._update_speed_hint()
+
+    def _update_speed_hint(self):
+        show = bdxl_speed_too_fast(self.speed, self.media)
+        if show:
+            self.lbl_speed_hint.setText(self.t("burn_hint_bdxl_speed"))
+        self.lbl_speed_hint.setVisible(show)
 
     def _update_recent(self):
         self.lbl_recent.setVisible(bool(self.recent))
