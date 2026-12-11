@@ -15,7 +15,7 @@ Letzte Version, mit der eine Funktion auf dem Gerät bestätigt wurde.
 | LG UP970 (Linux-Tester) | – | v1.50.0-beta.2 | – | – | ✅ v1.50.0-beta.2 (einfache Menüs) | – | – | – | ✅ v1.50.0-beta.2 (BD-25, 60 Mbit/s, 3 Tonspuren; unter Linux gebrannt) |
 | Sony BDP-S4200 | 2014 | v1.18.1 | ✅ v1.17.7 | ✅ v1.4.0 | ✅ v1.18.1 (7 Menüs; Filmende im Extras-Menü, Trailer vor dem Menü) | ✅ v1.17.7 (zwischen 7 Menü-Playlists) | ✅ v1.17.7 | ✅ v1.17.7 (Ton und Untertitel) | – |
 | Sony PlayStation 3 | – | v1.9.7 | ⚠ v1.9.7 (kein Ton) | – | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 (Untertitel an/aus; Ton nicht prüfbar) | – |
-| Panasonic DMP-BDT111EG | – | v1.40.1 | ❌ v1.17.7 (ruckelt, wie schon immer) | ❌ bleibt stehen | ✅ v1.40.1 (6 Menü-Varianten, `IG_VARIANTEN.iso`) | ✅ v1.17.7 | ✅ v1.17.7 | – | – |
+| Panasonic DMP-BDT111EG | – | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 (bis beta.7 ❌: ruckelten oder starteten nicht) | ❌ bleibt stehen (vor v1.50.0-beta.8, Nachtest offen) | ✅ v1.50.0-beta.8 | ✅ v1.17.7 | ✅ v1.17.7 | – (Startspuren ✅ v1.50.0-beta.8) | – |
 
 Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwiesen (siehe Changelog); eine Disc, die dort läuft, gilt als robust. Vorrang haben aber aktuelle Player: Korrekturen für den Panasonic nur, wenn sie die Disc näher an Norm und tsMuxeR bringen, und immer mit Gegenprobe auf dem Sony.
 
@@ -31,12 +31,40 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | LG OLED55C27LA | Fernseher | 2D |
 | LG OLED55E6V | Fernseher | 3D |
 | HL-DT-ST BP40NS20 | Brenner (USB, extern) | BD-R/BD-RE; Brenntests aus OpenBDAuth unter macOS (ab v1.30.0) und Windows (ab v1.32.0) |
-| ASUS BW-16D1HT | Brenner | beim Linux-Tester; Brenntests aus OpenBDAuth unter Linux (xorriso), BD-25 und BD-50 ✅, Auswerfen ✅ (v1.50.0-beta.4); BD-100 noch offen |
+| ASUS BW-16D1HT | Brenner | beim Linux-Tester; Brenntests aus OpenBDAuth unter Linux (xorriso), BD-25 und BD-50 ✅, Auswerfen ✅ (v1.50.0-beta.4), BD-100 gebrannt und geprüft ✅ (v1.50.0-beta.7) |
+| MATSHITA BD-MLT UJ272 S | Brenner (USB, extern) | BD-RE unter Windows ✅ (v1.50.0-beta.8, 2x); volle Disc noch offen |
 | VLC (macOS) | Software-Player | libbluray; HDMV-Menüs, 3D nur als 2D – kein Ersatz für einen Player |
 
 ---
 
 ## Testläufe (neueste zuerst)
+
+### 2026-12-11 · v1.50.0-beta.8 (Entwicklungsstand) · `BETA8_TEST2.iso` · Filme laufen auf dem Panasonic
+
+- **Anlass:** `UT_TEST_BETA8.iso` (unten) zeigte auf dem Panasonic das Menü, startete aber keinen Film. Eine 2017 mit multiAVCHD gebaute Disc spielt dort problemlos. Im Vergleich der Streams: multiAVCHD und unsere Menüs haben den PCR auf `0x1001`, wie in der Clip-Info angegeben; unsere Filme hatten ihn auf der Video-PID `0x1011`, dazu Ton-PES mit `0xBD` statt `0xFD`.
+- **Inhalt:** wie `UT_TEST_BETA8.iso`, Filme 1–4 neu gemuxt (`--no-pcr-on-video-pid --new-audio-pes`), dazu Film 5 im alten Format als Gegenprobe. BD-RE mit OpenBDAuth (IMAPI2, 2x) im MATSHITA BD-MLT UJ272 S, geprüft: gleich der ISO.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Panasonic DMP-BDT111EG | nicht erfasst | ✅ Filme 1–4 | Laufen ohne Ruckeln. Untertitel-Positionen, Start-Untertitel und Start-Ton wie erwartet. |
+| Panasonic DMP-BDT111EG | nicht erfasst | ❌ Film 5 | Altes Format: läuft nicht, wie erwartet. |
+
+- **Folgerung:** Ursache des seit 2026-09-29 offenen Filmproblems gefunden und behoben. Offen: Gegenprobe des neuen Formats auf dem Sony UBP-X700, 3D-Filme und Ultra HD.
+
+### 2026-12-11 · v1.50.0-beta.8 (Entwicklungsstand) · `UT_TEST_BETA8.iso` · Untertitel-Positionen und Startspuren
+
+- **Inhalt:** Vom Programm exportiert, Hauptmenü mit vier Filmen. 1: SRT mit allen neun Positionen (`{\an1}`–`{\an9}`), gleichzeitigen Untertiteln (oben und unten, untereinander) und drei langen Zeilen (Bild größer als 64 KB, mehrere Segmente). 2: Start-Untertitel Spur 2. 3: ohne Vorgabe. 4: Start-Ton Spur 2 und Start-Untertitel Spur 2. BD-RE mit OpenBDAuth (IMAPI2, 2x) im MATSHITA BD-MLT UJ272 S gebrannt, geprüft: gleich der ISO.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Sony UBP-X700 | nicht erfasst | ✅ | Alle Positionen wie erwartet. Film 2 startet mit englischen Untertiteln, Film 3 ohne (wie im Player eingestellt), Film 4 mit Tonspur 2 und Untertiteln. |
+
+- **Samsung BD-E5300 (Nutzer, Issue #2, v1.41.0):** ❌ Dort erscheinen die Start-Untertitel nicht, mit einer Disc von tsMuxeR schon. Ursache offen.
+
+### 2026-12-11 · v1.50.0-beta.7 (Linux-Paket) · erste BD-100 beim Linux-Tester
+
+- **Ergebnis:** ✅ ASUS BW-16D1HT, BD-R XL von Verbatim, UHD-ISO mit 98,7 GB, 4× bis 8×, rund 66 Minuten, danach geprüft: gleich der ISO, ausgeworfen. Wiedergabe auf einem Player noch nicht gemeldet.
+- **Gefunden, behoben in v1.50.0-beta.8:** Die Brennstufen fehlten weiterhin in der Auswahl (xorriso nennt sie nur für das Ausgabelaufwerk). Bestätigung des Testers steht aus.
 
 ### 2026-12-10 · v1.50.0-beta.4 (Linux-Paket) · BD-25 und BD-50 beim Linux-Tester
 

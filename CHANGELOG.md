@@ -5,6 +5,24 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0-beta.8] - 2026-12-11
+
+### Filme auf strengen Playern
+
+- **Fehler behoben – Filme ruckelten oder starteten nicht (Panasonic DMP-BDT111, offen seit v1.8.8):** tsMuxeR legte den Takt (PCR) der Filme auf die Video-PID `0x1011`, nannte in der Clip-Info aber `0x1001`. Filme werden jetzt mit `--no-pcr-on-video-pid --new-audio-pes` gemuxt, wie die Menüs schon immer: PCR auf `0x1001`, Ton-PES mit `0xFD`. Gefunden durch Vergleich mit einer multiAVCHD-Disc, die auf dem Panasonic läuft. Gegenprobe auf derselben Disc: neues Format läuft, altes nicht. Gilt auch für Ultra HD und 3D (dort noch ohne Hardware-Test).
+
+### Untertitel aus SRT-Dateien
+
+Anlass: Wunsch in Issue #2.
+
+- **Position:** `{\an1}` bis `{\an9}` (wie auf dem Ziffernblock, `{\an8}` = oben Mitte) und die alte Form `{\a6}` gelten jetzt. Bisher stand alles unten in der Mitte. Ohne Angabe bleibt die Datei byte-gleich.
+- **Gleichzeitige Untertitel:** Überschneiden sich zwei Untertitel, sind beide zu sehen, an verschiedenen Stellen oder untereinander. Bisher löschte das Ausblenden des ersten auch den zweiten. Überschneidungen unter 0,1 s gelten als Ungenauigkeit.
+- **Fehler behoben:** Ab etwa drei vollen Textzeilen in einem Untertitel brach der Export ab (Bild größer als 64 KB). Große Bilder werden jetzt auf mehrere Segmente verteilt.
+
+### Brennen unter Linux
+
+- **Geschwindigkeit:** Die Auswahl fehlte auch in beta.7 noch. xorriso nennt Schreibstufen nur für das Ausgabelaufwerk (`-outdev`), abgefragt wurde das Eingabelaufwerk (`-indev`). „Diagnose kopieren“ enthält die neue Abfrage ebenfalls.
+
 ## [1.50.0-beta.7] - 2026-12-10
 
 ### Brennen unter Linux

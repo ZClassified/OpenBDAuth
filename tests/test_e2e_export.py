@@ -123,6 +123,44 @@ class TestEndToEndExport(unittest.TestCase):
                     chapter_starts.add((p.playlist_id, p.start_mark))
         self.assertEqual(chapter_starts, {(1, 0), (1, 1), (1, 2)})
 
+    def test_clock_is_where_the_clip_info_says(self):
+        """v1.50.0-beta.8: PCR auf der PID aus der Clip-Info (0x1001), Ton-PES mit 0xFD – in jedem Clip mit Bild. Bis
+        beta.7 lag der PCR der Filme auf der Video-PID, der Panasonic DMP-BDT111 spielte sie nicht."""
+        from modules.disc_export import export_disc
+        root = os.path.join(self.tmp.name, "PCR")
+        os.makedirs(root)
+        graph = self._graph(menus=False)
+        graph.settings.output_path = root
+        plan = build_export_plan(graph)
+        ok, msg = export_disc(plan.project_state, lambda m: None, lambda p: None, plan.pages_specs)
+        self.assertTrue(ok, msg)
+        checked = 0
+        for name in sorted(os.listdir(os.path.join(root, "BDMV", "STREAM"))):
+            if not name.endswith(".m2ts"):
+                continue
+            with open(os.path.join(root, "BDMV", "STREAM", name), "rb") as f:
+                data = f.read()
+            with open(os.path.join(root, "BDMV", "CLIPINF", name.replace(".m2ts", ".clpi")), "rb") as f:
+                clpi = f.read()
+            pcr, audio_ids, video = set(), set(), False
+            for pos in range(4, len(data) - 187, 192):
+                ts = data[pos:pos + 188]
+                pid, control = (ts[1] & 0x1F) << 8 | ts[2], ts[3] >> 4 & 3
+                video |= pid == 0x1011
+                if control & 2 and ts[4] and ts[5] & 0x10:
+                    pcr.add(pid)
+                if pid == 0x1100 and ts[1] & 0x40 and control & 1:
+                    audio_ids.add(ts[4 + (1 + ts[4] if control & 2 else 0) + 3])
+            if not video:
+                continue                                        # Menügrafik: eigener Clip ohne Takt
+            start = int.from_bytes(clpi[8:12], "big")           # SequenceInfo: Länge, reserviert, Zahl, SPN, …, PCR-PID
+            with self.subTest(clip=name):
+                self.assertEqual(pcr, {int.from_bytes(clpi[start + 12:start + 14], "big")})
+                self.assertEqual(pcr, {0x1001})
+                self.assertLessEqual(audio_ids, {0xFD})
+            checked += 1
+        self.assertGreaterEqual(checked, 3)                     # zwei Filme und der Menü-Hintergrund
+
     def test_template_menus(self):
         """v1.9.0: Kapitel- und Sprachmenü aus Vorlagen. Simulator ohne Fehler und Warnungen, Blättern,
         jeder Kapitel-Button startet an seiner Marke, die Spurwahl gilt beim Filmstart."""

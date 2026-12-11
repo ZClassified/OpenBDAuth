@@ -234,7 +234,7 @@ class TestMenuAuthor(unittest.TestCase):
         mb = MetaBuilder(proj)
         meta_txt = mb.generate_extra_meta_content()
 
-        self.assertIn("MUXOPT --blu-ray", meta_txt)
+        self.assertIn("MUXOPT --no-pcr-on-video-pid --new-audio-pes --blu-ray", meta_txt)
         self.assertIn('V_MPEG4/ISO/AVC, "C:/Videos/bonus.264"', meta_txt)
         self.assertIn('A_AC3, "C:/Audio/bonus.ac3", lang=eng', meta_txt)
 

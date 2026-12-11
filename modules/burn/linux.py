@@ -14,6 +14,9 @@ stderr; Zeilen mit „FAILURE“ oder „SORRY“ sind Fehler.
   „Media status : is blank | is written , is appendable | is written , is closed | is not present“,
   „Media blocks : 2304 readable , 0 writable , 2304 overall“, „Write speed  :  8990k ,  2.0xB“
   (Einheit „B“ = Blu-ray, „D“ = DVD, „C“ = CD; Protokoll des Testers, 2026-12-10).
+- Schreibstufen nennt -list_speeds nur für das Ausgabelaufwerk (man xorriso; mit -indev kommen nur „Read speed“-Zeilen,
+  Protokolle des Testers bis 1.50.0-beta.7). Deshalb bei beschreibbaren Medien eine zweite Abfrage, ebenfalls nur lesend:
+  `xorriso -drive_access shared:readonly -outdev <dev> -list_speeds`.
 - Brennen: `xorriso -as cdrecord -v dev=<dev> -nopad blank=as_needed [speed=4b] <iso>`.
     -nopad            nichts anhängen: die Disc ist Byte für Byte die ISO (geprüft: identisch bei ganzen Sektoren)
     blank=as_needed   BD-RE wenn nötig formatieren; eine BD-RE mit Daten wird einfach überschrieben
@@ -117,20 +120,30 @@ def parse_media(text: str) -> Media:
         "CD" if upper.startswith("CD") else ""
     readable, writable, overall = _blocks(text)
     rewritable = kind == "BD-RE"
-    speeds = []
-    for factor, unit in SPEED_LINE.findall(text):
-        if unit.upper() in ("B", "BD"):          # xorriso 1.5.6 schreibt „8.0xB“
-            label = f"{float(factor):g}x"
-            if label not in speeds:
-                speeds.append(label)
     return Media(
         present=True, media_class=media_class, kind=kind,
         blank="is blank" in status,
         appendable="appendable" in status,
         erasable=rewritable, overwritable=rewritable,
         free_blocks=writable, used_blocks=readable, overwritable_blocks=overall if rewritable else 0,
-        speeds=speeds, status=status,
+        speeds=parse_write_speeds(text), status=status,
     )
+
+
+def parse_write_speeds(text: str) -> List[str]:
+    """Schreibstufen für Blu-ray, z. B. ["2x", "4x"]."""
+    speeds = []
+    for factor, unit in SPEED_LINE.findall(text):
+        if unit.upper() in ("B", "BD"):          # xorriso 1.5.6 schreibt „8.0xB“
+            label = f"{float(factor):g}x"
+            if label not in speeds:
+                speeds.append(label)
+    return speeds
+
+
+def speed_args(device: str) -> List[str]:
+    """Schreibstufen abfragen: nur lesend, aber als Ausgabelaufwerk."""
+    return ["-drive_access", "shared:readonly", "-outdev", device, "-list_speeds"]
 
 
 def burn_command(xorriso: str, device: str, iso_path: str, options: BurnOptions) -> List[str]:
@@ -254,8 +267,13 @@ class LinuxBackend:
         return drives
 
     def media_info(self, drive: Drive) -> Media:
-        return parse_media(self._x("-drive_access", "shared:readonly", "-indev", drive.device,
-                                   "-toc", "-list_speeds"))
+        media = parse_media(self._x("-drive_access", "shared:readonly", "-indev", drive.device, "-toc"))
+        if media.present and media.media_class == "BD" and (media.blank or media.appendable or media.is_rewritable):
+            try:
+                media.speeds = parse_write_speeds(self._x(*speed_args(drive.device)))
+            except (OSError, subprocess.SubprocessError):
+                pass                    # ohne Stufen brennt das Laufwerk mit seiner eigenen Wahl
+        return media
 
     def eject(self, drive: Drive, report=None) -> bool:
         """Disc auswerfen. Vorher aushängen: Der Desktop hängt eine frisch gebrannte (oder beim Prüfen neu
@@ -410,6 +428,8 @@ class LinuxBackend:
                           f"-list_profiles all",
                           self._x("-drive_access", "shared:readonly", "-indev", drive.device, "-toc", "-list_speeds",
                                   "-list_profiles", "all").strip()]
+                parts += ["$ xorriso " + " ".join(speed_args(drive.device)),
+                          self._x(*speed_args(drive.device)).strip()]
                 parts.append(f"eingehängt: {', '.join(mount_points(drive.device)) or 'nein'}")
         for device, name in sysfs_drives():
             parts.append(f"Kernel: {device} '{name}' · eingehängt: {', '.join(mount_points(device)) or 'nein'}")

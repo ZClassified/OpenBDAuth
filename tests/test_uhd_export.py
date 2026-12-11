@@ -83,7 +83,7 @@ class Rules(unittest.TestCase):
     def test_meta_file(self):
         state = build_export_plan(uhd_project()).project_state
         meta = MetaBuilder(state).generate_meta_content()
-        self.assertTrue(meta.startswith("MUXOPT --blu-ray-v3"))
+        self.assertTrue(meta.startswith("MUXOPT --no-pcr-on-video-pid --new-audio-pes --blu-ray-v3"))
         self.assertIn('V_MPEGH/ISO/HEVC, "film_2160p.hevc", fps=23.976', meta)
         self.assertNotIn("insertSEI", meta.splitlines()[1])
 
@@ -92,7 +92,7 @@ class Rules(unittest.TestCase):
         project.films[0].video_base = "film.264"
         state = build_export_plan(project).project_state
         meta = MetaBuilder(state).generate_meta_content()
-        self.assertTrue(meta.startswith("MUXOPT --blu-ray "))
+        self.assertTrue(meta.startswith("MUXOPT --no-pcr-on-video-pid --new-audio-pes --blu-ray "))
         self.assertIn("V_MPEG4/ISO/AVC", meta)
 
 

@@ -124,7 +124,7 @@ class TestMultiTitleMetaBuilder(unittest.TestCase):
         builder = MetaBuilder(project)
         meta = builder.generate_title_meta_content(title)
 
-        self.assertIn("MUXOPT --blu-ray", meta)
+        self.assertIn("MUXOPT --no-pcr-on-video-pid --new-audio-pes --blu-ray", meta)
         self.assertIn('--label="SERIES_DISC"', meta)
         self.assertIn("--custom-chapters=00:00:00.000;00:10:00.000", meta)
         self.assertIn('V_MPEG4/ISO/AVC, "C:/media/ep2.264", fps=24, insertSEI, contSPS', meta)

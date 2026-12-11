@@ -1,5 +1,5 @@
 # modules/subtitles/srt_to_sup.py
-"""
+r"""
 SRT-zu-PGS-Konverter (.sup).
 
 Wandelt Text-Untertitel (.srt) in standardkonforme Blu-ray Presentation
@@ -8,13 +8,16 @@ Graphic Stream (PGS / SUP) Bitmaps um:
 - weiße Schrift mit schwarzer Kontur
 - BT.709 YCbCrA Farbpalette mit Transparenz
 - BD-ROM Part 3 konformes RLE-Packing (PCS, WDS, PDS, ODS, END)
+- Position aus der SRT (v1.50.0-beta.8): {\an1}…{\an9} wie auf dem Ziffernblock ({\an8} = oben Mitte), auch die alte
+  Form {\a6}; ohne Angabe unten in der Mitte
+- gleichzeitige Untertitel (z. B. Schild oben, Dialog unten) erscheinen zusammen, siehe build_timeline
 - Bild-Untertitel statt Text, weil tsMuxeR unter Windows ohne FreeType gebaut ist und Textuntertitel nicht rendert
 """
 
 import os
 import re
 import struct
-from typing import List, Tuple, Optional, Callable
+from typing import Dict, List, NamedTuple, Tuple, Optional, Callable
 from PIL import Image, ImageDraw, ImageFont
 
 from modules.igs.rle import encode_rle
@@ -57,11 +60,33 @@ def parse_timestamp_to_seconds(ts_str: str) -> float:
     return float(ts_str)
 
 
-def parse_srt_file(srt_path: str) -> List[Tuple[float, float, str]]:
-    """
-    Liest eine .srt-Datei mit Encoding-Fallback ein und gibt eine Liste von
-    (start_sec, end_sec, text) Tupeln zurück.
-    """
+BOTTOM_CENTER = 2          # Ausrichtung wie auf dem Ziffernblock: 1–3 unten, 4–6 Mitte, 7–9 oben
+
+# Alte SSA-Angabe {\a…}: 1–3 unten, +4 oben, +8 Mitte
+_LEGACY_ALIGN = {1: 1, 2: 2, 3: 3, 5: 7, 6: 8, 7: 9, 9: 4, 10: 5, 11: 6}
+
+
+class Cue(NamedTuple):
+    start: float
+    end: float
+    text: str
+    align: int = BOTTOM_CENTER
+
+
+def parse_alignment(text: str) -> int:
+    """Position aus den ASS-Angaben im SRT-Text; die erste gilt. Ohne Angabe unten in der Mitte."""
+    for block in re.findall(r'\{[^}]*\}', text):
+        match = re.search(r'\\an([1-9])(?!\d)', block)
+        if match:
+            return int(match.group(1))
+        match = re.search(r'\\a(\d{1,2})(?!\d)', block)
+        if match and int(match.group(1)) in _LEGACY_ALIGN:
+            return _LEGACY_ALIGN[int(match.group(1))]
+    return BOTTOM_CENTER
+
+
+def parse_srt_file(srt_path: str) -> List[Cue]:
+    """Liest eine .srt-Datei mit Encoding-Fallback ein."""
     raw_content = None
     for enc in ["utf-8-sig", "utf-8", "cp1252", "latin-1"]:
         try:
@@ -89,7 +114,7 @@ def parse_srt_file(srt_path: str) -> List[Tuple[float, float, str]]:
         re.MULTILINE
     )
 
-    cues: List[Tuple[float, float, str]] = []
+    cues: List[Cue] = []
     for match in pattern.finditer(raw_content):
         start_str = match.group(1)
         end_str = match.group(2)
@@ -104,9 +129,60 @@ def parse_srt_file(srt_path: str) -> List[Tuple[float, float, str]]:
             start_sec = parse_timestamp_to_seconds(start_str)
             end_sec = parse_timestamp_to_seconds(end_str)
             if end_sec > start_sec:
-                cues.append((start_sec, end_sec, clean_text))
+                cues.append(Cue(start_sec, end_sec, clean_text, parse_alignment(text_str)))
 
     return cues
+
+
+class Scene(NamedTuple):
+    """Was von start bis end zu sehen ist: höchstens zwei Texte an verschiedenen Stellen."""
+    start: float
+    end: float
+    texts: Tuple[Tuple[int, str], ...]      # (Ausrichtung, Text)
+    clear: bool                             # am Ende ausblenden; False = die nächste Szene schließt an
+
+
+MAX_OBJECTS = 2          # mehr Bilder gleichzeitig erlaubt PGS nicht
+MIN_SCENE = 0.1          # kürzere Überschneidungen sind Ungenauigkeiten der SRT, kein gewollter zweiter Untertitel
+
+
+def _place_texts(active: List[Cue]) -> Tuple[Tuple[int, str], ...]:
+    """Gleichzeitige Untertitel nach Position zusammenfassen: gleiche Stelle = untereinander. Bei mehr als zwei
+    Stellen bleiben oben und der Rest (unten in der Mitte)."""
+    groups: Dict[int, List[str]] = {}
+    for cue in active:
+        groups.setdefault(cue.align, []).append(cue.text)
+    if len(groups) > MAX_OBJECTS:
+        groups = {}
+        for cue in active:
+            groups.setdefault(8 if cue.align >= 7 else BOTTOM_CENTER, []).append(cue.text)
+    return tuple((align, "\n".join(texts)) for align, texts in groups.items())
+
+
+def build_timeline(cues: List[Cue]) -> List[Scene]:
+    """Untertitel in aufeinanderfolgende Szenen zerlegen. PGS kennt nur ein Bild zur Zeit: Überschneiden sich zwei
+    Untertitel, würde sonst das Ausblenden des ersten den zweiten mit löschen."""
+    scenes: List[Scene] = []
+    cues = sorted(cues, key=lambda c: c.start)
+    i = 0
+    while i < len(cues):
+        block, end = [cues[i]], cues[i].end             # zusammenhängender Block sich überschneidender Untertitel
+        i += 1
+        while i < len(cues) and cues[i].start < end:
+            block.append(cues[i])
+            end = max(end, cues[i].end)
+            i += 1
+        times = sorted({t for cue in block for t in (cue.start, cue.end)})
+        block_scenes: List[Scene] = []
+        for start, stop in zip(times, times[1:]):
+            texts = _place_texts([c for c in block if c.start <= start and c.end >= stop])
+            if block_scenes and (block_scenes[-1].texts == texts or stop - start < MIN_SCENE):
+                block_scenes[-1] = block_scenes[-1]._replace(end=stop)
+            else:
+                block_scenes.append(Scene(start, stop, texts, False))
+        block_scenes[-1] = block_scenes[-1]._replace(clear=True)
+        scenes += block_scenes
+    return scenes
 
 
 def rgba_to_ycbcr_bt709(r: int, g: int, b: int, a: int) -> Tuple[int, int, int, int]:
@@ -123,6 +199,19 @@ def make_sup_segment(pts_90k: int, dts_90k: int, seg_type: int, payload: bytes) 
     """Erzeugt ein einzelnes BD-ROM PGS Segment mit 'PG' Header."""
     header = b"PG" + struct.pack(">IIBH", pts_90k, dts_90k, seg_type, len(payload))
     return header + payload
+
+
+MAX_ODS_PAYLOAD = 0xFFE4          # ein Segment fasst höchstens 64 KB (Wert wie BDSup2Sub)
+
+
+def ods_payloads(object_id: int, img_w: int, img_h: int, rle_data: bytes) -> List[bytes]:
+    """Object Definition Segments eines Bilds. Schon drei volle Textzeilen brauchen mehr als 64 KB; dann verteilt sich
+    das Bild auf mehrere Segmente (Sequence Descriptor: Bit 7 = erstes, Bit 6 = letztes)."""
+    data = (4 + len(rle_data)).to_bytes(3, "big") + struct.pack(">HH", img_w, img_h) + rle_data
+    size = MAX_ODS_PAYLOAD - 4
+    chunks = [data[i:i + size] for i in range(0, len(data), size)]
+    return [struct.pack(">HBB", object_id, 0, (0x80 if i == 0 else 0) | (0x40 if i == len(chunks) - 1 else 0)) + chunk
+            for i, chunk in enumerate(chunks)]
 
 
 def has_cjk(text: str) -> bool:
@@ -154,7 +243,7 @@ def get_subtitle_font(text: str, font_size: int = 48) -> ImageFont.FreeTypeFont:
 # Höhe der Fläche skaliert (Plan docs/plaene/untertitel-aufloesung.md).
 DEFAULT_CANVAS = (1920, 1080)
 BASE_FONT_SIZE = 48
-BASE_BOTTOM_MARGIN = 70
+BASE_MARGIN = 70           # Abstand unten, bei Untertiteln oben auch oben
 BASE_OUTLINE = 3
 SIDE_MARGIN_SHARE = 0.05   # Text höchstens so breit, dass links und rechts je 5 % der Fläche frei bleiben
 
@@ -203,21 +292,20 @@ def read_sup_size(sup_path: str) -> Optional[Tuple[int, int]]:
     return None
 
 
-def render_subtitle_image(
+Pixels = List[Tuple[int, int, int, int]]
+
+
+def render_text_pixels(
     text: str,
     font_size: int = 48,
     outline_size: int = 3,
     squeeze: float = 1.0,
-    hdr_white: Optional[float] = None
-) -> Tuple[int, int, bytes, bytes]:
+    align: int = BOTTOM_CENTER
+) -> Tuple[int, int, Pixels]:
     """
-    hdr_white: Untertitel über HDR10 (UHD-Plan Phase 5) – Palette in BT.2020/PQ mit Weiß bei hdr_white cd/m²,
-    begrenzter Bereich (modules.igs.hdr_graphics); None = BT.709 wie bisher.
-    Rendert mehrzeiligen Untertiteltext in ein transparentes RGBA-Bild,
-    erzeugt eine 8-Bit-PGS-Farbpalette mit vollständig transparentem
-    Hintergrund und weichem Anti-Aliasing, und komprimiert via BD-ROM RLE.
+    Rendert mehrzeiligen Untertiteltext in ein transparentes RGBA-Bild und gibt (Breite, Höhe, Pixel) zurück, die
+    Farben auf wenige Stufen gerundet. align: links- oder rechtsbündige Zeilen bei Ausrichtung links/rechts.
     squeeze < 1 staucht das Bild waagerecht (SD anamorph, siehe pgs_squeeze).
-    Gibt (img_w, img_h, pds_payload_bytes, rle_data_bytes) zurück.
     """
     font = get_subtitle_font(text, font_size)
 
@@ -245,7 +333,7 @@ def render_subtitle_image(
     for line in lines:
         lb = draw.textbbox((0, 0), line, font=font)
         lw = lb[2] - lb[0]
-        x_off = (img_w - lw) // 2
+        x_off = {1: pad, 0: img_w - pad - lw}.get(align % 3, (img_w - lw) // 2)
 
         # 1. Schwarze Kontur / Outline für optimalen Kontrast
         for dx in range(-outline_size, outline_size + 1):
@@ -285,10 +373,19 @@ def render_subtitle_image(
         bq = min(255, ((b + 8) // 16) * 16)
         return rq, gq, bq, aq
 
-    quantized_pixels = [quantize_pixel(*p) for p in pixel_tuples]
+    return img_w, img_h, [quantize_pixel(*p) for p in pixel_tuples]
 
+
+def build_palette(images: List[Pixels], hdr_white: Optional[float] = None
+                  ) -> Tuple[Dict[Tuple[int, int, int, int], int], bytes]:
+    """
+    Gemeinsame 8-Bit-PGS-Farbpalette aller Bilder einer Einblendung, mit vollständig transparentem Hintergrund:
+    (Farbe → Eintrag, PDS-Einträge).
+    hdr_white: Untertitel über HDR10 (UHD-Plan Phase 5) – Palette in BT.2020/PQ mit Weiß bei hdr_white cd/m²,
+    begrenzter Bereich (modules.igs.hdr_graphics); None = BT.709 wie bisher.
+    """
     # Einzigartige sichtbare Farben sammeln (maximal 254 sichtbare Farben)
-    unique_visible = list({p for p in quantized_pixels if p != (0, 0, 0, 0)})
+    unique_visible = list({p for pixels in images for p in pixels if p != (0, 0, 0, 0)})
     # Sortieren nach Alpha und Helligkeit für eine deterministische Palette
     unique_visible.sort(key=lambda c: (c[3], 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]))
     unique_visible = unique_visible[:254]
@@ -311,13 +408,35 @@ def render_subtitle_image(
             y, cr, cb = graphics_to_pq_ycbcr(r, g, b, hdr_white)
         pds_entries.extend(bytes([entry_id, y, cr, cb, a]))
 
-    # Pixel in Paletten-IDs umwandeln
-    remapped_pixels = [color_to_id.get(p, 0) for p in quantized_pixels]
+    return color_to_id, bytes(pds_entries)
 
-    # RLE Kompression nach BD-ROM Spezifikation
-    rle_data = encode_rle(remapped_pixels, img_w, img_h)
 
-    return img_w, img_h, bytes(pds_entries), rle_data
+def render_subtitle_image(
+    text: str,
+    font_size: int = 48,
+    outline_size: int = 3,
+    squeeze: float = 1.0,
+    hdr_white: Optional[float] = None
+) -> Tuple[int, int, bytes, bytes]:
+    """Ein Text als (img_w, img_h, pds_payload_bytes, rle_data_bytes); siehe render_text_pixels und build_palette."""
+    img_w, img_h, pixels = render_text_pixels(text, font_size, outline_size, squeeze)
+    color_to_id, pds_entries = build_palette([pixels], hdr_white)
+    return img_w, img_h, pds_entries, encode_rle([color_to_id.get(p, 0) for p in pixels], img_w, img_h)
+
+
+def object_position(align: int, size: Tuple[int, int], canvas: Tuple[int, int], margin: int) -> Tuple[int, int]:
+    """Linke obere Ecke eines Untertitel-Bilds, auf gerade Zahlen ausgerichtet. margin: Abstand oben und unten; links
+    und rechts bleiben SIDE_MARGIN_SHARE der Breite frei."""
+    (img_w, img_h), (canvas_w, canvas_h) = size, canvas
+    side = int(canvas_w * SIDE_MARGIN_SHARE)
+    x = {1: side, 0: canvas_w - img_w - side}.get(align % 3, (canvas_w - img_w) // 2)
+    y = canvas_h - img_h - margin if align <= 3 else (canvas_h - img_h) // 2 if align <= 6 else margin
+    y = min(y, canvas_h - img_h)
+    return (max(0, x) // 2) * 2, (max(0, y) // 2) * 2
+
+
+def _overlap(a: Tuple[int, int, int, int], b: Tuple[int, int, int, int]) -> bool:
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
 
 
 def build_sup_cue_bytes(
@@ -331,12 +450,30 @@ def build_sup_cue_bytes(
     canvas: Tuple[int, int] = DEFAULT_CANVAS,
     outline_size: int = BASE_OUTLINE,
     squeeze: float = 1.0,
+    hdr_white: Optional[float] = None,
+    align: int = BOTTOM_CENTER
+) -> bytes:
+    """Ein einzelner Untertitel mit Ein- und Ausblendung, siehe build_sup_scene_bytes."""
+    return build_sup_scene_bytes(Scene(start_sec, end_sec, ((align, text),), True), comp_num, font_size,
+                                 bottom_margin, fps, canvas, outline_size, squeeze, hdr_white)
+
+
+def build_sup_scene_bytes(
+    scene: Scene,
+    comp_num: int = 0,
+    font_size: int = 48,
+    margin: int = 70,
+    fps: float = 23.976,
+    canvas: Tuple[int, int] = DEFAULT_CANVAS,
+    outline_size: int = BASE_OUTLINE,
+    squeeze: float = 1.0,
     hdr_white: Optional[float] = None
 ) -> bytes:
     """
-    Erzeugt die kompletten Binärdaten für eine Untertitel-Einblendung und
-    die anschließende Ausblendung im .sup Format. canvas ist die Untertitel-Fläche (pgs_canvas).
+    Erzeugt die kompletten Binärdaten für eine Einblendung (ein oder zwei Texte) und, wenn scene.clear, die
+    anschließende Ausblendung im .sup Format. canvas ist die Untertitel-Fläche (pgs_canvas).
     """
+    start_sec, end_sec = scene.start, scene.end
     start_pts = int(round(start_sec * 90000))
     end_pts = int(round(end_sec * 90000))
     canvas_w, canvas_h = canvas
@@ -344,21 +481,25 @@ def build_sup_cue_bytes(
     # Zu lange Zeilen: Schrift verkleinern, bis das Bild mit Rand auf die Fläche passt (ein Bild breiter als die
     # Fläche verwirft der Player)
     max_w = int(canvas_w * (1 - 2 * SIDE_MARGIN_SHARE))
-    size = font_size
-    while True:
-        img_w, img_h, pds_bytes, rle_data = render_subtitle_image(text, font_size=size, outline_size=outline_size,
-                                                                  squeeze=squeeze, hdr_white=hdr_white)
-        if img_w <= max_w or size <= 12:
-            break
-        size = max(12, int(size * 0.9))
 
-    # Zentriert am unteren Bildschirmrand platzieren
-    x = max(0, (canvas_w - img_w) // 2)
-    y = max(0, canvas_h - img_h - bottom_margin)
+    def render(texts):
+        images, rects = [], []
+        for align, text in texts:
+            size = font_size
+            while True:
+                img_w, img_h, pixels = render_text_pixels(text, size, outline_size, squeeze, align)
+                if (img_w <= max_w and img_h <= canvas_h) or size <= 12:
+                    break
+                size = max(12, int(size * 0.9))
+            images.append(pixels)
+            rects.append((*object_position(align, (img_w, img_h), canvas, margin), img_w, img_h))
+        return images, rects
 
-    # Koordinaten auf gerade Zahlen ausrichten
-    x = (x // 2) * 2
-    y = (y // 2) * 2
+    images, rects = render(scene.texts)
+    if len(rects) > 1 and _overlap(rects[0], rects[1]):
+        # Fenster dürfen sich nicht überschneiden: dann alles untereinander unten in die Mitte
+        images, rects = render(((BOTTOM_CENTER, "\n".join(text for _align, text in scene.texts)),))
+    color_to_id, pds_bytes = build_palette(images, hdr_white)
 
     out = bytearray()
 
@@ -373,18 +514,20 @@ def build_sup_cue_bytes(
     pcs_payload.append(0x80) # Composition State: Epoch Start
     pcs_payload.append(0x00) # Palette update flag
     pcs_payload.append(0x00) # Palette ID
-    pcs_payload.append(1)    # 1 Composition Object
-    pcs_payload.extend(struct.pack(">H", 0)) # Object ID 0
-    pcs_payload.append(0)    # Window ID 0
-    pcs_payload.append(0)    # Cropped flag (False)
-    pcs_payload.extend(struct.pack(">HH", x, y))
+    pcs_payload.append(len(rects))    # Composition Objects (1 oder 2), jedes in seinem eigenen Fenster
+    for n, (x, y, _w, _h) in enumerate(rects):
+        pcs_payload.extend(struct.pack(">H", n)) # Object ID
+        pcs_payload.append(n)    # Window ID
+        pcs_payload.append(0)    # Cropped flag (False)
+        pcs_payload.extend(struct.pack(">HH", x, y))
     out.extend(make_sup_segment(start_pts, start_pts, 0x16, pcs_payload))
 
     # WDS (Window Definition Segment, 0x17)
     wds_payload = bytearray()
-    wds_payload.append(1) # 1 Window
-    wds_payload.append(0) # Window ID 0
-    wds_payload.extend(struct.pack(">HHHH", x, y, img_w, img_h))
+    wds_payload.append(len(rects)) # Windows
+    for n, rect in enumerate(rects):
+        wds_payload.append(n) # Window ID
+        wds_payload.extend(struct.pack(">HHHH", *rect))
     out.extend(make_sup_segment(start_pts, start_pts, 0x17, wds_payload))
 
     # PDS (Palette Definition Segment, 0x14)
@@ -392,22 +535,15 @@ def build_sup_cue_bytes(
     out.extend(make_sup_segment(start_pts, start_pts, 0x14, pds_payload))
 
     # ODS (Object Definition Segment, 0x15)
-    ods_payload = bytearray()
-    ods_payload.extend(struct.pack(">H", 0)) # Object ID 0
-    ods_payload.append(0) # Version 0
-    ods_payload.append(0xC0) # Sequence Descriptor: First & Last in sequence
-    ods_data_len = 4 + len(rle_data)
-    ods_payload.extend(bytes([
-        (ods_data_len >> 16) & 0xFF,
-        (ods_data_len >> 8) & 0xFF,
-        ods_data_len & 0xFF
-    ]))
-    ods_payload.extend(struct.pack(">HH", img_w, img_h))
-    ods_payload.extend(rle_data)
-    out.extend(make_sup_segment(start_pts, start_pts, 0x15, ods_payload))
+    for n, (pixels, (_x, _y, img_w, img_h)) in enumerate(zip(images, rects)):
+        rle_data = encode_rle([color_to_id.get(p, 0) for p in pixels], img_w, img_h)
+        for payload in ods_payloads(n, img_w, img_h, rle_data):
+            out.extend(make_sup_segment(start_pts, start_pts, 0x15, payload))
 
     # END (End of Display Set, 0x80)
     out.extend(make_sup_segment(start_pts, start_pts, 0x80, b""))
+    if not scene.clear:          # die nächste Szene beginnt genau hier und ersetzt das Bild
+        return bytes(out)
 
     # -------------------------------------------------------------------------
     # 2. CLEAR DISPLAY SET: Untertitel ausblenden (end_pts)
@@ -452,7 +588,7 @@ def convert_srt_to_sup(
     scale = canvas[1] / 1080
     if font_size is None:
         font_size = max(12, round(BASE_FONT_SIZE * scale))
-    bottom_margin = round(BASE_BOTTOM_MARGIN * scale)
+    margin = round(BASE_MARGIN * scale)
     outline_size = max(1, round(BASE_OUTLINE * scale))
     squeeze = pgs_squeeze(width, height, sar)
     if log_callback:
@@ -470,15 +606,13 @@ def convert_srt_to_sup(
 
     os.makedirs(os.path.dirname(os.path.abspath(sup_path)), exist_ok=True)
     with open(sup_path, "wb") as f_out:
-        for idx, (start_sec, end_sec, text) in enumerate(cues):
+        for idx, scene in enumerate(build_timeline(cues)):
             comp_num = (idx * 2) & 0xFFFF
-            cue_bytes = build_sup_cue_bytes(
-                text=text,
-                start_sec=start_sec,
-                end_sec=end_sec,
+            cue_bytes = build_sup_scene_bytes(
+                scene,
                 comp_num=comp_num,
                 font_size=font_size,
-                bottom_margin=bottom_margin,
+                margin=margin,
                 fps=fps,
                 canvas=canvas,
                 outline_size=outline_size,

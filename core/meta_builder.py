@@ -6,6 +6,12 @@ from typing import Optional
 from modules.subtitles.srt_to_sup import convert_srt_to_sup
 from core.disc_model import HEVC_EXTENSIONS
 
+# PCR auf eigener PID 0x1001 und Ton-PES mit 0xFD (v1.50.0-beta.8), wie bei multiAVCHD und unseren Menüs. Ohne die
+# Optionen legt tsMuxeR 2.7 den PCR auf die Video-PID 0x1011, nennt in der Clip-Info aber trotzdem 0x1001: Der Panasonic
+# DMP-BDT111 fand keinen Takt, Filme ruckelten oder starteten nicht.
+STREAM_OPTIONS = "--no-pcr-on-video-pid --new-audio-pes"
+
+
 class MetaBuilder:
     def __init__(self, project_state):
         self.state = project_state
@@ -137,7 +143,7 @@ class MetaBuilder:
     def generate_title_meta_content(self, title, sup_dir: Optional[str] = None) -> str:
         lines = []
         # Ultra HD Blu-ray (UHD-Plan): tsMuxeR schreibt die Disc in Version 3 (index, MovieObject, Playlist, Clip)
-        muxopt = "MUXOPT --blu-ray-v3" if getattr(self.state, "uhd", False) else "MUXOPT --blu-ray"
+        muxopt = f"MUXOPT {STREAM_OPTIONS} " + ("--blu-ray-v3" if getattr(self.state, "uhd", False) else "--blu-ray")
         
         # Disc-Name (Label) hinzufügen
         if getattr(self.state, "project_name", None):
@@ -221,7 +227,7 @@ class MetaBuilder:
 
     def generate_extra_meta_content(self, sup_dir: Optional[str] = None) -> str:
         lines = []
-        muxopt = "MUXOPT --blu-ray"
+        muxopt = f"MUXOPT {STREAM_OPTIONS} --blu-ray"
         lines.append(muxopt)
 
         fps_str = self._get_fps_str(video_path=self.state.video_extra)

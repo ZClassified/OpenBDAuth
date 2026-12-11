@@ -6,6 +6,7 @@ Blu-ray-Medium – aus den Formatzeilen im Quelltext (drive_mgt.c). Ist xorriso 
 OPENBDAUTH_TEST_XORRISO angegeben), brennt ein Test wirklich: auf ein Pseudo-Laufwerk (Datei) und vergleicht."""
 
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -348,6 +349,44 @@ class TestEjectAndMountedDrive(unittest.TestCase):
         with mock.patch.object(linux, "sysfs_drives", side_effect=lambda: real(root)), \
                 mock.patch.object(linux, "mount_points", side_effect=lambda dev: mounted.get(dev, [])):
             self.assertEqual([d.device for d in self.backend.list_drives()], ["/dev/sr0"])
+
+
+class TestWriteSpeeds(unittest.TestCase):
+    """Schreibstufen nennt xorriso nur für das Ausgabelaufwerk (Protokolle des Testers bis 1.50.0-beta.7)."""
+
+    def setUp(self):
+        self.backend = linux.LinuxBackend()
+        self.backend._xorriso = "xorriso"
+        self.calls = []
+
+    def answer(self, toc):
+        read_only = re.sub(r"^Write speed.*\n", "", toc, flags=re.M) + "Read speed   :  26976k ,  6.0xB\n"
+
+        def fake(*args, **kw):
+            self.calls.append(args)
+            return toc if "-outdev" in args else read_only
+        self.backend._x = fake
+        return self.backend.media_info(Drive(key="/dev/sr0", name="ASUS", device="/dev/sr0"))
+
+    def test_asked_as_output_drive(self):
+        self.assertEqual(self.answer(TOC_BD_R_BLANK).speeds, ["6x"])
+        self.assertEqual(self.answer(TOC_BD_RE_USED).speeds, ["2x", "4x"])
+        for args in self.calls:
+            self.assertIn("shared:readonly", args)          # die Abfrage darf nie schreiben
+
+    def test_written_disc_is_not_asked(self):
+        media = self.answer("Media current: BD-ROM\nMedia status : is written , is closed\n"
+                            "Media blocks : 48183616 readable , 0 writable , 48183616 overall\n")
+        self.assertEqual(media.speeds, [])
+        self.assertEqual(len(self.calls), 1)
+
+    def test_failed_speed_query_keeps_the_media(self):
+        def fake(*args, **kw):
+            if "-outdev" in args:
+                raise linux.subprocess.TimeoutExpired("xorriso", 60)
+            return TOC_BD_R_BLANK
+        self.backend._x = fake
+        self.assertTrue(self.backend.media_info(Drive(key="x", name="x", device="/dev/sr0")).blank)
 
 
 class TestJobLogsEject(unittest.TestCase):
