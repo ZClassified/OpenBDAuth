@@ -27,6 +27,7 @@ class MediaTitle:
         self.warnings_acknowledged: bool = False
         self.start_audio: int = 0      # Tonspur beim Start (ab 1); 0 = der Player entscheidet (v1.41, vom Export-Adapter)
         self.start_subtitle: int = 0   # Untertitel beim Start, ebenso
+        self.subtitle_align: int = 2   # Position der SRT-Untertitel ohne eigene Angabe (FilmNode.subtitle_align)
 
     def to_dict(self) -> dict:
         return {

@@ -25,7 +25,7 @@ from core.disc_edit import TRACK_AUDIO, TRACK_SUBTITLE, tracks, start_track
 from core.disc_rules import button_label, language_display_name, starts_3d_film
 from core.disc_model import (
     BUTTON_NAV, BUTTON_CHAPTER, BUTTON_AUDIO, BUTTON_SUBTITLE,
-    FILM_COLORS, STYLE_TEXT, STYLE_SHAPE,
+    FILM_COLORS, STYLE_TEXT, STYLE_SHAPE, SUBTITLE_ALIGNS,
 )
 from modules.button_shapes import SHAPES, MIN_SIZE
 from core.chapter_time import is_valid_chapter_time, next_chapter_time
@@ -342,6 +342,34 @@ class _StartTrackRow(QWidget):
         self.combo.setToolTip(tip)
 
 
+class _SubtitlePositionRow(QWidget):
+    """„Position“ unter „Beim Start“ (v1.50): wo die Untertitel aus SRT-Dateien stehen. Fertige SUP-Dateien sind Bilder
+    mit fester Position; gibt es nur solche, ist die Wahl gesperrt."""
+
+    def __init__(self, page: "FilmPage"):
+        super().__init__()
+        self.page = page
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.label = QLabel()
+        self.combo = QComboBox()
+        self.combo.setMinimumWidth(60)
+        self.combo.activated.connect(
+            lambda _i: self.page.controller.set_film_fields(self.page.node_id, "Position der Untertitel",
+                                                            subtitle_align=self.combo.currentData()))
+        row.addWidget(self.label)
+        row.addWidget(self.combo, stretch=1)
+
+    def refresh(self, film):
+        self.setVisible(bool(film.subtitle_tracks))
+        has_srt = any(str(track.path or "").lower().endswith(".srt") for track in film.subtitle_tracks)
+        self.setEnabled(has_srt)
+        _fill_combo(self.combo, [(align, self.page.t(f"studio_sub_pos_{align}")) for align in SUBTITLE_ALIGNS],
+                    film.subtitle_align)
+        self.label.setText(self.page.t("studio_sub_pos"))
+        self.setToolTip(self.page.t("studio_sub_pos_tip" if has_srt else "studio_sub_pos_sup_tip"))
+
+
 class FilmPage(_Page):
     def __init__(self, inspector):
         super().__init__(inspector)
@@ -417,8 +445,10 @@ class FilmPage(_Page):
         self.btn_sub.clicked.connect(lambda: self._pick(SUB_FILTER, lambda p: importer.add_subtitle(self.node_id, p),
                                                         multiple=True))
         self.start_sub = _StartTrackRow(self, TRACK_SUBTITLE)
+        self.sub_position = _SubtitlePositionRow(self)
         self.card_subs.layout_.addWidget(self.sub_list)
         self.card_subs.layout_.addWidget(self.start_sub)
+        self.card_subs.layout_.addWidget(self.sub_position)
         self.card_subs.layout_.addWidget(self.btn_sub, alignment=Qt.AlignLeft)
         layout.addWidget(self.card_subs)
 
@@ -537,6 +567,7 @@ class FilmPage(_Page):
         self.sub_list.refresh(film)
         self.start_audio.refresh(film)
         self.start_sub.refresh(film)
+        self.sub_position.refresh(film)
         self._refresh_chapters(film)
         project = self.controller.project
         end, next_film = project.menu(film.end_target), project.film(film.end_target)

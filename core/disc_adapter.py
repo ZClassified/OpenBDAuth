@@ -17,7 +17,7 @@ from core.translations import tr
 from core.disc_model import (
     DiscProject, FilmNode, MenuNode, MenuButton,
     BUTTON_NAV, BUTTON_CHAPTER, BUTTON_AUDIO, BUTTON_SUBTITLE,
-    DPAD_DIRECTIONS, STYLE_SHAPE, ButtonStyle,
+    DPAD_DIRECTIONS, STYLE_SHAPE, SUBTITLE_ALIGNS, ButtonStyle,
 )
 from core.disc_rules import Source, check_connection, button_label, resolve_content, is_subtitle_off, has_target, \
     start_chain_problems, starts_3d_film
@@ -402,6 +402,7 @@ def _film_to_title(film: FilmNode):
     title.warnings_acknowledged = film.warnings_acknowledged
     title.start_audio = _track_number(film.audio_index(film.start_audio))
     title.start_subtitle = _track_number(film.subtitle_index(film.start_subtitle))
+    title.subtitle_align = film.subtitle_align if film.subtitle_align in SUBTITLE_ALIGNS else SUBTITLE_ALIGNS[0]
     return title
 
 

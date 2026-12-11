@@ -53,16 +53,20 @@ RELEASES: Tuple[Release, ...] = (
                 "Filme laufen jetzt auch auf strengen Playern, auf denen sie bisher ruckelten oder nicht starteten, zum "
                 "Beispiel auf dem Panasonic DMP-BDT111.",
                 "Untertitel aus SRT-Dateien stehen jetzt dort, wo die Datei es vorgibt, zum Beispiel mit {\\an8} oben.",
+                "Am Film lässt sich einstellen, ob Untertitel aus SRT-Dateien unten oder oben stehen.",
                 "Überschneiden sich zwei Untertitel, sind beide zu sehen. Bisher verschwand der zweite zu früh.",
                 "Untertitel mit drei oder mehr langen Zeilen brechen den Export nicht mehr ab.",
+                "Auf einer Ultra HD Blu-ray dürfen jetzt HDR- und SDR-Filme zusammen liegen.",
                 "Unter Linux lässt sich die Brenngeschwindigkeit jetzt wirklich auswählen.",
             )),
             en=Notes("Movies on strict players, subtitles at the top", (
                 "Movies now also play on strict players where they used to stutter or did not start, for example the "
                 "Panasonic DMP-BDT111.",
                 "Subtitles from SRT files now appear where the file puts them, for example at the top with {\\an8}.",
+                "For each movie you can choose whether subtitles from SRT files appear at the bottom or the top.",
                 "When two subtitles overlap, both are shown. Before, the second one disappeared too early.",
                 "Subtitles with three or more long lines no longer stop the export.",
+                "An Ultra HD Blu-ray can now hold HDR and SDR movies together.",
                 "On Linux the burning speed can now really be chosen.",
             ))),
     Release("1.50.0-beta.7", "2026-12-10",

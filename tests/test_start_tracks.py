@@ -257,6 +257,26 @@ class TestInspector(InspectorCase):
         self.assertIsNone(self.project.films[0].start_subtitle)
         self.assertEqual(row.combo.currentData(), "")
 
+    def test_choose_subtitle_position(self):
+        film = self.project.films[0]
+        film.subtitle_tracks[0].path = "a.srt"
+        self._select_node(film.id)
+        page = self.win.inspector.film_page
+        page.load(film.id)
+        row = page.sub_position
+        self.assertTrue(row.isVisibleTo(page) and row.isEnabledTo(page))
+        self.assertEqual(row.combo.currentData(), 2)
+        steps = self.ctrl.undo_stack.count()
+        choose(row.combo, 8)
+        self.assertEqual(self.project.films[0].subtitle_align, 8)
+        self.assertEqual(self.ctrl.undo_stack.count(), steps + 1)
+        self.ctrl.undo_stack.undo()
+        self.assertEqual(row.combo.currentData(), 2)
+        for track in self.project.films[0].subtitle_tracks:         # fertige Bilder: Position steht fest
+            track.path = "a.sup"
+        page.load(film.id)
+        self.assertFalse(row.isEnabledTo(page))
+
     def test_many_tracks_are_not_squeezed(self):
         """Viele Spuren auf einmal: Jede Zeile behält ihre Höhe, der Rest wird gescrollt."""
         self.win.resize(1500, 900)

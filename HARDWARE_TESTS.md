@@ -11,11 +11,11 @@ Letzte Version, mit der eine Funktion auf dem Gerät bestätigt wurde.
 
 | Player | Baujahr | Zuletzt getestet | Filme 2D | Filme 3D | Menü | Menüseiten wechseln | Kapitelsprung | Ton-/Untertitelwahl im Menü | Ultra HD Blu-ray |
 |---|---|---|---|---|---|---|---|---|---|
-| Sony UBP-X700 | 2018 | v1.40.1 | ✅ v1.13.0 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, Kapitel- und Untertitelmenü, Menü und Untertitel über HDR10, BD-RE; Version 3 aus dem Programm) |
+| Sony UBP-X700 | 2018 | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.50.0-beta.8 (HDR10- und SDR-Film auf einer Disc); v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, Kapitel- und Untertitelmenü, Menü und Untertitel über HDR10, BD-RE; Version 3 aus dem Programm) |
 | LG UP970 (Linux-Tester) | – | v1.50.0-beta.2 | – | – | ✅ v1.50.0-beta.2 (einfache Menüs) | – | – | – | ✅ v1.50.0-beta.2 (BD-25, 60 Mbit/s, 3 Tonspuren; unter Linux gebrannt) |
 | Sony BDP-S4200 | 2014 | v1.18.1 | ✅ v1.17.7 | ✅ v1.4.0 | ✅ v1.18.1 (7 Menüs; Filmende im Extras-Menü, Trailer vor dem Menü) | ✅ v1.17.7 (zwischen 7 Menü-Playlists) | ✅ v1.17.7 | ✅ v1.17.7 (Ton und Untertitel) | – |
 | Sony PlayStation 3 | – | v1.9.7 | ⚠ v1.9.7 (kein Ton) | – | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 (Untertitel an/aus; Ton nicht prüfbar) | – |
-| Panasonic DMP-BDT111EG | – | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 (bis beta.7 ❌: ruckelten oder starteten nicht) | ❌ bleibt stehen (vor v1.50.0-beta.8, Nachtest offen) | ✅ v1.50.0-beta.8 | ✅ v1.17.7 | ✅ v1.17.7 | – (Startspuren ✅ v1.50.0-beta.8) | – |
+| Panasonic DMP-BDT111EG | – | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 (bis beta.7 ❌: ruckelten oder starteten nicht) | ✅ v1.50.0-beta.8 (bis beta.7 ❌) | ✅ v1.50.0-beta.8 | ✅ v1.17.7 | ✅ v1.17.7 | – (Startspuren ✅ v1.50.0-beta.8) | – |
 
 Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwiesen (siehe Changelog); eine Disc, die dort läuft, gilt als robust. Vorrang haben aber aktuelle Player: Korrekturen für den Panasonic nur, wenn sie die Disc näher an Norm und tsMuxeR bringen, und immer mit Gegenprobe auf dem Sony.
 
@@ -39,6 +39,28 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 
 ## Testläufe (neueste zuerst)
 
+### 2026-12-11 · v1.50.0-beta.8 (Entwicklungsstand) · `3D_BETA8.iso` · 3D läuft auf dem Panasonic
+
+- **Inhalt:** Hauptmenü mit drei Filmen aus derselben Aufnahme. 1: 3D, neues Format (PCR auf `0x1001`). 2: 3D, altes Format (PCR auf `0x1011`/`0x1012`) als Gegenprobe. 3: 2D. Start-Untertitel abwechselnd unten und oben. BD-RE mit OpenBDAuth (IMAPI2, 2x) im MATSHITA BD-MLT UJ272 S, geprüft: gleich der ISO.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Panasonic DMP-BDT111EG | nicht erfasst | ✅ Filme 1 und 3 | 3D im neuen Format und 2D laufen ohne Ruckeln. |
+| Panasonic DMP-BDT111EG | nicht erfasst | ❌ Film 2 | Altes Format: ruckelt stark, wie erwartet. |
+
+- **Folgerung:** Auch das 3D-Problem auf dem Panasonic lag am PCR und ist behoben. Offen: 3D im neuen Format auf dem Sony UBP-X700.
+
+### 2026-12-11 · v1.50.0-beta.8 (Entwicklungsstand) · `UHD_BETA8.iso` · HDR10- und SDR-Film auf einer UHD-Disc
+
+- **Inhalt:** Hauptmenü mit zwei Filmen in 2160p25, je 33 s, rund 57 Mbit/s, neues Format (PCR auf `0x1001`). 1: HDR10, SRT mit Positionen und gleichzeitigen Untertiteln, Start-Untertitel. 2: SDR BT.709, Start-Ton Spur 2 und Start-Untertitel Spur 2. Die Sperre der Vorprüfung gegen gemischte Dynamikbereiche wurde für den Test umgangen. BD-RE mit OpenBDAuth (IMAPI2, 2x) im MATSHITA BD-MLT UJ272 S, geprüft: gleich der ISO.
+- **Brennen:** Der erste Versuch brach beim Löschen ab (IMAPI2 `0xC0AA0301` nach 3 s), die Disc blieb unverändert lesbar. Der zweite Versuch lief ohne Änderung durch. Ursache unbekannt, beim nächsten Brand nicht wieder aufgetreten.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Sony UBP-X700 | nicht erfasst | ✅ | Läuft wie erwartet. |
+
+- **Folgerung:** Gemischte Discs sind möglich (UHD-Plan, Phase 0.9); die Vorprüfung warnt nur noch.
+
 ### 2026-12-11 · v1.50.0-beta.8 (Entwicklungsstand) · `BETA8_TEST2.iso` · Filme laufen auf dem Panasonic
 
 - **Anlass:** `UT_TEST_BETA8.iso` (unten) zeigte auf dem Panasonic das Menü, startete aber keinen Film. Eine 2017 mit multiAVCHD gebaute Disc spielt dort problemlos. Im Vergleich der Streams: multiAVCHD und unsere Menüs haben den PCR auf `0x1001`, wie in der Clip-Info angegeben; unsere Filme hatten ihn auf der Video-PID `0x1011`, dazu Ton-PES mit `0xBD` statt `0xFD`.
@@ -48,8 +70,9 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 |---|---|---|---|
 | Panasonic DMP-BDT111EG | nicht erfasst | ✅ Filme 1–4 | Laufen ohne Ruckeln. Untertitel-Positionen, Start-Untertitel und Start-Ton wie erwartet. |
 | Panasonic DMP-BDT111EG | nicht erfasst | ❌ Film 5 | Altes Format: läuft nicht, wie erwartet. |
+| Sony UBP-X700 | nicht erfasst | ✅ | Alle fünf Filme laufen, neues und altes Format. |
 
-- **Folgerung:** Ursache des seit 2026-09-29 offenen Filmproblems gefunden und behoben. Offen: Gegenprobe des neuen Formats auf dem Sony UBP-X700, 3D-Filme und Ultra HD.
+- **Folgerung:** Ursache des seit 2026-09-29 offenen Filmproblems gefunden und behoben. Ultra HD siehe `UHD_BETA8.iso`, 3D siehe `3D_BETA8.iso`.
 
 ### 2026-12-11 · v1.50.0-beta.8 (Entwicklungsstand) · `UT_TEST_BETA8.iso` · Untertitel-Positionen und Startspuren
 

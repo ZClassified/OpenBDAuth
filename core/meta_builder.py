@@ -3,7 +3,7 @@ import os
 import re
 import tempfile
 from typing import Optional
-from modules.subtitles.srt_to_sup import convert_srt_to_sup
+from modules.subtitles.srt_to_sup import BOTTOM_CENTER, convert_srt_to_sup
 from core.disc_model import HEVC_EXTENSIONS
 
 # PCR auf eigener PID 0x1001 und Ton-PES mit 0xFD (v1.50.0-beta.8), wie bei multiAVCHD und unseren Menüs. Ohne die
@@ -108,6 +108,9 @@ class MetaBuilder:
         hdr_white = self._subtitle_hdr_white(title)
         if hdr_white:
             safe_base += f"_hdr{hdr_white}"          # eigene Datei: dieselbe SRT kann auch an einem SDR-Film hängen
+        align = getattr(title if title is not None else self.state, "subtitle_align", BOTTOM_CENTER)
+        if align != BOTTOM_CENTER:
+            safe_base += f"_pos{align}"                # ebenso: dieselbe SRT an Filmen mit anderer Position
         if lang and lang.lower() not in safe_base.lower() and lang.lower() != "und":
             sup_file = os.path.join(sup_dir, f"{safe_base}_{lang}.sup")
         else:
@@ -128,7 +131,8 @@ class MetaBuilder:
                 video_size = None
             sar = details.get("sar")
 
-        convert_srt_to_sup(sub_path, sup_file, fps=fps_val, video_size=video_size, sar=sar, hdr_white=hdr_white)
+        convert_srt_to_sup(sub_path, sup_file, fps=fps_val, video_size=video_size, sar=sar, hdr_white=hdr_white,
+                           align=align)
         return self._format_path(sup_file)
 
     def _subtitle_hdr_white(self, title) -> Optional[int]:

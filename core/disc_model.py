@@ -71,6 +71,11 @@ class Track:
     extra: Dict[str, object] = field(default_factory=dict)  # weitere Felder aus Alt-Projekten unverändert mitführen
 
 
+# Wählbare Positionen wie auf dem Ziffernblock: unten und oben, jeweils Mitte, links, rechts. Die Bildmitte (4–6) gibt es
+# nur über {\an…} in der SRT-Datei.
+SUBTITLE_ALIGNS = (2, 1, 3, 8, 7, 9)
+
+
 @dataclass
 class FilmNode:
     id: str
@@ -90,6 +95,7 @@ class FilmNode:
     dismissed_hints: List[str] = field(default_factory=list)
     start_audio: Optional[str] = None      # v1.41: Spur-ID, mit der der Film startet; None = der Player entscheidet
     start_subtitle: Optional[str] = None   # ebenso für Untertitel (eingeschaltet)
+    subtitle_align: int = 2                # v1.50: Position der SRT-Untertitel ohne eigene Angabe (SUBTITLE_ALIGNS)
 
     @property
     def is_3d(self) -> bool:

@@ -9,13 +9,18 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Filme auf strengen Playern
 
-- **Fehler behoben – Filme ruckelten oder starteten nicht (Panasonic DMP-BDT111, offen seit v1.8.8):** tsMuxeR legte den Takt (PCR) der Filme auf die Video-PID `0x1011`, nannte in der Clip-Info aber `0x1001`. Filme werden jetzt mit `--no-pcr-on-video-pid --new-audio-pes` gemuxt, wie die Menüs schon immer: PCR auf `0x1001`, Ton-PES mit `0xFD`. Gefunden durch Vergleich mit einer multiAVCHD-Disc, die auf dem Panasonic läuft. Gegenprobe auf derselben Disc: neues Format läuft, altes nicht. Gilt auch für Ultra HD und 3D (dort noch ohne Hardware-Test).
+- **Fehler behoben – Filme ruckelten oder starteten nicht (Panasonic DMP-BDT111, offen seit v1.8.8):** tsMuxeR legte den Takt (PCR) der Filme auf die Video-PID `0x1011`, nannte in der Clip-Info aber `0x1001`. Filme werden jetzt mit `--no-pcr-on-video-pid --new-audio-pes` gemuxt, wie die Menüs schon immer: PCR auf `0x1001`, Ton-PES mit `0xFD`. Gefunden durch Vergleich mit einer multiAVCHD-Disc, die auf dem Panasonic läuft. Gegenprobe auf derselben Disc: neues Format läuft, altes nicht. Auf dem Sony UBP-X700 laufen beide, dort auch Ultra HD im neuen Format. 3D läuft damit auf dem Panasonic ebenfalls.
+
+### Ultra HD Blu-ray
+
+- **HDR10- und SDR-Filme auf einer Disc** sind erlaubt. Die Vorprüfung weist nur noch darauf hin, dass der Fernseher beim Wechsel umschaltet; bisher verhinderte sie den Export. Geprüft auf dem Sony UBP-X700.
 
 ### Untertitel aus SRT-Dateien
 
 Anlass: Wunsch in Issue #2.
 
 - **Position:** `{\an1}` bis `{\an9}` (wie auf dem Ziffernblock, `{\an8}` = oben Mitte) und die alte Form `{\a6}` gelten jetzt. Bisher stand alles unten in der Mitte. Ohne Angabe bleibt die Datei byte-gleich.
+- **Position am Film:** Unter „Beim Start“ lässt sich für alle SRT-Untertitel eines Films wählen, ob sie unten oder oben stehen, jeweils in der Mitte, links oder rechts (Standard: unten, Mitte). Angaben in der SRT-Datei gehen vor. SUP-Dateien haben eine feste Position.
 - **Gleichzeitige Untertitel:** Überschneiden sich zwei Untertitel, sind beide zu sehen, an verschiedenen Stellen oder untereinander. Bisher löschte das Ausblenden des ersten auch den zweiten. Überschneidungen unter 0,1 s gelten als Ungenauigkeit.
 - **Fehler behoben:** Ab etwa drei vollen Textzeilen in einem Untertitel brach der Export ab (Bild größer als 64 KB). Große Bilder werden jetzt auf mehrere Segmente verteilt.
 

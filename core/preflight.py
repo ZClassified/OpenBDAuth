@@ -93,8 +93,8 @@ def run_preflight(project: DiscProject, check_files: bool = True) -> List[Issue]
     if project.settings.is_uhd:
         ranges = {(f.video_details or {}).get("dynamic_range") for f in project.films if f.is_hevc} - {None}
         if len(ranges) > 1:
-            # bis Phase 0.9 klärt, wie Fernseher und Menüs den Wechsel vertragen
-            add(ERROR, tr("pf_uhd_mixed_range", ranges=", ".join(tr(f"uhd_range_{r}") for r in sorted(ranges))),
+            # läuft (Sony UBP-X700, 2026-12-11); die Menüs folgen dem HDR10-Film (core/disc_adapter.py)
+            add(WARNING, tr("pf_uhd_mixed_range", ranges=", ".join(tr(f"uhd_range_{r}") for r in sorted(ranges))),
                 START_NODE_ID)
 
     if project.main_menu is not None:

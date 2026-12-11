@@ -30,13 +30,15 @@ class Preflight(unittest.TestCase):
         from core.disc_edit import add_film
         other = add_film(project, "Extra", (700.0, 300.0))
         other.video_base, other.video_details = "b_1080p.hevc", {"dynamic_range": "sdr709"}
-        errors = [i.message for i in preflight.run_preflight(project, check_files=False)
-                  if i.level == preflight.ERROR]
-        self.assertTrue(any("HDR10" in e and "SDR BT.709" in e for e in errors), errors)
+
+        def mixed(level):
+            return [i.message for i in preflight.run_preflight(project, check_files=False)
+                    if i.level == level and "HDR10" in i.message and "SDR BT.709" in i.message]
+        # seit der Prüfung auf dem Sony UBP-X700 nur noch eine Warnung, der Export ist möglich
+        self.assertEqual(len(mixed(preflight.WARNING)), 1)
+        self.assertEqual(mixed(preflight.ERROR), [])
         other.video_details = {"dynamic_range": "hdr10"}
-        errors = [i.message for i in preflight.run_preflight(project, check_files=False)
-                  if i.level == preflight.ERROR]
-        self.assertFalse(any("HDR10" in e and "SDR BT.709" in e for e in errors))
+        self.assertEqual(mixed(preflight.WARNING), [])
 
     def test_unchecked_warning(self):
         w = hevc_unchecked_warning("abgebrochen")

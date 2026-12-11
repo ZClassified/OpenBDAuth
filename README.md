@@ -83,7 +83,7 @@ You choose whether a project becomes a Blu-ray or an Ultra HD Blu-ray when you c
 - **Encoder:** x265 with fixed data rates (2160p: 25 to 60 Mbit/s). OpenBDAuth shows how much film fits on the disc and checks every result. Finished HEVC streams are used without re-encoding and checked as well
 - **Menus, chapters, audio and subtitles** work as on Blu-ray. On HDR10 discs, OpenBDAuth converts menus and `.srt` subtitles to HDR so they are not glaringly bright; the brightness is adjustable. Finished `.sup` subtitles stay unchanged and can look very bright over HDR
 - **Disc sizes:** BD-25, BD-50 and BD-100. BD-100 needs a burner with BDXL support
-- **Not supported:** Dolby Vision, HDR10+ and HLG. The dynamic range and color space of films are not converted, and all films on a disc must have the same dynamic range
+- **Not supported:** Dolby Vision, HDR10+ and HLG. The dynamic range and color space of films are not converted
 
 ### New versions
 
@@ -97,7 +97,7 @@ At startup, OpenBDAuth asks GitHub at most once a day whether a newer version is
 | Ultra HD video | HEVC elementary stream (`.hevc`, Main 10) | 10- or 12-bit video with correct color tags, ideally ProRes 422 or DNxHR HQX; 3840 × 2160, for 1080p also 1920 × 1080 |
 | 3D | `.264` + `.mvc` (23.976 / 24 fps) | Full-TAB 1920 × 2160 or Full-SBS 3840 × 1080, 23.976 / 24 fps |
 | Audio | AC-3, E-AC-3, DTS / DTS-HD, Dolby TrueHD, WAV (LPCM) | WAV, FLAC and other audio files (e.g. MP3, AAC); stereo, 5.1 and 7.1 |
-| Subtitles | `.srt` (own renderer), `.sup` (PGS) | – |
+| Subtitles | `.srt` (own renderer, selectable position), `.sup` (PGS) | – |
 | Chapters | DaVinci Resolve marker EDL (`.edl`) | – |
 
 Dolby TrueHD and DTS-HD tracks are passed through to the disc unchanged; OpenBDAuth does not encode them itself. Dolby Atmos and DTS:X inside such tracks are carried along as well, but have not been tested on hardware yet.

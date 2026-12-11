@@ -9,6 +9,10 @@ import struct
 import tempfile
 import unittest
 
+from core.disc_adapter import build_export_plan
+from core.disc_edit import add_film, starter_project
+from core.disc_model import DiscProject
+from core.meta_builder import MetaBuilder
 from modules.subtitles.srt_to_sup import (
     BOTTOM_CENTER, Cue, build_timeline, convert_srt_to_sup, ods_payloads, parse_alignment, parse_srt_file,
 )
@@ -125,6 +129,51 @@ class TestSup(unittest.TestCase):
         self.assertEqual(int.from_bytes(joined[:3], "big"), len(joined) - 3)
         self.assertEqual(joined[7:], rle)
         self.assertEqual([p[3] for p in ods_payloads(0, 8, 8, b"x")], [0xC0])
+
+
+    def test_position_of_the_film(self):
+        """Position am Film gilt für Zeilen ohne eigene Angabe; die Angabe in der Datei geht vor."""
+        srt = "1\n00:00:01,000 --> 00:00:02,000\nOhne\n\n2\n00:00:03,000 --> 00:00:04,000\n{\\an2}Mit\n"
+        top, _, bottom, _ = [rects for _pts, rects in self.convert(srt, align=8)]
+        self.assertLess(top[0][1] + top[0][3], 360)
+        self.assertGreater(bottom[0][1], 720)
+        self.assertEqual(self.convert(srt, align=2), self.convert(srt))
+
+    def test_wide_texts_at_the_top_stay_there(self):
+        line = "Eine ziemlich lange Zeile, die über die Mitte reicht"
+        sets = self.convert(f"1\n00:00:01,000 --> 00:00:05,000\n{line}\n\n"
+                            f"2\n00:00:01,000 --> 00:00:05,000\n{{\\an7}}{line}\n", align=8)
+        (rect,) = sets[0][1]
+        self.assertLess(rect[1] + rect[3], 540)
+
+
+class TestFilmPosition(unittest.TestCase):
+    def test_export_and_project_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            srt = os.path.join(tmp, "film.srt")
+            with open(srt, "w", encoding="utf-8") as f:
+                f.write("1\n00:00:01,000 --> 00:00:02,000\nText\n\n")
+            project = starter_project()
+            other = add_film(project, "Extra", (700.0, 300.0))
+            other.subtitle_align = 8
+            project = DiscProject.from_dict(project.to_dict())
+            self.assertEqual([f.subtitle_align for f in project.films], [2, 8])
+            state = build_export_plan(project).project_state
+            paths = [MetaBuilder(state)._ensure_sup_path(srt, lang="deu", sup_dir=tmp, title=t) for t in state.titles]
+            heights = []
+            for path in paths:                  # dieselbe SRT an beiden Filmen: zwei Dateien
+                with open(path, "rb") as f:
+                    heights.append(compositions(f.read())[0][1][0][1])
+            self.assertGreater(heights[0], 720)
+            self.assertLess(heights[1], 360)
+
+    def test_older_projects_and_wrong_values(self):
+        data = starter_project().to_dict()
+        del data["films"][0]["subtitle_align"]
+        project = DiscProject.from_dict(data)
+        self.assertEqual(project.films[0].subtitle_align, 2)
+        project.films[0].subtitle_align = 77
+        self.assertEqual(build_export_plan(project).project_state.titles[0].subtitle_align, 2)
 
 
 if __name__ == "__main__":

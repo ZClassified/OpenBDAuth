@@ -350,7 +350,7 @@ eigenen Prozess geprüft (Fortschritt, Abbrechen; `modules/prepare/checks.check_
 Hinweis mit severity „error“ (Vorprüfung blockiert, Bestätigen hilft nicht), Warnungen ein bestätigbarer Hinweis,
 ein Abbruch der Hinweis „nicht geprüft“. Dauer und Dynamikbereich gehen in die Kenndaten des Films. Ergebnisse aus
 Vorbereiten (dort schon geprüft) werden beim Übernehmen nicht noch einmal geprüft (Größe und Änderungszeit
-gleich). Vorprüfung: verschiedene Dynamikbereiche auf einer UHD-Disc vorerst ein Fehler (bis Phase 0.9). Tests:
+gleich). Vorprüfung: verschiedene Dynamikbereiche auf einer UHD-Disc nur noch eine Warnung (0.9 auf dem Sony UBP-X700 geprüft, 2026-12-11). Tests:
 `tests/test_hevc_import.py`.
 
 ## Phase 4 – Disc-Struktur Version 3

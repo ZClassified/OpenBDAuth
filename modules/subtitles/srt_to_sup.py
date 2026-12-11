@@ -9,7 +9,7 @@ Graphic Stream (PGS / SUP) Bitmaps um:
 - BT.709 YCbCrA Farbpalette mit Transparenz
 - BD-ROM Part 3 konformes RLE-Packing (PCS, WDS, PDS, ODS, END)
 - Position aus der SRT (v1.50.0-beta.8): {\an1}…{\an9} wie auf dem Ziffernblock ({\an8} = oben Mitte), auch die alte
-  Form {\a6}; ohne Angabe unten in der Mitte
+  Form {\a6}; ohne Angabe gilt die Position am Film (Standard: unten in der Mitte)
 - gleichzeitige Untertitel (z. B. Schild oben, Dialog unten) erscheinen zusammen, siehe build_timeline
 - Bild-Untertitel statt Text, weil tsMuxeR unter Windows ohne FreeType gebaut ist und Textuntertitel nicht rendert
 """
@@ -61,6 +61,7 @@ def parse_timestamp_to_seconds(ts_str: str) -> float:
 
 
 BOTTOM_CENTER = 2          # Ausrichtung wie auf dem Ziffernblock: 1–3 unten, 4–6 Mitte, 7–9 oben
+TOP_CENTER = 8
 
 # Alte SSA-Angabe {\a…}: 1–3 unten, +4 oben, +8 Mitte
 _LEGACY_ALIGN = {1: 1, 2: 2, 3: 3, 5: 7, 6: 8, 7: 9, 9: 4, 10: 5, 11: 6}
@@ -73,8 +74,8 @@ class Cue(NamedTuple):
     align: int = BOTTOM_CENTER
 
 
-def parse_alignment(text: str) -> int:
-    """Position aus den ASS-Angaben im SRT-Text; die erste gilt. Ohne Angabe unten in der Mitte."""
+def parse_alignment(text: str, default: int = BOTTOM_CENTER) -> int:
+    """Position aus den ASS-Angaben im SRT-Text; die erste gilt. Ohne Angabe default (Position des Films)."""
     for block in re.findall(r'\{[^}]*\}', text):
         match = re.search(r'\\an([1-9])(?!\d)', block)
         if match:
@@ -82,11 +83,11 @@ def parse_alignment(text: str) -> int:
         match = re.search(r'\\a(\d{1,2})(?!\d)', block)
         if match and int(match.group(1)) in _LEGACY_ALIGN:
             return _LEGACY_ALIGN[int(match.group(1))]
-    return BOTTOM_CENTER
+    return default
 
 
-def parse_srt_file(srt_path: str) -> List[Cue]:
-    """Liest eine .srt-Datei mit Encoding-Fallback ein."""
+def parse_srt_file(srt_path: str, default_align: int = BOTTOM_CENTER) -> List[Cue]:
+    """Liest eine .srt-Datei mit Encoding-Fallback ein. default_align: Position der Untertitel ohne eigene Angabe."""
     raw_content = None
     for enc in ["utf-8-sig", "utf-8", "cp1252", "latin-1"]:
         try:
@@ -129,7 +130,7 @@ def parse_srt_file(srt_path: str) -> List[Cue]:
             start_sec = parse_timestamp_to_seconds(start_str)
             end_sec = parse_timestamp_to_seconds(end_str)
             if end_sec > start_sec:
-                cues.append(Cue(start_sec, end_sec, clean_text, parse_alignment(text_str)))
+                cues.append(Cue(start_sec, end_sec, clean_text, parse_alignment(text_str, default_align)))
 
     return cues
 
@@ -497,8 +498,9 @@ def build_sup_scene_bytes(
 
     images, rects = render(scene.texts)
     if len(rects) > 1 and _overlap(rects[0], rects[1]):
-        # Fenster dürfen sich nicht überschneiden: dann alles untereinander unten in die Mitte
-        images, rects = render(((BOTTOM_CENTER, "\n".join(text for _align, text in scene.texts)),))
+        # Fenster dürfen sich nicht überschneiden: dann alles untereinander in die Mitte, oben nur, wenn beide oben sind
+        align = TOP_CENTER if all(a >= 7 for a, _text in scene.texts) else BOTTOM_CENTER
+        images, rects = render(((align, "\n".join(text for _align, text in scene.texts)),))
     color_to_id, pds_bytes = build_palette(images, hdr_white)
 
     out = bytearray()
@@ -574,7 +576,8 @@ def convert_srt_to_sup(
     log_callback: Optional[Callable[[str], None]] = None,
     video_size: Optional[Tuple[int, int]] = None,
     sar: Optional[str] = None,
-    hdr_white: Optional[float] = None
+    hdr_white: Optional[float] = None,
+    align: int = BOTTOM_CENTER
 ) -> str:
     """
     Konvertiert eine .srt-Datei vollständig in eine normgerechte .sup (PGS) Datei.
@@ -582,6 +585,7 @@ def convert_srt_to_sup(
     video_size (Breite, Höhe des Films) bestimmt die Untertitel-Fläche (pgs_canvas), sar bei SD die Stauchung der
     Schrift. Ohne video_size wie bis v1.40.0: 1920×1080. font_size gilt für die Fläche; ohne Angabe 48 px bei 1080,
     mit der Höhe skaliert.
+    align: Position der Untertitel ohne eigene Angabe in der SRT (Einstellung am Film).
     """
     width, height = video_size or (0, 0)
     canvas = pgs_canvas(width, height)
@@ -594,7 +598,7 @@ def convert_srt_to_sup(
     if log_callback:
         log_callback(f"Parse SRT: {os.path.basename(srt_path)}...")
 
-    cues = parse_srt_file(srt_path)
+    cues = parse_srt_file(srt_path, align)
     if not cues:
         # Erzeuge leere aber valide SUP-Datei, falls keine Cues vorhanden sind
         with open(sup_path, "wb") as f:
