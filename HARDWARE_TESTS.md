@@ -82,7 +82,8 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 |---|---|---|---|
 | Sony UBP-X700 | nicht erfasst | ✅ | Alle Positionen wie erwartet. Film 2 startet mit englischen Untertiteln, Film 3 ohne (wie im Player eingestellt), Film 4 mit Tonspur 2 und Untertiteln. |
 
-- **Samsung BD-E5300 (Nutzer, Issue #2, v1.41.0):** ❌ Dort erscheinen die Start-Untertitel nicht, mit einer Disc von tsMuxeR schon. Ursache offen.
+- **Samsung BD-E5300 (Nutzer, Issue #2):** ✅ Start-Untertitel (2026-12-12). Eine mit v1.50.0-beta.8 neu erstellte Disc startet mit dem gewählten Untertitel, ebenso alle vier Varianten von `TEST_DISC6.iso`. Die frühere Meldung zu v1.41.0 ließ sich damit nicht bestätigen; eine Änderung am Programm war nicht nötig.
+- **Samsung BD-E5300 (Nutzer, Issue #2, v1.50.0-beta.8):** ❌ SRT-Untertitel mit `{\an8}` erscheinen nicht, die ohne Angabe schon. Das gilt sowohl mit der Position „unten Mitte“ als auch mit „oben Mitte“ am Film, wo beide an derselben Stelle stehen. Vermutung: Die betroffenen Untertitel überschneiden sich zeitlich mit anderen; dort folgen Einblendungen ohne Ausblenden dazwischen aufeinander, was Sony und Panasonic zeigen (Film 1 oben). Ursache offen, Untertitel-Datei des Nutzers angefragt.
 
 ### 2026-12-11 · v1.50.0-beta.7 (Linux-Paket) · erste BD-100 beim Linux-Tester
 
