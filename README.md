@@ -93,7 +93,7 @@ At startup, OpenBDAuth asks GitHub at most once a day whether a newer version is
 
 | Type | Disc side (direct) | Prepare (converted) |
 |---|---|---|
-| Video | H.264 elementary stream (`.264`), `.m2ts` | anything ffmpeg reads (MP4, MOV, MKV, …) |
+| Video | H.264 elementary stream (`.264`), `.m2ts`/`.mts` (video only, e.g. from an AVCHD camcorder) | anything ffmpeg reads (MP4, MOV, MKV, …) |
 | Ultra HD video | HEVC elementary stream (`.hevc`, Main 10) | 10- or 12-bit video with correct color tags, ideally ProRes 422 or DNxHR HQX; 3840 × 2160, for 1080p also 1920 × 1080 |
 | 3D | `.264` + `.mvc` (23.976 / 24 fps) | Full-TAB 1920 × 2160 or Full-SBS 3840 × 1080, 23.976 / 24 fps |
 | Audio | AC-3, E-AC-3, DTS / DTS-HD, Dolby TrueHD, WAV (LPCM) | WAV, FLAC and other audio files (e.g. MP3, AAC); stereo, 5.1 and 7.1 |

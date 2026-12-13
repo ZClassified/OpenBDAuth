@@ -5,6 +5,14 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Video aus .m2ts und .mts
+
+- **Fehler behoben – Export brach mit `.m2ts`-Video ab (Issue #4, offen seit v1.32.0):** tsMuxeR meldete „For streams inside TS/M2TS container need track parameter“ und endete mit Code 4294967294. Die Meta-Datei nennt jetzt die PID der Videospur (`track=`), ermittelt mit ffprobe, sonst `0x1011`. Den Codec (H.264 oder HEVC) liest das Programm aus der Datei. Übernommen wird nur das Video; Ton und Untertitel im Container bleiben außen vor und kommen wie bisher als eigene Dateien dazu.
+- **`.mts`** (AVCHD-Camcorder) gilt jetzt wie `.m2ts` als Video.
+- **Tests:** `tests/test_m2ts_source.py` mit echten H.264- und HEVC-Dateien und einer Gegenprobe mit tsMuxeR.
+
 ## [1.50.0-beta.9] - 2026-12-11
 
 ### BD-100

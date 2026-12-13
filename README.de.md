@@ -93,7 +93,7 @@ Beim Start fragt OpenBDAuth höchstens einmal am Tag bei GitHub nach, ob es eine
 
 | Art | Disc-Seite (direkt) | Vorbereiten (wird umgewandelt) |
 |---|---|---|
-| Video | H.264-Elementarstrom (`.264`), `.m2ts` | alles, was ffmpeg liest (MP4, MOV, MKV, …) |
+| Video | H.264-Elementarstrom (`.264`), `.m2ts`/`.mts` (nur das Video, z. B. vom AVCHD-Camcorder) | alles, was ffmpeg liest (MP4, MOV, MKV, …) |
 | Ultra-HD-Video | HEVC-Elementarstrom (`.hevc`, Main 10) | Video mit 10 oder 12 Bit und richtiger Farbkennzeichnung, am besten ProRes 422 oder DNxHR HQX; 3840 × 2160, für 1080p auch 1920 × 1080 |
 | 3D | `.264` + `.mvc` (23,976 / 24 fps) | Full-TAB 1920 × 2160 oder Full-SBS 3840 × 1080, 23,976 / 24 fps |
 | Ton | AC-3, E-AC-3, DTS / DTS-HD, Dolby TrueHD, WAV (LPCM) | WAV, FLAC und weitere Tondateien (z. B. MP3, AAC); Stereo, 5.1 und 7.1 |

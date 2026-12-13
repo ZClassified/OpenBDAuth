@@ -38,7 +38,7 @@ from gui.studio.widgets import (
 )
 from gui.widgets.language_combo import LanguageComboBox
 
-VIDEO_FILTER = "AVC Video (*.264 *.h264 *.avc *.m2ts);;Alle Dateien (*.*)"
+VIDEO_FILTER = "AVC Video (*.264 *.h264 *.avc *.m2ts *.mts);;Alle Dateien (*.*)"
 MVC_FILTER = "MVC Video (*.mvc);;Alle Dateien (*.*)"
 AUDIO_FILTER = "Audio (*.ac3 *.eac3 *.ec3 *.dts *.dtshd *.truehd *.thd *.wav *.mp4);;Alle Dateien (*.*)"
 SUB_FILTER = "Untertitel (*.srt *.sup);;Alle Dateien (*.*)"

@@ -11,6 +11,9 @@ from core.disc_model import HEVC_EXTENSIONS
 # DMP-BDT111 fand keinen Takt, Filme ruckelten oder starteten nicht.
 STREAM_OPTIONS = "--no-pcr-on-video-pid --new-audio-pes"
 
+TS_CONTAINER_EXTENSIONS = (".m2ts", ".mts", ".ts")
+DEFAULT_TS_VIDEO_PID = 0x1011
+
 
 class MetaBuilder:
     def __init__(self, project_state):
@@ -78,6 +81,24 @@ class MetaBuilder:
         if fps_float.is_integer():
             return str(int(fps_float))
         return f"{fps_float:.3f}".rstrip('0').rstrip('.')
+
+    @classmethod
+    def _video_line(cls, video_path: str, fps_str: str) -> str:
+        """Zeile der Hauptvideospur. Aus .m2ts/.ts nimmt tsMuxeR eine Spur nur mit track=<PID> (Issue #4); der Codec
+        kommt dort aus der Datei, weil die Endung ihn nicht verrät."""
+        path = cls._format_path(video_path)
+        is_hevc = video_path.lower().endswith(HEVC_EXTENSIONS)
+        track = ""
+        if video_path.lower().endswith(TS_CONTAINER_EXTENSIONS):
+            from modules.video_tools import VideoTools
+            info = VideoTools().probe_ts_video_track(video_path)
+            # Ohne lesbare PID die übliche Blu-ray-Video-PID 0x1011
+            track = f", track={info.get('pid') or DEFAULT_TS_VIDEO_PID}"
+            is_hevc = str(info.get("codec_name", "")).lower() in ("hevc", "h265")
+        if is_hevc:
+            # HEVC (Ultra HD): insertSEI/contSPS gelten nur für H.264; HDR10 erkennt tsMuxeR aus den SEI
+            return f'V_MPEGH/ISO/HEVC, "{path}", fps={fps_str}{track}'
+        return f'V_MPEG4/ISO/AVC, "{path}", fps={fps_str}, insertSEI, contSPS{track}'
 
     def _get_fps_str(self, video_path: Optional[str] = None) -> str:
         """Gibt die Framerate als sauberen String für tsMuxeR zurück."""
@@ -169,12 +190,7 @@ class MetaBuilder:
 
         # 1. HAUPT-VIDEO (Track 1)
         if video_path:
-            base_path = self._format_path(video_path)
-            if video_path.lower().endswith(HEVC_EXTENSIONS):
-                # HEVC (Ultra HD): insertSEI/contSPS gelten nur für H.264; HDR10 erkennt tsMuxeR aus den SEI
-                lines.append(f'V_MPEGH/ISO/HEVC, "{base_path}", fps={fps_str}')
-            else:
-                lines.append(f'V_MPEG4/ISO/AVC, "{base_path}", fps={fps_str}, insertSEI, contSPS')
+            lines.append(self._video_line(video_path, fps_str))
         
         # 2. 3D-ERWEITERUNG (Track 2)
         if getattr(title, "video_mvc", None):
@@ -238,8 +254,7 @@ class MetaBuilder:
 
         # 1. EXTRAS VIDEO
         if self.state.video_extra:
-            base_path = self._format_path(self.state.video_extra)
-            lines.append(f'V_MPEG4/ISO/AVC, "{base_path}", fps={fps_str}, insertSEI, contSPS')
+            lines.append(self._video_line(self.state.video_extra, fps_str))
 
         # 2. EXTRAS AUDIO TRACKS
         for audio in self.state.extra_audio_tracks:

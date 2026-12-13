@@ -41,7 +41,7 @@ from modules.prepare.runner import run_task
 
 POLL_MS = 200
 COL_SOURCE, COL_KIND, COL_OUTPUT, COL_STATUS = range(4)
-SOURCE_FILTER = "Video und Ton (*.mp4 *.mov *.mkv *.m4v *.avi *.mxf *.ts *.m2ts *.wav *.flac *.mka *.ac3 *.dts " \
+SOURCE_FILTER = "Video und Ton (*.mp4 *.mov *.mkv *.m4v *.avi *.mxf *.ts *.m2ts *.mts *.wav *.flac *.mka *.ac3 *.dts " \
                 "*.eac3 *.thd *.aac *.mp3);;Alle Dateien (*.*)"
 QUEUE_FILE = "prepare_queue.json"
 OUT_BESIDE, OUT_COMMON = "beside", "common"

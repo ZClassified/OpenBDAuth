@@ -119,6 +119,26 @@ class VideoTools:
                 return candidate
         return find_tool(FFPROBE) or "ffprobe"
 
+    def probe_ts_video_track(self, video_path: str) -> Dict[str, Any]:
+        """PID und Codec der ersten Videospur einer .m2ts/.ts-Datei (Issue #4). tsMuxeR braucht bei Spuren aus einem
+        TS-Container die Angabe track=<PID>, sonst bricht es mit „need track parameter“ ab."""
+        info: Dict[str, Any] = {"pid": None, "codec_name": ""}
+        try:
+            cmd = [self._get_ffprobe_path(), "-v", "error", "-select_streams", "v:0",
+                   "-show_entries", "stream=id,codec_name", "-of", "json", video_path]
+            result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **NO_CONSOLE)
+            if result.returncode == 0 and result.stdout.strip():
+                streams = json.loads(result.stdout).get("streams", [])
+                if streams:
+                    st = streams[0]
+                    info["codec_name"] = str(st.get("codec_name") or "")
+                    pid = str(st.get("id") or "")
+                    if pid:
+                        info["pid"] = int(pid, 0)
+        except Exception:
+            pass
+        return info
+
     def probe_video_details(self, video_path: str, is_3d_hint: bool = False) -> Dict[str, Any]:
         """
         Liest alle relevanten Video-Attribute via ffprobe im JSON-Format aus
