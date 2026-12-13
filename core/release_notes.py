@@ -48,6 +48,17 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.10", "2026-12-13",
+            de=Notes("Video aus .m2ts und .mts", (
+                "Filme mit Video aus einer .m2ts-Datei brechen den Export nicht mehr ab. Übernommen wird nur das "
+                "Video; Ton und Untertitel kommen wie bisher als eigene Dateien dazu.",
+                ".mts-Dateien vom Camcorder lassen sich jetzt wie .m2ts als Video verwenden.",
+            )),
+            en=Notes("Video from .m2ts and .mts", (
+                "Movies with video from an .m2ts file no longer stop the export. Only the video is used; audio and "
+                "subtitles are added as separate files, as before.",
+                ".mts files from camcorders can now be used as video, like .m2ts.",
+            ))),
     Release("1.50.0-beta.9", "2026-12-11",
             de=Notes("Hinweise für BD-100", (
                 "Bei BD-100 weist OpenBDAuth darauf hin, dass eine sehr volle oder schnell gebrannte Disc am Rand "
