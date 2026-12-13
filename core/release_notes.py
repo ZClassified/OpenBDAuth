@@ -48,6 +48,22 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.11", "2026-12-13",
+            de=Notes("Untertitel auf Samsung-Playern, MP4 und AAC", (
+                "Untertitel, die sich überschneiden (z. B. oben ein Schild, unten der Dialog), erscheinen jetzt auch "
+                "auf Samsung-Playern alle. Bisher blieben dort die oberen ({\\an8}) unsichtbar.",
+                "Eine MP4 mit Bild oder AAC-Ton bricht den Export nicht mehr ab: Das Programm bietet sie zum "
+                "Vorbereiten an.",
+                "Über „Alle Dateien“ gewähltes Video und gewählter Ton werden geprüft wie hineingezogene Dateien; AAC, "
+                "MP3 oder MOV landen bei Vorbereiten statt ungeprüft auf der Disc.",
+            )),
+            en=Notes("Subtitles on Samsung players, MP4 and AAC", (
+                "Overlapping subtitles (e.g. a sign at the top while dialogue runs at the bottom) now all show on "
+                "Samsung players too. The top ones ({\\an8}) used to stay invisible there.",
+                "An MP4 with video or AAC audio no longer stops the export: the program offers it to Prepare.",
+                "Video and audio picked via \"All files\" are checked like dropped files; AAC, MP3 or MOV go to "
+                "Prepare instead of onto the disc unchecked.",
+            ))),
     Release("1.50.0-beta.10", "2026-12-13",
             de=Notes("Video aus .m2ts und .mts", (
                 "Filme mit Video aus einer .m2ts-Datei brechen den Export nicht mehr ab. Übernommen wird nur das "

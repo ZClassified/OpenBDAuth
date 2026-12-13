@@ -5,6 +5,20 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0-beta.11] - 2026-12-13
+
+### Untertitel oben und unten gleichzeitig auf Samsung-Playern
+
+- **Fehler behoben – Untertitel mit `{\an8}` blieben auf dem Samsung BD-E5300 unsichtbar (Issue #2):** Überschneiden sich Untertitel (z. B. ein Schild oben, während unten der Dialog läuft), begann bisher jedes neue Bild eine neue Epoche (Epoch Start). Der Samsung übergeht einen Epoch Start, auf den direkt der nächste folgt, und zeigte so nur das letzte Bild einer Kette. Jetzt ist eine Kette eine einzige Epoche mit festen Fenstern oben und unten und gemeinsamer Palette: Ein Bild an einem freien Platz kommt als Normal-Update dazu, ein Bild, das ein angezeigtes ersetzt, als Acquisition Point. Geprüft mit Testdiscs auf dem Samsung BD-E5300 und eigenen Playern.
+- Einzelne Untertitel (der Normalfall) bleiben Byte für Byte wie bisher. Ketten, die nicht in das Schema passen (zwei Bilder an derselben Stelle, etwa unten links und unten rechts, oder mehr als 254 Farben), werden wie bisher geschrieben.
+- **Tests:** `tests/test_subtitle_position.py` prüft den Ablauf der Display Sets (wie Testdisc 8) und den Rückfall.
+
+### MP4, MOV und AAC auf der Disc-Seite
+
+- **Fehler behoben – Export brach mit einer `.mp4` ab (Issue #4, Rückmeldung):** Eine `.mp4` galt immer als Tonspur (E-AC-3 aus MP4). Enthielt sie Bild oder AAC, schlug das Herauslösen still fehl, und tsMuxeR bekam die MP4 selbst („For streams inside MOV/MP4 container need track parameter“, Code 4294967294). Jetzt prüft ffprobe den Inhalt: Nur eine MP4 mit reinem AC-3/E-AC-3-Ton geht direkt auf die Disc, jede andere wird – wie MOV, MKV usw. – zum Vorbereiten angeboten.
+- **„Alle Dateien“ im Inspektor:** Video und Ton, über die Schaltflächen gewählt, durchlaufen jetzt dieselbe Prüfung wie beim Hineinziehen. AAC, MP3, MOV usw. landen nicht mehr ungeprüft auf der Disc (AAC ist auf Blu-ray nicht erlaubt), sondern das Programm bietet Vorbereiten an.
+- **Tests:** `tests/test_mp4_sources.py` mit echten MP4-Dateien (Bild + AAC, nur AAC, nur E-AC-3).
+
 ## [1.50.0-beta.10] - 2026-12-13
 
 ### Video aus .m2ts und .mts
