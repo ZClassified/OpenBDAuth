@@ -19,23 +19,36 @@ from modules.subtitles.srt_to_sup import (
 
 
 def compositions(data: bytes):
-    """Je Display Set: (PTS in Sekunden, [(x, y, Breite, Höhe)]) – Lage aus der PCS, Größe aus der ODS."""
-    out, pos = [], 0
+    """Je Display Set: (PTS in Sekunden, [(x, y, Breite, Höhe)] von oben nach unten) – Lage aus der PCS, Größe aus der
+    ODS. In einer Epoche (überschneidende Untertitel, Issue #2) bleiben Bilder stehen, ohne neu gesendet zu werden."""
+    out, pos, sizes = [], 0, {}
     while pos < len(data):
         pts, _dts, kind, length = struct.unpack(">IIBH", data[pos + 2:pos + 13])
         body = data[pos + 13:pos + 13 + length]
         if kind == 0x16:
-            places = {struct.unpack(">H", body[11 + 8 * n:13 + 8 * n])[0]:
-                      struct.unpack(">HH", body[15 + 8 * n:19 + 8 * n]) for n in range(body[10])}
-            rects, windows = {}, []
+            if body[7] == 0x80:                     # Epoch Start: alte Bilder gelten nicht mehr
+                sizes = {}
+            placed = [struct.unpack(">HBBHH", body[11 + 8 * n:19 + 8 * n]) for n in range(body[10])]
+            windows = {}
         elif kind == 0x17:
-            windows = [struct.unpack(">HHHH", body[2 + 9 * n:10 + 9 * n]) for n in range(body[0])]
+            windows = {body[1 + 9 * n]: struct.unpack(">HHHH", body[2 + 9 * n:10 + 9 * n]) for n in range(body[0])}
         elif kind == 0x15 and body[3] & 0x80:       # erstes Segment des Bilds
-            number = struct.unpack(">H", body[:2])[0]
-            rects[number] = (*places[number], *struct.unpack(">HH", body[7:11]))
+            sizes[struct.unpack(">H", body[:2])[0]] = struct.unpack(">HH", body[7:11])
         elif kind == 0x80:
-            assert windows == [rects[n] for n in sorted(rects)], "Fenster und Bilder passen nicht zusammen"
-            out.append((pts / 90000, [rects[n] for n in sorted(rects)]))
+            rects = []
+            for oid, wid, _crop, x, y in placed:
+                rect = (x, y, *sizes[oid])
+                wx, wy, ww, wh = windows[wid]
+                assert wx <= x and wy <= y and x + rect[2] <= wx + ww and y + rect[3] <= wy + wh, \
+                    "Bild liegt nicht in seinem Fenster"
+                rects.append(rect)
+            ids = list(windows)
+            for a in range(len(ids)):
+                for b in range(a + 1, len(ids)):
+                    wa, wb = windows[ids[a]], windows[ids[b]]
+                    assert not (wa[0] < wb[0] + wb[2] and wb[0] < wa[0] + wa[2] and wa[1] < wb[1] + wb[3]
+                                and wb[1] < wa[1] + wa[3]), "Fenster überschneiden sich"
+            out.append((pts / 90000, sorted(rects, key=lambda r: r[1])))
         pos += 13 + length
     return out
 
@@ -103,7 +116,7 @@ class TestSup(unittest.TestCase):
         sets = self.convert("1\n00:00:01,000 --> 00:00:05,000\nDialog\n\n"
                             "2\n00:00:02,000 --> 00:00:03,000\n{\\an8}Schild\n")
         self.assertEqual([(pts, len(rects)) for pts, rects in sets], [(1, 1), (2, 2), (3, 1), (5, 0)])
-        bottom, top = sets[1][1]
+        top, bottom = sets[1][1]
         self.assertEqual(bottom, sets[0][1][0])             # der Dialog bleibt, wo er war
         self.assertLess(top[1] + top[3], bottom[1])
 
@@ -145,6 +158,51 @@ class TestSup(unittest.TestCase):
                             f"2\n00:00:01,000 --> 00:00:05,000\n{{\\an7}}{line}\n", align=8)
         (rect,) = sets[0][1]
         self.assertLess(rect[1] + rect[3], 540)
+
+
+class TestOneEpochPerChain(unittest.TestCase):
+    """Issue #2: Der Samsung BD-E5300 übergeht einen Epoch Start, auf den direkt der nächste folgt. Überschneidende
+    Untertitel sind deshalb eine Epoche: neues Bild an freiem Platz = Normal, ersetztes Bild = Acquisition Point."""
+
+    def states(self, srt: str):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, sup = os.path.join(tmp, "a.srt"), os.path.join(tmp, "a.sup")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(srt)
+            convert_srt_to_sup(path, sup)
+            with open(sup, "rb") as f:
+                data = f.read()
+        out, pos = [], 0
+        while pos < len(data):
+            pts, _dts, kind, length = struct.unpack(">IIBH", data[pos + 2:pos + 13])
+            body = data[pos + 13:pos + 13 + length]
+            if kind == 0x16:
+                out.append([pts / 90000, body[7], body[10], 0])
+            elif kind == 0x15 and body[3] & 0x80:
+                out[-1][3] += 1                              # gesendete Bilder
+            pos += 13 + length
+        return [tuple(x) for x in out]
+
+    def test_test_disc8_sequence(self):
+        """Ablauf wie TEST_DISC8 Test 2, den der Samsung richtig zeigte: unten 1, oben dazu, unten wechselt."""
+        srt = ("1\n00:00:02,000 --> 00:00:08,000\nBOTTOM 1\n\n2\n00:00:04,000 --> 00:00:12,000\n{\\an8}TOP\n\n"
+               "3\n00:00:08,000 --> 00:00:15,000\nBOTTOM 2\n")
+        self.assertEqual(self.states(srt), [
+            (2, 0x80, 1, 1),        # Epoch Start: BOTTOM 1
+            (4, 0x00, 2, 1),        # Normal: TOP kommt dazu, BOTTOM 1 bleibt stehen
+            (8, 0x40, 2, 2),        # Acquisition Point: BOTTOM 2 ersetzt BOTTOM 1, alles neu
+            (12, 0x00, 1, 0),       # Normal: TOP geht
+            (15, 0x00, 0, 0),       # aus
+        ])
+
+    def test_single_cues_unchanged(self):
+        srt = "1\n00:00:01,000 --> 00:00:02,000\nA\n\n2\n00:00:03,000 --> 00:00:04,000\n{\\an8}B\n"
+        self.assertEqual(self.states(srt), [(1, 0x80, 1, 1), (2, 0x00, 0, 0), (3, 0x80, 1, 1), (4, 0x00, 0, 0)])
+
+    def test_two_places_at_the_bottom_fall_back(self):
+        """Unten links und unten rechts zugleich: zwei Bilder an einem Platz, das bleibt wie bisher (je Szene)."""
+        srt = "1\n00:00:01,000 --> 00:00:04,000\n{\\an1}L\n\n2\n00:00:02,000 --> 00:00:03,000\n{\\an3}R\n"
+        self.assertEqual([s[1] for s in self.states(srt)], [0x80, 0x80, 0x80, 0x00])
 
 
 class TestFilmPosition(unittest.TestCase):
