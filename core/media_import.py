@@ -13,7 +13,7 @@ import subprocess
 from typing import Optional
 
 from core.translations import tr
-from modules.external_tools import tool_path, FFMPEG, NO_CONSOLE
+from modules.external_tools import tool_path, FFMPEG, FFPROBE, NO_CONSOLE
 
 KIND_VIDEO = "video"
 KIND_MVC = "mvc"
@@ -53,8 +53,36 @@ _LANGUAGE_ALIASES = {
 
 
 def needs_preparing(path: str) -> bool:
-    """Datei, die erst im Arbeitsbereich Vorbereiten Disc-fertig gemacht werden muss (classify_file kennt sie nicht)."""
-    return classify_file(path) is None and os.path.splitext(path)[1].lower() in PREPARE_EXTS
+    """Datei, die erst im Arbeitsbereich Vorbereiten Disc-fertig gemacht werden muss (disc_kind kennt sie nicht)."""
+    ext = os.path.splitext(path)[1].lower()
+    return (ext in PREPARE_EXTS or ext == ".mp4") and disc_kind(path) is None
+
+
+def disc_kind(path: str) -> Optional[str]:
+    """Wie classify_file, aber eine .mp4 gilt nur als Tonspur, wenn sie nur Dolby-Ton (AC-3/E-AC-3) enthält. Eine
+    MP4 mit Bild oder AAC landete sonst unverändert bei tsMuxeR („need track parameter“, Issue #4)."""
+    kind = classify_file(path)
+    if kind == KIND_AUDIO and path.lower().endswith(".mp4") and not mp4_is_dolby_audio(path):
+        return None
+    return kind
+
+
+def mp4_is_dolby_audio(path: str) -> bool:
+    """True, wenn die MP4 kein Bild und mindestens eine AC-3/E-AC-3-Spur hat. Ohne lesbares ffprobe True (wie bisher)."""
+    try:
+        cmd = [tool_path(FFPROBE), "-v", "error", "-show_entries", "stream=codec_type,codec_name:stream_disposition"
+               "=attached_pic", "-of", "json", path]
+        result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **NO_CONSOLE)
+        if result.returncode != 0:
+            return True
+        import json
+        streams = json.loads(result.stdout or "{}").get("streams", [])
+    except Exception:
+        return True
+    video = [s for s in streams if s.get("codec_type") == "video"
+             and not (s.get("disposition") or {}).get("attached_pic")]
+    dolby = [s for s in streams if s.get("codec_type") == "audio" and s.get("codec_name") in ("ac3", "eac3")]
+    return not video and bool(dolby)
 
 
 def classify_file(path: str) -> Optional[str]:

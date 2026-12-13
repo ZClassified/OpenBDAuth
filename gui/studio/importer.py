@@ -12,7 +12,7 @@ from PySide6.QtCore import QObject, QThread, Signal, QPointF
 from core.translations import tr
 from core.disc_edit import TRACK_AUDIO, TRACK_SUBTITLE
 from core.media_import import (
-    classify_file, guess_language, prepare_audio_file, needs_preparing,
+    disc_kind, guess_language, prepare_audio_file, needs_preparing,
     KIND_VIDEO, KIND_MVC, KIND_AUDIO, KIND_SUBTITLE, KIND_CHAPTERS,
 )
 from gui.node_editor.controller import GraphController
@@ -60,7 +60,7 @@ class FilmImporter(QObject):
         Importiert Dateien in den Film film_id. Ohne Film wird ein neuer Film angelegt,
         sofern ein Video dabei ist. Gibt die ID des betroffenen Films zurück.
         """
-        classified = [(p, classify_file(p)) for p in paths]
+        classified = [(p, disc_kind(p)) for p in paths]
         to_prepare = [p for p, k in classified if k is None and needs_preparing(p)]
         unknown = [os.path.basename(p) for p, k in classified if k is None and p not in to_prepare]
         known = [(p, k) for p, k in classified if k is not None]

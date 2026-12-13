@@ -398,7 +398,7 @@ class FilmPage(_Page):
         self.lbl_base_caption = QLabel()
         self.lbl_base = QLabel()
         self.btn_base = QPushButton()
-        self.btn_base.clicked.connect(lambda: self._pick(VIDEO_FILTER, lambda p: importer.set_video(self.node_id, p)))
+        self.btn_base.clicked.connect(lambda: self._pick(VIDEO_FILTER, lambda p: importer.import_files(self.node_id, [p])))
         self.btn_base_clear = small_button("✕", "", danger=True)
         self.btn_base_clear.clicked.connect(lambda: importer.clear_video(self.node_id))
         self.lbl_mvc_caption = QLabel()
@@ -430,7 +430,7 @@ class FilmPage(_Page):
         self.card_audio = DropFrame()
         self.audio_list = _TrackList(self, TRACK_AUDIO)
         self.btn_audio = QPushButton()
-        self.btn_audio.clicked.connect(lambda: self._pick(AUDIO_FILTER, lambda p: importer.add_audio(self.node_id, p),
+        self.btn_audio.clicked.connect(lambda: self._pick(AUDIO_FILTER, lambda p: importer.import_files(self.node_id, [p]),
                                                           multiple=True))
         self.start_audio = _StartTrackRow(self, TRACK_AUDIO)
         self.card_audio.layout_.addWidget(self.audio_list)
