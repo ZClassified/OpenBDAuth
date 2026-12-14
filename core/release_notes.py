@@ -48,6 +48,15 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.50.0-beta.12", "2026-12-14",
+            de=Notes("Untertitel auf Samsung-Playern", (
+                "Wechselt unten der Untertitel, während oben einer stehen bleibt, erscheint der neue jetzt auch auf "
+                "Samsung-Playern.",
+            )),
+            en=Notes("Subtitles on Samsung players", (
+                "When the bottom subtitle changes while one stays at the top, the new one now shows on Samsung "
+                "players too.",
+            ))),
     Release("1.50.0-beta.11", "2026-12-13",
             de=Notes("Untertitel auf Samsung-Playern, MP4 und AAC", (
                 "Untertitel, die sich überschneiden (z. B. oben ein Schild, unten der Dialog), erscheinen jetzt auch "

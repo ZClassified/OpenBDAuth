@@ -5,6 +5,15 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0-beta.12] - 2026-12-14
+
+### Untertitel oben und unten gleichzeitig auf Samsung-Playern (zweiter Anlauf)
+
+- **Fehler behoben – auf dem Samsung BD-E5300 fehlte weiterhin ein Untertitel (Issue #2):** Wechselte unten der Dialog, während oben ein Schild stehen blieb, erschien der neue untere Untertitel nicht. Die Lösung aus beta.11 (eine Epoche je Kette, ersetztes Bild als Acquisition Point) zeigte der Samsung an dieser Stelle nicht.
+- **Neu, wie easySUP:** Die .sup, die easySUP aus dem Trailer des Testers erzeugt, zeigt der Samsung vollständig. Danach geschrieben ist jetzt jede Szene eine eigene Epoche mit genau einem Bild in einem Fenster. Stehen oben und unten Untertitel gleichzeitig, sind beide in einem gemeinsamen Bild. Vor jeder neuen Szene wird ausgeblendet, auch wenn sie direkt anschließt. Normal-Updates und Acquisition Points gibt es nicht mehr; die Ketten-Logik aus beta.11 entfällt.
+- Einzelne Untertitel (der Normalfall) bleiben Byte für Byte wie bisher.
+- **Tests:** `tests/test_subtitle_position.py` prüft den Ablauf aus dem Trailer (unten wechselt, oben bleibt) und das gemeinsame Bild.
+
 ## [1.50.0-beta.11] - 2026-12-13
 
 ### Untertitel oben und unten gleichzeitig auf Samsung-Playern
