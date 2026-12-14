@@ -10,8 +10,8 @@ Graphic Stream (PGS / SUP) Bitmaps um:
 - BD-ROM Part 3 konformes RLE-Packing (PCS, WDS, PDS, ODS, END)
 - Position aus der SRT (v1.50.0-beta.8): {\an1}…{\an9} wie auf dem Ziffernblock ({\an8} = oben Mitte), auch die alte
   Form {\a6}; ohne Angabe gilt die Position am Film (Standard: unten in der Mitte)
-- gleichzeitige Untertitel (z. B. Schild oben, Dialog unten) erscheinen zusammen, siehe build_timeline; eine solche
-  Kette ist eine Epoche (v1.50.0-beta.11, Samsung BD-E5300), siehe build_sup_chain_bytes
+- gleichzeitige Untertitel (z. B. Schild oben, Dialog unten) erscheinen zusammen, siehe build_timeline; jede Szene ist
+  eine eigene Epoche mit einem gemeinsamen Bild (v1.50.0-beta.12, Samsung BD-E5300), siehe build_sup_scene_bytes
 - Bild-Untertitel statt Text, weil tsMuxeR unter Windows ohne FreeType gebaut ist und Textuntertitel nicht rendert
 """
 
@@ -141,7 +141,8 @@ class Scene(NamedTuple):
     start: float
     end: float
     texts: Tuple[Tuple[int, str], ...]      # (Ausrichtung, Text)
-    clear: bool                             # am Ende ausblenden; False = die nächste Szene schließt an
+    clear: bool                             # Ende eines Blocks; False = die nächste Szene schließt an
+    #                                         (ausgeblendet wird seit beta.12 in jedem Fall)
 
 
 MAX_OBJECTS = 2          # mehr Bilder gleichzeitig erlaubt PGS nicht
@@ -470,6 +471,24 @@ def _render_scene(texts, font_size: int, margin: int, canvas: Tuple[int, int], o
     return placed
 
 
+def _merge(placed) -> Tuple[Pixels, Tuple[int, int, int, int]]:
+    """Die Bilder einer Szene als ein Bild: (Pixel, (x, y, Breite, Höhe)) des umschließenden Rechtecks, dazwischen
+    transparent. Die Bilder überschneiden sich nicht (_render_scene)."""
+    if len(placed) == 1:
+        _align, pixels, rect = placed[0]
+        return pixels, rect
+    x0 = min(r[0] for _a, _p, r in placed)
+    y0 = min(r[1] for _a, _p, r in placed)
+    w = max(r[0] + r[2] for _a, _p, r in placed) - x0
+    h = max(r[1] + r[3] for _a, _p, r in placed) - y0
+    out: Pixels = [(0, 0, 0, 0)] * (w * h)
+    for _align, pixels, (x, y, pw, ph) in placed:
+        for row in range(ph):
+            start = (y - y0 + row) * w + (x - x0)
+            out[start:start + pw] = pixels[row * pw:(row + 1) * pw]
+    return out, (x0, y0, w, h)
+
+
 def build_sup_cue_bytes(
     text: str,
     start_sec: float,
@@ -501,8 +520,13 @@ def build_sup_scene_bytes(
     hdr_white: Optional[float] = None
 ) -> bytes:
     """
-    Erzeugt die kompletten Binärdaten für eine Einblendung (ein oder zwei Texte) und, wenn scene.clear, die
-    anschließende Ausblendung im .sup Format. canvas ist die Untertitel-Fläche (pgs_canvas).
+    Erzeugt die kompletten Binärdaten für eine Einblendung (ein oder zwei Texte) und die anschließende Ausblendung im
+    .sup Format. canvas ist die Untertitel-Fläche (pgs_canvas).
+    Jede Szene ist eine eigene Epoche mit genau einem Bild in einem Fenster; zwei Texte (oben und unten) stehen
+    zusammen in einem Bild. Vor der nächsten Szene wird immer ausgeblendet, auch wenn sie direkt anschließt.
+    Anlass (Issue #2, v1.50.0-beta.12): So schreibt easySUP, dessen .sup der Samsung BD-E5300 mit dem Trailer des
+    Testers vollständig zeigte. Mit zwei Bildern in einer Epoche (beta.11: Normal-Update und Acquisition Point)
+    fehlte dort ein Untertitel, der unten wechselte, während oben einer stehen blieb.
     """
     start_sec, end_sec = scene.start, scene.end
     start_pts = int(round(start_sec * 90000))
@@ -510,8 +534,8 @@ def build_sup_scene_bytes(
     canvas_w, canvas_h = canvas
 
     placed = _render_scene(scene.texts, font_size, margin, canvas, outline_size, squeeze)
-    images = [pixels for _align, pixels, _rect in placed]
-    rects = [rect for _align, _pixels, rect in placed]
+    pixels, rect = _merge(placed)
+    images, rects = [pixels], [rect]
     color_to_id, pds_bytes = build_palette(images, hdr_white)
 
     out = bytearray()
@@ -527,7 +551,7 @@ def build_sup_scene_bytes(
     pcs_payload.append(0x80) # Composition State: Epoch Start
     pcs_payload.append(0x00) # Palette update flag
     pcs_payload.append(0x00) # Palette ID
-    pcs_payload.append(len(rects))    # Composition Objects (1 oder 2), jedes in seinem eigenen Fenster
+    pcs_payload.append(len(rects))    # Composition Objects: immer 1, in seinem eigenen Fenster
     for n, (x, y, _w, _h) in enumerate(rects):
         pcs_payload.extend(struct.pack(">H", n)) # Object ID
         pcs_payload.append(n)    # Window ID
@@ -555,8 +579,6 @@ def build_sup_scene_bytes(
 
     # END (End of Display Set, 0x80)
     out.extend(make_sup_segment(start_pts, start_pts, 0x80, b""))
-    if not scene.clear:          # die nächste Szene beginnt genau hier und ersetzt das Bild
-        return bytes(out)
 
     # -------------------------------------------------------------------------
     # 2. CLEAR DISPLAY SET: Untertitel ausblenden (end_pts)
@@ -577,103 +599,6 @@ def build_sup_scene_bytes(
     out.extend(make_sup_segment(end_pts, end_pts, 0x80, b""))
 
     return bytes(out)
-
-
-def _pcs(canvas, fps, comp_num: int, state: int, objects) -> bytes:
-    """Presentation Composition Segment ohne Kopf; objects: [(Objekt-ID, Fenster-ID, x, y)]."""
-    pcs = bytearray(struct.pack(">HHBHBBBB", canvas[0], canvas[1], fps_to_pgs_rate_byte(fps), comp_num & 0xFFFF,
-                                state, 0, 0, len(objects)))
-    for object_id, window_id, x, y in objects:
-        pcs += struct.pack(">HBBHH", object_id, window_id, 0, x, y)
-    return bytes(pcs)
-
-
-def _chains(scenes: List[Scene]) -> List[List[Scene]]:
-    """Szenen bis einschließlich der nächsten mit clear: eine Kette sich überschneidender Untertitel."""
-    chains, current = [], []
-    for scene in scenes:
-        current.append(scene)
-        if scene.clear:
-            chains.append(current)
-            current = []
-    if current:
-        chains.append(current)
-    return chains
-
-
-def build_sup_chain_bytes(
-    scenes: List[Scene],
-    comp_num: int = 0,
-    font_size: int = 48,
-    margin: int = 70,
-    fps: float = 23.976,
-    canvas: Tuple[int, int] = DEFAULT_CANVAS,
-    outline_size: int = BASE_OUTLINE,
-    squeeze: float = 1.0,
-    hdr_white: Optional[float] = None
-) -> Optional[Tuple[bytes, int]]:
-    """
-    Sich überschneidende Untertitel (eine Kette aus build_timeline, z. B. Schild oben während des Dialogs unten) als
-    EINE Epoche: feste Fenster oben und unten, eine gemeinsame Palette. Ein Bild an einem freien Platz kommt als
-    Normal-Update dazu, ein Bild, das ein angezeigtes ersetzt, als Acquisition Point mit Palette und allen Bildern.
-    Anlass (Issue #2): Der Samsung BD-E5300 übergeht jeden Epoch Start, auf den direkt der nächste folgt; so blieben
-    Untertitel mit {\an8} unsichtbar. Geprüft mit TEST_DISC8 auf dem Samsung und eigenen Playern.
-    Gibt (Daten, nächste Kompositionsnummer) zurück, oder None, wenn die Kette nicht in dieses Schema passt (zwei
-    Bilder an derselben Stelle, Fenster überschneiden sich, mehr als 254 Farben); dann wie bisher je Szene.
-    """
-    rendered = [_render_scene(scene.texts, font_size, margin, canvas, outline_size, squeeze) for scene in scenes]
-    slot_of = lambda align: 0 if align >= 7 else 1          # 0 = oben, 1 = unten/Mitte
-    boxes: Dict[int, Tuple[int, int, int, int]] = {}
-    for placed in rendered:
-        slots = [slot_of(align) for align, _px, _rect in placed]
-        if len(set(slots)) < len(slots):
-            return None
-        for slot, (_align, _px, (x, y, w, h)) in zip(slots, placed):
-            b = boxes.get(slot)
-            boxes[slot] = (x, y, x + w, y + h) if b is None else (min(b[0], x), min(b[1], y),
-                                                                 max(b[2], x + w), max(b[3], y + h))
-    windows = [(slot, b[0], b[1], b[2] - b[0], b[3] - b[1]) for slot, b in sorted(boxes.items())]
-    if len(windows) > 1 and _overlap(windows[0][1:], windows[1][1:]):
-        return None
-    images = [px for placed in rendered for _align, px, _rect in placed]
-    if len({p for px in images for p in px if p != (0, 0, 0, 0)}) > 254:
-        return None
-    color_to_id, pds_bytes = build_palette(images, hdr_white)
-    wds = bytes([len(windows)]) + b"".join(struct.pack(">BHHHH", *w) for w in windows)
-    pds = bytes([0x00, 0x00]) + pds_bytes
-
-    out = bytearray()
-    versions: Dict[int, int] = {}
-    shown: Dict[int, tuple] = {}
-    for i, (scene, placed) in enumerate(zip(scenes, rendered)):
-        pts = int(round(scene.start * 90000))
-        objects, new_ods, all_ods, replaced = [], [], [], False
-        for align, px, (x, y, w, h) in placed:
-            oid = slot_of(align)
-            rle = encode_rle([color_to_id.get(p, 0) for p in px], w, h)
-            key = (x, y, w, h, rle)
-            if shown.get(oid) != key:                       # neues Bild für diesen Platz
-                replaced = replaced or oid in versions
-                versions[oid] = versions.get(oid, -1) + 1
-                shown[oid] = key
-                new_ods += ods_payloads(oid, w, h, rle, versions[oid])
-            all_ods += ods_payloads(oid, w, h, rle, versions[oid])
-            objects.append((oid, oid, x, y))
-        # Epoch Start, Bild ersetzt → Acquisition Point (alles neu), sonst Normal (nur neue Bilder)
-        state = 0x80 if i == 0 else 0x40 if replaced else 0x00
-        out += make_sup_segment(pts, pts, 0x16, _pcs(canvas, fps, comp_num, state, objects))
-        out += make_sup_segment(pts, pts, 0x17, wds)
-        if state != 0x00:
-            out += make_sup_segment(pts, pts, 0x14, pds)
-        for payload in (all_ods if state == 0x40 else new_ods):
-            out += make_sup_segment(pts, pts, 0x15, payload)
-        out += make_sup_segment(pts, pts, 0x80, b"")
-        comp_num += 1
-    end_pts = int(round(scenes[-1].end * 90000))
-    out += make_sup_segment(end_pts, end_pts, 0x16, _pcs(canvas, fps, comp_num, 0x00, []))
-    out += make_sup_segment(end_pts, end_pts, 0x17, wds)
-    out += make_sup_segment(end_pts, end_pts, 0x80, b"")
-    return bytes(out), comp_num + 1
 
 
 def convert_srt_to_sup(
@@ -721,15 +646,9 @@ def convert_srt_to_sup(
                  squeeze=squeeze, hdr_white=hdr_white)
     comp_num = 0
     with open(sup_path, "wb") as f_out:
-        for chain in _chains(build_timeline(cues)):
-            result = build_sup_chain_bytes(chain, comp_num, **style) if len(chain) > 1 else None
-            if result is not None:
-                data, comp_num = result
-                f_out.write(data)
-                continue
-            for scene in chain:
-                f_out.write(build_sup_scene_bytes(scene, comp_num=comp_num & 0xFFFF, **style))
-                comp_num += 2
+        for scene in build_timeline(cues):
+            f_out.write(build_sup_scene_bytes(scene, comp_num=comp_num & 0xFFFF, **style))
+            comp_num += 2
 
     if log_callback:
         log_callback(f"✓ PGS-Untertitel erfolgreich erstellt: {os.path.basename(sup_path)} ({len(cues)} Einträge)")

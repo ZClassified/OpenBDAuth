@@ -113,12 +113,14 @@ class TestSup(unittest.TestCase):
                     self.assertLessEqual(y + h, size[1])
 
     def test_top_and_bottom_together(self):
+        """Oben und unten zugleich: ein gemeinsames Bild (Issue #2, beta.12), der Dialog bleibt an seiner Stelle."""
         sets = self.convert("1\n00:00:01,000 --> 00:00:05,000\nDialog\n\n"
                             "2\n00:00:02,000 --> 00:00:03,000\n{\\an8}Schild\n")
-        self.assertEqual([(pts, len(rects)) for pts, rects in sets], [(1, 1), (2, 2), (3, 1), (5, 0)])
-        top, bottom = sets[1][1]
-        self.assertEqual(bottom, sets[0][1][0])             # der Dialog bleibt, wo er war
-        self.assertLess(top[1] + top[3], bottom[1])
+        shown = [(pts, len(rects)) for pts, rects in sets if rects]
+        self.assertEqual(shown, [(1, 1), (2, 1), (3, 1)])
+        (dialog,), (both,) = sets[0][1], sets[2][1]
+        self.assertLess(both[1], 1080 // 3)                 # reicht von oben …
+        self.assertEqual(both[1] + both[3], dialog[1] + dialog[3])   # … bis unter den Dialog
 
     def test_windows_never_overlap(self):
         many = "\n".join(f"Zeile {n}" for n in range(13))
@@ -160,9 +162,9 @@ class TestSup(unittest.TestCase):
         self.assertLess(rect[1] + rect[3], 540)
 
 
-class TestOneEpochPerChain(unittest.TestCase):
-    """Issue #2: Der Samsung BD-E5300 übergeht einen Epoch Start, auf den direkt der nächste folgt. Überschneidende
-    Untertitel sind deshalb eine Epoche: neues Bild an freiem Platz = Normal, ersetztes Bild = Acquisition Point."""
+class TestOneEpochPerScene(unittest.TestCase):
+    """Issue #2 (beta.12): wie easySUP, dessen .sup der Samsung BD-E5300 vollständig zeigte. Jede Szene ist eine eigene
+    Epoche mit einem Bild; davor wird immer ausgeblendet, auch zur selben Zeit."""
 
     def states(self, srt: str):
         with tempfile.TemporaryDirectory() as tmp:
@@ -183,26 +185,27 @@ class TestOneEpochPerChain(unittest.TestCase):
             pos += 13 + length
         return [tuple(x) for x in out]
 
-    def test_test_disc8_sequence(self):
-        """Ablauf wie TEST_DISC8 Test 2, den der Samsung richtig zeigte: unten 1, oben dazu, unten wechselt."""
-        srt = ("1\n00:00:02,000 --> 00:00:08,000\nBOTTOM 1\n\n2\n00:00:04,000 --> 00:00:12,000\n{\\an8}TOP\n\n"
+    def test_bottom_changes_under_top(self):
+        """Ablauf aus dem Trailer des Testers: unten 1, oben dazu, unten 1 geht, unten 2 kommt, oben bleibt."""
+        srt = ("1\n00:00:02,000 --> 00:00:06,000\nBOTTOM 1\n\n2\n00:00:04,000 --> 00:00:12,000\n{\\an8}TOP\n\n"
                "3\n00:00:08,000 --> 00:00:15,000\nBOTTOM 2\n")
         self.assertEqual(self.states(srt), [
-            (2, 0x80, 1, 1),        # Epoch Start: BOTTOM 1
-            (4, 0x00, 2, 1),        # Normal: TOP kommt dazu, BOTTOM 1 bleibt stehen
-            (8, 0x40, 2, 2),        # Acquisition Point: BOTTOM 2 ersetzt BOTTOM 1, alles neu
-            (12, 0x00, 1, 0),       # Normal: TOP geht
-            (15, 0x00, 0, 0),       # aus
+            (2, 0x80, 1, 1), (4, 0x00, 0, 0),       # BOTTOM 1, aus
+            (4, 0x80, 1, 1), (6, 0x00, 0, 0),       # BOTTOM 1 + TOP in einem Bild, aus
+            (6, 0x80, 1, 1), (8, 0x00, 0, 0),       # TOP
+            (8, 0x80, 1, 1), (12, 0x00, 0, 0),      # TOP + BOTTOM 2
+            (12, 0x80, 1, 1), (15, 0x00, 0, 0),     # BOTTOM 2
         ])
 
     def test_single_cues_unchanged(self):
         srt = "1\n00:00:01,000 --> 00:00:02,000\nA\n\n2\n00:00:03,000 --> 00:00:04,000\n{\\an8}B\n"
         self.assertEqual(self.states(srt), [(1, 0x80, 1, 1), (2, 0x00, 0, 0), (3, 0x80, 1, 1), (4, 0x00, 0, 0)])
 
-    def test_two_places_at_the_bottom_fall_back(self):
-        """Unten links und unten rechts zugleich: zwei Bilder an einem Platz, das bleibt wie bisher (je Szene)."""
+    def test_two_places_at_the_bottom(self):
+        """Unten links und unten rechts zugleich: ebenfalls ein Bild."""
         srt = "1\n00:00:01,000 --> 00:00:04,000\n{\\an1}L\n\n2\n00:00:02,000 --> 00:00:03,000\n{\\an3}R\n"
-        self.assertEqual([s[1] for s in self.states(srt)], [0x80, 0x80, 0x80, 0x00])
+        self.assertEqual(self.states(srt), [(1, 0x80, 1, 1), (2, 0x00, 0, 0), (2, 0x80, 1, 1), (3, 0x00, 0, 0),
+                                            (3, 0x80, 1, 1), (4, 0x00, 0, 0)])
 
 
 class TestFilmPosition(unittest.TestCase):
