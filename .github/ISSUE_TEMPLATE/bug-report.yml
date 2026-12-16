@@ -13,7 +13,7 @@ body:
     attributes:
       label: OpenBDAuth version
       description: Shown in the window title.
-      placeholder: "1.41.0"
+      placeholder: "1.50.0"
     validations:
       required: true
 

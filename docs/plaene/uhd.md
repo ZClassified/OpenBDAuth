@@ -1,7 +1,7 @@
 # Plan: Ultra HD Blu-ray (UHD) – 2160p, SDR und HDR10, mit HDMV-Menüs
 
-Stand: 2026-11-24 · Status: **Planung**, noch nichts umgesetzt. Zuerst kommt ein Machbarkeitstest (Phase 0). Erst
-danach fällt die Entscheidung, ob UHD gebaut wird.
+Stand: 2026-12-13 · Status: **umgesetzt**, erschienen mit v1.50.0 (Vorabversionen 1.50.0-beta.1 bis beta.12).
+Abnahme siehe Phase 8. Der Plan bleibt als Begründung der Entscheidungen stehen; die Stand-Absätze zeigen den Verlauf.
 
 ## Ziel und Grundsätze
 
@@ -508,6 +508,18 @@ Auf dem X700 am HDR-Fernseher, mit dem eigenen Testmaterial aus Phase 0, eingetr
 - nach Möglichkeit ein zweiter UHD-Player einer anderen Marke
 
 Erst wenn alles besteht, wird `feature/uhd` in `main` übernommen und als eine Version veröffentlicht.
+
+**Stand 2026-12-13: abgenommen, mit Ausnahmen; `feature/uhd` geht als v1.50.0 nach `main`.** Belegt
+(`HARDWARE_TESTS.md`): SDR BT.709 und HDR10 mit Menü, Seiten, Kapiteln und Untertiteln auf dem X700; mehrere Filme
+und gemischt HDR/SDR auf einer Disc; Untertitel über HDR in 203 cd/m²; jede gebrannte Disc gegen die ISO geprüft;
+zweiter Player einer anderen Marke (LG UP970 beim Linux-Tester) mit BD-25, BD-50 und BD-100. Bewusst ohne
+Hardware-Test freigegeben:
+
+- **SDR BT.2020:** derselbe Weg wie SDR BT.709 und HDR10, nur andere Farbkennungen; kaum ein Anwendungsfall.
+- **Weg B auf gebrannter Disc:** `hevctools` prüft den Strom, gemuxt wird er wie ein selbst kodierter.
+- **BD-100 sauber bis zum Rand:** Die volle, mit 8× gebrannte Disc ruckelte am Ende; keine BDXL-Rohlinge für eine
+  Gegenprobe mit 4×. Dafür Hinweise im Programm (beta.9) und eine Empfehlung in den Release Notes.
+- **BDXL unter Windows und macOS:** nicht gebrannt, nur unter Linux.
 
 ---
 

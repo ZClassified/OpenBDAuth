@@ -3,7 +3,7 @@
 [![English](https://img.shields.io/badge/lang-English-1F6FEB)](README.md)
 [![Deutsch](https://img.shields.io/badge/lang-Deutsch-lightgrey)](README.de.md)
 
-[![Version 1.50.0-beta.12](https://img.shields.io/badge/Version-1.50.0--beta.12-orange)](CHANGELOG.md)
+[![Version 1.50.0](https://img.shields.io/badge/Version-1.50.0-orange)](CHANGELOG.md)
 [![Platform Windows | Linux | macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6)](#platforms)
 [![Download](https://img.shields.io/badge/Download-Releases-2EA44F)](../../releases/latest)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -35,8 +35,8 @@ Everything happens in a graphical interface: the disc is built as a node graph, 
 
 OpenBDAuth is developed by one person and tested on the hardware at hand:
 
-- **Players:** Sony UBP-X700, Sony BDP-S4200, PlayStation 3 and a Panasonic DMP-BDT111EG (2D, 3D, menus, chapters, audio and subtitle selection – details in **[HARDWARE_TESTS.md](HARDWARE_TESTS.md)**, German). Other players may behave differently; the HDMV standard leaves room for interpretation.
-- **Ultra HD Blu-ray:** new. Home-burned discs (BD-25) played on the Sony UBP-X700 in SDR and HDR10, and for a tester on an LG UP970; the tester has also burned and played a BD-50. A full 100 GB disc (BDXL) has been burned and verified by the tester; it plays but stuttered at the end (burned at 8×, not yet tested at 4×).
+- **Players:** Sony UBP-X700, Sony BDP-S4200, PlayStation 3 and a Panasonic DMP-BDT111EG (2D, 3D, menus, chapters, audio and subtitle selection – details in **[HARDWARE_TESTS.md](HARDWARE_TESTS.md)**, German). A user has also confirmed menus and subtitles on a Samsung BD-E5300. Other players may behave differently; the HDMV standard leaves room for interpretation.
+- **Ultra HD Blu-ray:** new in 1.50. Home-burned discs (BD-25) played on the Sony UBP-X700 in SDR and HDR10, and for a tester on an LG UP970; the tester has also burned and played a BD-50. A full 100 GB disc (BDXL) has been burned and verified by the tester; it plays but stuttered at the end (burned at 8×, not yet tested at 4×).
 - **Burning:** confirmed on Windows and macOS with an HL-DT-ST BP40NS20 (BD-RE), on Windows also with a MATSHITA BD-MLT UJ272 S, and on Linux by a tester with an ASUS BW-16D1HT, including verification after burning.
 - **Software players** such as VLC support Blu-ray menus only partly. Kodi or a hardware player give a more reliable picture.
 
@@ -201,7 +201,7 @@ Some tests need ffmpeg with libx264 and libx265, and tsMuxeR (skipped otherwise)
 
 ## Documentation
 
-The documentation files are currently in German.
+Most documentation files are currently in German.
 
 | File | Content |
 |---|---|
@@ -211,6 +211,7 @@ The documentation files are currently in German.
 | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | bundled third-party components and their licenses |
 | [NOTICE](NOTICE) | copyright and attribution, to be kept in forks |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | how to report bugs, ideas and hardware tests |
+| [Roadmap](https://github.com/ZClassified/OpenBDAuth/issues?q=is%3Aissue+state%3Aopen+label%3Aroadmap+sort%3Acreated-asc) | planned features, as issues on GitHub (English) |
 
 ## Project structure
 

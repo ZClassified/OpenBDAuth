@@ -2,7 +2,8 @@
 """
 Neuerungen im Info-Fenster (v1.28.0): Jede Version ab FIRST_SINGLE_VERSION, die im CHANGELOG steht, hat einen Eintrag
 mit demselben Datum, in beiden Sprachen gleich aufgebaut; die laufende Version steht oben. So fällt ein Release ohne
-Notizen beim Testen auf.
+Notizen beim Testen auf. Vorabversionen (1.50.0-beta.1 …) brauchen keinen Eintrag mehr, sobald die fertige Version im
+CHANGELOG steht: Deren Eintrag fasst sie zusammen (v1.50.0).
 """
 
 import os
@@ -33,8 +34,10 @@ class TestReleaseNotes(unittest.TestCase):
         self.assertEqual(RELEASES[0].version, APP_VERSION)
 
     def test_every_changelog_version_has_notes(self):
-        logged = {v: d for v, d in changelog_versions().items()
-                  if version_key(v) >= version_key(FIRST_SINGLE_VERSION)}
+        versions = changelog_versions()
+        superseded = {v for v in versions if "-" in v and v.partition("-")[0] in versions}
+        logged = {v: d for v, d in versions.items()
+                  if version_key(v) >= version_key(FIRST_SINGLE_VERSION) and v not in superseded}
         noted = {r.version: r.date for r in RELEASES[:-1]}
         self.assertEqual(noted, logged)
 

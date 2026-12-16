@@ -16,6 +16,7 @@ Letzte Version, mit der eine Funktion auf dem Gerät bestätigt wurde.
 | Sony BDP-S4200 | 2014 | v1.18.1 | ✅ v1.17.7 | ✅ v1.4.0 | ✅ v1.18.1 (7 Menüs; Filmende im Extras-Menü, Trailer vor dem Menü) | ✅ v1.17.7 (zwischen 7 Menü-Playlists) | ✅ v1.17.7 | ✅ v1.17.7 (Ton und Untertitel) | – |
 | Sony PlayStation 3 | – | v1.9.7 | ⚠ v1.9.7 (kein Ton) | – | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 (Untertitel an/aus; Ton nicht prüfbar) | – |
 | Panasonic DMP-BDT111EG | – | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 (bis beta.7 ❌: ruckelten oder starteten nicht) | ✅ v1.50.0-beta.8 (bis beta.7 ❌) | ✅ v1.50.0-beta.8 | ✅ v1.17.7 | ✅ v1.17.7 | – (Startspuren ✅ v1.50.0-beta.8) | – |
+| Samsung BD-E5300 (Nutzer, Issue #2) | – | v1.50.0-beta.12 | ✅ v1.50.0-beta.12 | – | ✅ v1.40.2 (bis v1.40.1 ❌: keine Buttons) | – | – | – (Startspuren ✅ v1.50.0-beta.8; überschneidende Untertitel ✅ v1.50.0-beta.12) | – |
 
 Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwiesen (siehe Changelog); eine Disc, die dort läuft, gilt als robust. Vorrang haben aber aktuelle Player: Korrekturen für den Panasonic nur, wenn sie die Disc näher an Norm und tsMuxeR bringen, und immer mit Gegenprobe auf dem Sony.
 
@@ -28,6 +29,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | Sony BDP-S4200 (2014) | Player | Blu-ray 3D |
 | Panasonic DMP-BDT111EG | Player | Blu-ray 3D, strenge Prüfung |
 | Sony PlayStation 3 | Spielkonsole als Player | Modell und Firmware nicht erfasst |
+| Samsung BD-E5300 | Player | beim Nutzer aus Issue #2; Firmware BSP-E5300WWB-1009.2 |
 | LG OLED55C27LA | Fernseher | 2D |
 | LG OLED55E6V | Fernseher | 3D |
 | HL-DT-ST BP40NS20 | Brenner (USB, extern) | BD-R/BD-RE; Brenntests aus OpenBDAuth unter macOS (ab v1.30.0) und Windows (ab v1.32.0) |
@@ -38,6 +40,18 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 ---
 
 ## Testläufe (neueste zuerst)
+
+### 2026-12-13 bis 2026-12-15 · v1.50.0-beta.11 und beta.12 (Issue #2) · überschneidende Untertitel auf dem Samsung BD-E5300
+
+- **Inhalt:** Trailer des Nutzers mit seiner SRT-Datei, in der sich Untertitel oben (`{\an8}`) und unten zeitlich überschneiden. Disc vom Nutzer mit OpenBDAuth erstellt.
+
+| Player | Version | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Samsung BD-E5300 (Nutzer) | v1.50.0-beta.11 | ❌ | Wechselt der untere Untertitel, während oben einer stehen bleibt, fehlt der neue untere. |
+| Samsung BD-E5300 (Nutzer) | v1.50.0-beta.12 | ✅ | Alle Untertitel des Trailers erscheinen, oben wie unten. |
+
+- **Folgerung:** Der Samsung braucht bei jeder Änderung ein einziges gemeinsames Bild in einer neuen Epoche, wie es easySUP schreibt. Damit ist auch die Meldung zu v1.50.0-beta.8 (siehe 2026-12-11) behoben.
+- **Offen:** Gegenprobe dieser Schreibweise auf Sony und Panasonic.
 
 ### 2026-12-11 · v1.50.0-beta.8 (Entwicklungsstand) · `3D_BETA8.iso` · 3D läuft auf dem Panasonic
 
@@ -83,7 +97,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | Sony UBP-X700 | nicht erfasst | ✅ | Alle Positionen wie erwartet. Film 2 startet mit englischen Untertiteln, Film 3 ohne (wie im Player eingestellt), Film 4 mit Tonspur 2 und Untertiteln. |
 
 - **Samsung BD-E5300 (Nutzer, Issue #2):** ✅ Start-Untertitel (2026-12-12). Eine mit v1.50.0-beta.8 neu erstellte Disc startet mit dem gewählten Untertitel, ebenso alle vier Varianten von `TEST_DISC6.iso`. Die frühere Meldung zu v1.41.0 ließ sich damit nicht bestätigen; eine Änderung am Programm war nicht nötig.
-- **Samsung BD-E5300 (Nutzer, Issue #2, v1.50.0-beta.8):** ❌ SRT-Untertitel mit `{\an8}` erscheinen nicht, die ohne Angabe schon. Das gilt sowohl mit der Position „unten Mitte“ als auch mit „oben Mitte“ am Film, wo beide an derselben Stelle stehen. Vermutung: Die betroffenen Untertitel überschneiden sich zeitlich mit anderen; dort folgen Einblendungen ohne Ausblenden dazwischen aufeinander, was Sony und Panasonic zeigen (Film 1 oben). Ursache offen, Untertitel-Datei des Nutzers angefragt.
+- **Samsung BD-E5300 (Nutzer, Issue #2, v1.50.0-beta.8):** ❌ SRT-Untertitel mit `{\an8}` erscheinen nicht, die ohne Angabe schon. Das gilt sowohl mit der Position „unten Mitte“ als auch mit „oben Mitte“ am Film, wo beide an derselben Stelle stehen. Vermutung: Die betroffenen Untertitel überschneiden sich zeitlich mit anderen; dort folgen Einblendungen ohne Ausblenden dazwischen aufeinander, was Sony und Panasonic zeigen (Film 1 oben). Behoben in v1.50.0-beta.12 (siehe oben, 2026-12-13 bis 2026-12-15).
 
 ### 2026-12-11 · v1.50.0-beta.7 (Linux-Paket) · erste BD-100 beim Linux-Tester
 
@@ -126,7 +140,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 |---|---|---|---|
 | Samsung BD-E5300 (Nutzer) | nicht erfasst | ✅ Varianten 1 und 2 | **Varianten 1 und 2 zeigen alle drei Buttons.** Variante 3 zeigt keine, Variante 4 zwei der drei Buttons. |
 
-- **Folgerung:** Ursache ist die Palette mit 256 Einträgen; die Startseite wie bei multiAVCHD hilft nicht (Variante 4 eher schlechter). Übernommen in v1.40.2: PES `0x84` und Variante 2 (Eintrag 255 bleibt für den Panasonic transparent).
+- **Folgerung:** Ursache ist die Palette mit 256 Einträgen; die Startseite wie bei multiAVCHD hilft nicht (Variante 4 eher schlechter). Übernommen in v1.40.2: PES `0x84` und Variante 2 (Eintrag 255 bleibt für den Panasonic transparent). Vom Nutzer mit v1.40.2 bestätigt (2026-12-08).
 
 ### 2026-12-06 · v1.40.1-dev (Branch `feature/uhd`) · `UHD_PHASE5_TEST.iso` · Menü und Untertitel über HDR10 aus dem Programm (UHD-Plan, Phase 5)
 

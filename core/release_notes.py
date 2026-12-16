@@ -48,180 +48,50 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
-    Release("1.50.0-beta.12", "2026-12-14",
-            de=Notes("Untertitel auf Samsung-Playern", (
-                "Wechselt unten der Untertitel, während oben einer stehen bleibt, erscheint der neue jetzt auch auf "
-                "Samsung-Playern.",
-            )),
-            en=Notes("Subtitles on Samsung players", (
-                "When the bottom subtitle changes while one stays at the top, the new one now shows on Samsung "
-                "players too.",
-            ))),
-    Release("1.50.0-beta.11", "2026-12-13",
-            de=Notes("Untertitel auf Samsung-Playern, MP4 und AAC", (
-                "Untertitel, die sich überschneiden (z. B. oben ein Schild, unten der Dialog), erscheinen jetzt auch "
-                "auf Samsung-Playern alle. Bisher blieben dort die oberen ({\\an8}) unsichtbar.",
-                "Eine MP4 mit Bild oder AAC-Ton bricht den Export nicht mehr ab: Das Programm bietet sie zum "
-                "Vorbereiten an.",
-                "Über „Alle Dateien“ gewähltes Video und gewählter Ton werden geprüft wie hineingezogene Dateien; AAC, "
-                "MP3 oder MOV landen bei Vorbereiten statt ungeprüft auf der Disc.",
-            )),
-            en=Notes("Subtitles on Samsung players, MP4 and AAC", (
-                "Overlapping subtitles (e.g. a sign at the top while dialogue runs at the bottom) now all show on "
-                "Samsung players too. The top ones ({\\an8}) used to stay invisible there.",
-                "An MP4 with video or AAC audio no longer stops the export: the program offers it to Prepare.",
-                "Video and audio picked via \"All files\" are checked like dropped files; AAC, MP3 or MOV go to "
-                "Prepare instead of onto the disc unchecked.",
-            ))),
-    Release("1.50.0-beta.10", "2026-12-13",
-            de=Notes("Video aus .m2ts und .mts", (
-                "Filme mit Video aus einer .m2ts-Datei brechen den Export nicht mehr ab. Übernommen wird nur das "
-                "Video; Ton und Untertitel kommen wie bisher als eigene Dateien dazu.",
-                ".mts-Dateien vom Camcorder lassen sich jetzt wie .m2ts als Video verwenden.",
-            )),
-            en=Notes("Video from .m2ts and .mts", (
-                "Movies with video from an .m2ts file no longer stop the export. Only the video is used; audio and "
-                "subtitles are added as separate files, as before.",
-                ".mts files from camcorders can now be used as video, like .m2ts.",
-            ))),
-    Release("1.50.0-beta.9", "2026-12-11",
-            de=Notes("Hinweise für BD-100", (
-                "Bei BD-100 weist OpenBDAuth darauf hin, dass eine sehr volle oder schnell gebrannte Disc am Rand "
-                "auf manchen Playern ruckeln kann.",
-            )),
-            en=Notes("Hints for BD-100", (
-                "For BD-100, OpenBDAuth points out that a very full or fast-burned disc may stutter at the edge on "
-                "some players.",
-            ))),
-    Release("1.50.0-beta.8", "2026-12-11",
-            de=Notes("Filme auf strengen Playern, Untertitel oben", (
-                "Filme laufen jetzt auch auf strengen Playern, auf denen sie bisher ruckelten oder nicht starteten, zum "
-                "Beispiel auf dem Panasonic DMP-BDT111.",
-                "Untertitel aus SRT-Dateien stehen jetzt dort, wo die Datei es vorgibt, zum Beispiel mit {\\an8} oben.",
-                "Am Film lässt sich einstellen, ob Untertitel aus SRT-Dateien unten oder oben stehen.",
-                "Überschneiden sich zwei Untertitel, sind beide zu sehen. Bisher verschwand der zweite zu früh.",
-                "Untertitel mit drei oder mehr langen Zeilen brechen den Export nicht mehr ab.",
-                "Auf einer Ultra HD Blu-ray dürfen jetzt HDR- und SDR-Filme zusammen liegen.",
-                "Unter Linux lässt sich die Brenngeschwindigkeit jetzt wirklich auswählen.",
-            )),
-            en=Notes("Movies on strict players, subtitles at the top", (
-                "Movies now also play on strict players where they used to stutter or did not start, for example the "
-                "Panasonic DMP-BDT111.",
-                "Subtitles from SRT files now appear where the file puts them, for example at the top with {\\an8}.",
-                "For each movie you can choose whether subtitles from SRT files appear at the bottom or the top.",
-                "When two subtitles overlap, both are shown. Before, the second one disappeared too early.",
-                "Subtitles with three or more long lines no longer stop the export.",
-                "An Ultra HD Blu-ray can now hold HDR and SDR movies together.",
-                "On Linux the burning speed can now really be chosen.",
-            ))),
-    Release("1.50.0-beta.7", "2026-12-10",
-            de=Notes("Brenngeschwindigkeit unter Linux", (
-                "Unter Linux lässt sich die Brenngeschwindigkeit jetzt auswählen. „Automatisch“ brennt auch dort mit "
-                "höchstens 4×.",
-                "Während des Brennens steht beim Rohling nicht mehr „leer“.",
-            )),
-            en=Notes("Burning speed on Linux", (
-                "On Linux you can now choose the burning speed. “Automatic” burns at 4× at most there, too.",
-                "The disc is no longer shown as “blank” while it is being burned.",
-            ))),
-    Release("1.50.0-beta.6", "2026-12-09",
-            de=Notes("Projekte sicher speichern", (
-                "Geht beim Speichern etwas schief, etwa weil die Festplatte voll ist oder der Strom ausfällt, bleibt "
-                "der zuletzt gespeicherte Stand des Projekts erhalten.",
-            )),
-            en=Notes("Safer project saving", (
-                "If something goes wrong while saving, for example because the disk is full or the power fails, the "
-                "last saved state of the project is kept.",
-            ))),
-    Release("1.50.0-beta.5", "2026-12-09",
-            de=Notes("Hinweis auf neue Versionen", (
-                "Gibt es eine neue Version von OpenBDAuth, steht das jetzt auf dem Startbildschirm, mit Link zur "
-                "Release-Seite. Wichtige Korrekturen fallen stärker auf.",
-                "Gefragt wird höchstens einmal am Tag bei GitHub, ohne Angaben über dich oder deine Projekte. "
-                "Abschalten lässt es sich unten in diesem Fenster.",
-                "Enthält alles aus 1.41.0: Ton und Untertitel beim Filmstart.",
-            )),
-            en=Notes("Notice about new versions", (
-                "When a new version of OpenBDAuth is available, the start screen now tells you, with a link to the "
-                "release page. Important fixes stand out more.",
-                "GitHub is asked at most once a day, without any information about you or your projects. You can "
-                "switch it off at the bottom of this window.",
-                "Includes everything from 1.41.0: audio and subtitles at movie start.",
-            ))),
-    Release("1.50.0-beta.4", "2026-12-07",
-            de=Notes("Ultra HD auf BD-100", (
-                "Für Ultra HD Blu-ray gibt es die Disc-Größe BD-100 (BD-R XL oder BD-RE XL). Der Brenner muss BDXL "
-                "können; Blu-ray-Player ohne UHD lesen solche Discs nicht.",
-                "Wird die Disc zu voll, nennt Vorbereiten die kleinste Disc, auf die alles passt.",
-                "Brennen erkennt BDXL-Rohlinge und Ultra-HD-ISOs und zeigt beim Schreiben und Prüfen die Restzeit.",
-                "Noch ungetestet: Brennen auf echte BDXL-Rohlinge. Rückmeldungen sind willkommen.",
-            )),
-            en=Notes("Ultra HD on BD-100", (
-                "Ultra HD Blu-ray now offers the disc size BD-100 (BD-R XL or BD-RE XL). The burner must support "
-                "BDXL; Blu-ray players without UHD do not read such discs.",
-                "If the disc gets too full, Prepare names the smallest disc everything fits on.",
-                "Burning recognizes BDXL blanks and Ultra HD ISOs and shows the remaining time while writing and "
-                "verifying.",
-                "Not yet tested: burning real BDXL blanks. Feedback is welcome.",
-            ))),
-    Release("1.50.0-beta.3", "2026-12-07",
-            de=Notes("Linux: Auswerfen nach dem Brennen", (
-                "Unter Linux blieb die Disc nach erfolgreicher Prüfung manchmal im Laufwerk, und der Brenner "
-                "verschwand bis zum Neustart aus der Auswahl. Eine eingehängte Disc wird jetzt vor dem Auswerfen "
-                "ausgehängt, und das Laufwerk bleibt in der Liste.",
-                "Das Protokoll zeigt das Auswerfen mit Befehl und, wenn es scheitert, mit dem Grund.",
-            )),
-            en=Notes("Linux: ejecting after burning", (
-                "On Linux the disc sometimes stayed in the drive after a successful verification, and the burner "
-                "disappeared from the list until the program was restarted. A mounted disc is now unmounted before "
-                "ejecting, and the drive stays in the list.",
-                "The log shows the eject step with its command and, if it fails, the reason.",
-            ))),
-    Release("1.50.0-beta.2", "2026-12-06",
-            de=Notes("Ultra HD: Prüfung des ffmpeg", (
-                "Kann das ffmpeg kein HEVC in 10 Bit (x265), sagt Vorbereiten das gleich beim Hinzufügen eines "
-                "Ultra-HD-Videos, und die Vorprüfung meldet es vor dem Export einer UHD-Disc mit Menü – statt "
-                "eines Abbruchs beim Kodieren.",
-                "Jedes Paket prüft beim Bauen auch einen kurzen Ultra-HD-Auftrag.",
-            )),
-            en=Notes("Ultra HD: ffmpeg check", (
-                "If ffmpeg cannot encode 10-bit HEVC (x265), Prepare says so as soon as an Ultra HD video is added, "
-                "and the preflight reports it before exporting a UHD disc with a menu – instead of failing while "
-                "encoding.",
-                "Every package now also checks a short Ultra HD job while it is built.",
-            ))),
-    Release("1.50.0-beta.1", "2026-12-06",
-            de=Notes("Ultra HD Blu-ray (Vorabversion)", (
-                "Neu: Ultra HD Blu-ray in 4K, SDR und HDR10, mit Menüs, mehreren Filmen, Kapitel- und Sprachmenüs. "
-                "Eine UHD-Disc spielt nur auf UHD-Playern und kennt kein 3D.",
+    Release("1.50.0", "2026-12-16",
+            de=Notes("Ultra HD Blu-ray", (
+                "Neu: Ultra HD Blu-ray in 4K, SDR und HDR10, mit Menüs, mehreren Filmen, Kapitel- und Sprachmenüs, "
+                "auf BD-25, BD-50 und BD-100. Eine UHD-Disc spielt nur auf UHD-Playern und kennt kein 3D.",
                 "Vorbereiten kodiert 4K-Quellen (ProRes, DNxHR) für die UHD-Disc; fertige HEVC-Ströme lassen sich "
-                "direkt in einen Film ziehen und werden geprüft.",
-                "Menü-Buttons und Untertitel erscheinen über HDR10 in der richtigen Helligkeit (einstellbar im "
-                "Start-Knoten).",
+                "direkt in einen Film ziehen und werden geprüft. Menüs und Untertitel erscheinen über HDR10 in "
+                "angenehmer Helligkeit.",
                 "Beim Start und bei „Neu …“ wählst du das Format: Blu-ray oder Ultra HD Blu-ray. Oben in der Leiste "
-                "steht immer, was für eine Disc es wird; ein Klick darauf ändert es.",
-                "Der Simulator spielt auch UHD-Discs ab.",
-                "Brennen: Zwei gleiche Laufwerke sind in der Liste unterscheidbar; unter Linux wird die Disc nach "
-                "dem Brennen zuverlässiger geprüft.",
-                "Das Info-Fenster nennt den Urheber und verlinkt die Projektseite auf GitHub.",
-                "Vorabversion zum Testen: Bisher auf einem UHD-Player geprüft, BDXL-Rohlinge (66/100 GB) noch "
-                "nicht. Rückmeldungen sind willkommen.",
+                "steht immer, was für eine Disc es wird.",
+                "Wichtige Korrektur: Filme laufen jetzt auch auf strengen Playern, auf denen sie bisher ruckelten "
+                "oder nicht starteten, zum Beispiel auf dem Panasonic DMP-BDT111. Das gilt auch für 2D- und "
+                "3D-Blu-rays; mit älteren Versionen erstellte Discs neu exportieren.",
+                "Untertitel aus SRT-Dateien stehen dort, wo die Datei es vorgibt (z. B. {\\an8} oben), oder am Film "
+                "oben bzw. unten. Überschneiden sich zwei, sind beide zu sehen, auch auf Samsung-Playern. Lange "
+                "Untertitel brechen den Export nicht mehr ab.",
+                "Video aus .m2ts und .mts lässt sich verwenden. MP4 mit Bild oder AAC sowie AAC, MP3 und MOV, auch "
+                "über „Alle Dateien“ gewählt, gehen zum Vorbereiten statt ungeprüft auf die Disc.",
+                "Gibt es eine neue Version, steht das auf dem Startbildschirm (höchstens einmal am Tag gefragt, "
+                "abschaltbar in diesem Fenster). Projekte werden so gespeichert, dass bei einem Fehler der alte "
+                "Stand erhalten bleibt.",
+                "Brennen: BDXL-Rohlinge, Restzeit beim Schreiben und Prüfen; unter Linux Wahl der Geschwindigkeit "
+                "und zuverlässiges Auswerfen. Eine volle BD-100 am besten mit 4× brennen, schnell gebrannt kann sie "
+                "am Ende ruckeln.",
             )),
-            en=Notes("Ultra HD Blu-ray (pre-release)", (
-                "New: Ultra HD Blu-ray in 4K, SDR and HDR10, with menus, several movies, chapter and language menus. "
-                "A UHD disc only plays on UHD players and has no 3D.",
+            en=Notes("Ultra HD Blu-ray", (
+                "New: Ultra HD Blu-ray in 4K, SDR and HDR10, with menus, several movies, chapter and language menus, "
+                "on BD-25, BD-50 and BD-100. A UHD disc only plays on UHD players and has no 3D.",
                 "Prepare encodes 4K sources (ProRes, DNxHR) for the UHD disc; ready-made HEVC streams can be dragged "
-                "straight into a movie and are checked.",
-                "Menu buttons and subtitles appear at the right brightness over HDR10 (adjustable in the start "
-                "node).",
+                "straight into a movie and are checked. Menus and subtitles appear at a comfortable brightness over "
+                "HDR10.",
                 "At start and with “New …” you choose the format: Blu-ray or Ultra HD Blu-ray. The top bar always "
-                "shows what kind of disc it will be; clicking it changes it.",
-                "The simulator plays UHD discs too.",
-                "Burning: two identical drives can be told apart in the list; on Linux the disc is verified more "
-                "reliably after burning.",
-                "The About window names the author and links to the project page on GitHub.",
-                "Pre-release for testing: checked on one UHD player so far, BDXL blanks (66/100 GB) not yet. "
-                "Feedback is welcome.",
+                "shows what kind of disc it will be.",
+                "Important fix: movies now also play on strict players where they used to stutter or did not start, "
+                "for example the Panasonic DMP-BDT111. This applies to 2D and 3D Blu-rays too; export discs made "
+                "with older versions again.",
+                "Subtitles from SRT files appear where the file puts them (e.g. {\\an8} at the top), or at the top or "
+                "bottom as set for the movie. When two overlap, both are shown, on Samsung players too. Long "
+                "subtitles no longer stop the export.",
+                "Video from .m2ts and .mts can be used. MP4 with video or AAC as well as AAC, MP3 and MOV, also when "
+                "picked via “All files”, go to Prepare instead of onto the disc unchecked.",
+                "When a new version is available, the start screen tells you (asked at most once a day, can be "
+                "switched off in this window). Projects are saved so that the previous state survives an error.",
+                "Burning: BDXL blanks, remaining time while writing and verifying; on Linux a choice of speed and "
+                "reliable ejecting. Best burn a full BD-100 at 4×; burned fast, it may stutter at the end.",
             ))),
     Release("1.41.0", "2026-12-09",
             de=Notes("Ton und Untertitel beim Filmstart", (

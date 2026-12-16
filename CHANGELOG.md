@@ -5,6 +5,50 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0] - 2026-12-16
+
+Erste fertige Version mit **Ultra HD Blu-ray**. Sie fasst die Vorabversionen 1.50.0-beta.1 bis beta.12 zusammen; deren Einträge stehen darunter mit allen Einzelheiten. Gegenüber beta.12 hat sich am Programm nichts geändert. Enthält alles aus 1.41.0.
+
+### Wichtige Korrektur für alle Discs
+
+- **Filme auf strengen Playern** (beta.8): tsMuxeR legte den Takt (PCR) der Filme auf die Video-PID `0x1011`, die Clip-Info nennt `0x1001`. Auf dem Panasonic DMP-BDT111 ruckelten Filme deshalb oder starteten nicht, 2D wie 3D, offen seit v1.8.8. Filme werden jetzt mit `--no-pcr-on-video-pid --new-audio-pes` gemuxt. Discs aus älteren Versionen sollten neu exportiert werden.
+
+### Ultra HD Blu-ray
+
+- **Disc-Typ** Blu-ray (2D/3D) oder Ultra HD Blu-ray (2160p, SDR und HDR10), gewählt auf dem Startbildschirm, angezeigt und änderbar oben in der Leiste; beim Import wird gefragt, wenn Video und Disc nicht zusammenpassen (beta.1).
+- **Vorbereiten** kodiert mit x265 (`--uhd-bd`, Main 10) in festen Datenraten-Stufen; fertige `.hevc`-Ströme werden ohne neue Kodierung übernommen und mit `hevctools/` geprüft. Ohne x265 in 10 Bit wird ein UHD-Auftrag gleich abgelehnt (beta.1, beta.2).
+- **Disc-Struktur Version 3** aus den eigenen Schreibern, mit Menüs, mehreren Filmen, Kapitel- und Sprachmenüs; Menüs und Untertitel werden über HDR10 nach PQ/BT.2020 umgerechnet (Menü 300 cd/m² oder „Hell“, Untertitel 203 cd/m²). HDR10- und SDR-Filme dürfen auf einer Disc liegen (beta.1, beta.8).
+- **BD-100 (BDXL)** nur für Ultra HD, mit Hinweis auf die kleinste passende Disc, Erkennung von BDXL-Rohlingen und UHD-ISOs, Restzeit beim Brennen und Prüfen; Hinweise bei BD-R XL über 4× und bei einer BD-100 ab 95 % (beta.4, beta.9).
+- **Simulator** liest UHD-Discs und vergleicht im Prüfbericht Versionen, HDR- und 4K-Kennungen (beta.1).
+
+### Untertitel aus SRT-Dateien
+
+- **Position** aus der Datei (`{\an1}` bis `{\an9}`, `{\a6}`) oder je Film unter „Beim Start“; gleichzeitige Untertitel sind beide zu sehen; große Bilder werden auf mehrere Segmente verteilt (beta.8).
+- **Samsung BD-E5300:** Überschneidende Untertitel werden wie bei easySUP als ein gemeinsames Bild je Szene geschrieben, damit der Samsung alle zeigt, oben wie unten (beta.11, beta.12, Issue #2).
+
+### Quellen
+
+- **Video aus `.m2ts` und `.mts`** (beta.10, Issue #4).
+- **MP4, MOV, AAC und MP3** gehen zum Vorbereiten statt ungeprüft auf die Disc, auch über „Alle Dateien“ gewählt (beta.11, Issue #4).
+
+### Programm
+
+- **Hinweis auf neue Versionen** auf dem Startbildschirm, wichtige Updates hervorgehoben (beta.5).
+- **Projekte sicher speichern** über eine Zwischendatei (beta.6).
+- **Brennen unter Linux:** gleiche Laufwerke unterscheidbar, Prüfen nach dem Neu-Einlesen, Aushängen vor dem Auswerfen, Wahl der Geschwindigkeit (beta.1, beta.3, beta.7, beta.8).
+
+### Auf Hardware geprüft
+
+- Sony UBP-X700 an einem LG OLED: Ultra HD in HDR10 und SDR BT.709, mit Menüs, Kapiteln, Untertiteln über HDR10, mehreren Filmen und gemischt HDR/SDR; 2D-Filme im neuen Format.
+- LG UP970 (Linux-Tester): Ultra HD auf BD-25, BD-50 und BD-100, unter Linux gebrannt und geprüft.
+- Panasonic DMP-BDT111EG: 2D und 3D im neuen Format. Samsung BD-E5300 (Nutzer): Start-Untertitel und überschneidende Untertitel.
+- Einzelheiten: `HARDWARE_TESTS.md`.
+
+### Bekannte Grenzen
+
+- Eine volle BD-100, mit 8× gebrannt, ruckelte am Ende auf dem LG UP970; mit 4× noch nicht geprüft. Empfehlung: BD-R XL mit 4× brennen.
+- Noch nicht auf Hardware geprüft: SDR BT.2020, ein fertiger `.hevc`-Strom auf gebrannter Disc, 3D im neuen Format auf dem Sony UBP-X700, BDXL unter Windows und macOS.
+
 ## [1.50.0-beta.12] - 2026-12-14
 
 ### Untertitel oben und unten gleichzeitig auf Samsung-Playern (zweiter Anlauf)
