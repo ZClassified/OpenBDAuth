@@ -11,6 +11,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - **BD-R XL mit 2× brennen:** „Automatisch“ brennt einen BDXL-Rohling jetzt mit höchstens 2× statt 4×, der Hinweis auf der Brennen-Seite erscheint ab einer höheren Stufe und empfiehlt 2×, ebenso der Hinweis an der Füllanzeige einer fast vollen BD-100. Anlass: Dieselbe volle BD-100, die mit 8× gebrannt am Ende auf dem LG UP970 ruckelte, lief mit 2× gebrannt sauber (Linux-Tester, 2026-12-19). Eine BD-100 braucht so rund 3 Stunden. 4× ist nicht geprüft.
 
+- **Klick auf einen Menü-Knoten wählt das Menü:** Ein Klick auf den Kopf oder eine freie Stelle des Knotens hebt eine frühere Button-Auswahl auf, der Inspektor zeigt also Name, Hintergrund usw. des Menüs. Bisher blieb ein einmal gewählter Button ausgewählt, und für den Namen des Menüs musste man erst im Viewer neben die Buttons klicken. Ein Klick auf eine Button-Zeile wählt wie bisher den Button.
+
 ### Korrigiert
 
 - **Menü-Video aus Vorbereiten ohne Bild** (Issue #19): Viewer, Simulator und Pipette zeigten bei einem Menü-Hintergrund als rohe `.264`/`.hevc` nur Schwarz. ffmpeg findet in einem Strom ohne Zeitstempel kein Bild, wenn die Stelle vor der Eingabe angegeben wird (`-ss` vor `-i`); bei rohen Strömen wird jetzt dahinter gesucht (`modules/bdsim/graphics.py`). Die gebrannte Disc war nicht betroffen.

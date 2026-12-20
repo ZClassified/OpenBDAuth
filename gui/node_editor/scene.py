@@ -782,6 +782,10 @@ class NodeScene(QGraphicsScene):
                 elif row is not None and row.button_id:
                     # Button-Zeile: Button auswählen (Viewer und Inspektor zeigen ihn), Knoten wie gewohnt
                     self.controller.select_button(node.node_id, row.button_id)
+                else:
+                    # Kopf oder freie Fläche: das Menü selbst, keine Button-Auswahl von früher (Inspektor zeigt
+                    # Name, Hintergrund usw.)
+                    self.controller.select_button(None, None)
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
