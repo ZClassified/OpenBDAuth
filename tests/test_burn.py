@@ -21,7 +21,7 @@ from modules.burn.macos import (
     PuppetTracker, burn_command, parse_burn_devices, parse_can_write_bd, parse_drive_list, parse_media_status,
 )
 from modules.burn.model import (
-    BurnOptions, Drive, Media, PHASE_ERASE, PHASE_PREPARE, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_speed,
+    BurnError, BurnOptions, Drive, Media, PHASE_ERASE, PHASE_PREPARE, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_speed,
     drive_labels, resolve_speed, slower_speed, speed_factor,
 )
 
@@ -550,6 +550,25 @@ class TestBurnPage(TempDirCase):
         page.start_burn()
         self.wait(page)
         self.assertIn(page.other_program_hint("burn_hint_write_failed_other_program"), page.lbl_result.text())
+
+    def test_drive_unavailable_hint(self):
+        """Burner nicht zu bekommen (EAGAIN, hdiutil am M1-MacBook, 2026-12-20): Hinweis auf belegt/Strom statt
+        „langsamer brennen“."""
+        from modules.burn.model import drive_unavailable
+        self.assertTrue(drive_unavailable("hdiutil: burn failed - Resource temporarily unavailable"))
+        self.assertTrue(drive_unavailable("hdiutil: burn: Die Ressource ist zeitweilig nicht verfügbar"))
+        self.assertFalse(drive_unavailable("fake failure in write"))
+        self.assertFalse(drive_unavailable(""))
+        page = self.make_page()
+        page.backend.fail_phase = PHASE_WRITE
+        page.set_iso(make_iso(self.tmp))
+        with mock.patch.object(page.backend, "burn", side_effect=BurnError(
+                "hdiutil: burn failed - Resource temporarily unavailable", PHASE_WRITE)):
+            page.start_burn()
+            self.wait(page)
+        text = page.lbl_result.text()
+        self.assertIn(page.t("burn_hint_drive_unavailable"), text)
+        self.assertNotIn(page.t("burn_hint_write_failed", speed="2×"), text)
 
     def test_prepare_failure_does_not_mention_other_programs(self):
         page = self.make_page()

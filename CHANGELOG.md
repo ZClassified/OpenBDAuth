@@ -13,6 +13,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - **Klick auf einen Menü-Knoten wählt das Menü:** Ein Klick auf den Kopf oder eine freie Stelle des Knotens hebt eine frühere Button-Auswahl auf, der Inspektor zeigt also Name, Hintergrund usw. des Menüs. Bisher blieb ein einmal gewählter Button ausgewählt, und für den Namen des Menüs musste man erst im Viewer neben die Buttons klicken. Ein Klick auf eine Button-Zeile wählt wie bisher den Button.
 
+- **Hinweis, wenn der Brenner nicht verfügbar ist:** Meldet das System „Resource temporarily unavailable“ bzw. „zeitweilig nicht verfügbar“ (gesehen mit `hdiutil` an einem M1-MacBook mit externem USB-Brenner; am Mac Studio lief derselbe Brenner), nennt das Ergebnis jetzt die möglichen Ursachen: ein anderes Programm nutzt das Laufwerk, oder ein externer Brenner bekommt zu wenig Strom. Der Tipp „langsamer brennen“ entfällt dann, er passt hier nicht.
+
 ### Korrigiert
 
 - **Menü-Video aus Vorbereiten ohne Bild** (Issue #19): Viewer, Simulator und Pipette zeigten bei einem Menü-Hintergrund als rohe `.264`/`.hevc` nur Schwarz. ffmpeg findet in einem Strom ohne Zeitstempel kein Bild, wenn die Stelle vor der Eingabe angegeben wird (`-ss` vor `-i`); bei rohen Strömen wird jetzt dahinter gesucht (`modules/bdsim/graphics.py`). Die gebrannte Disc war nicht betroffen.

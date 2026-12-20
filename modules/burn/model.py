@@ -79,6 +79,17 @@ def bdxl_speed_too_fast(choice: str, media: Optional["Media"]) -> bool:
     return factor is not None and factor > BDXL_MAX_FACTOR
 
 
+# Meldung des Systems, wenn es das Laufwerk nicht bekommt (EAGAIN): belegt oder, bei externen Brennern, zu wenig
+# Strom. Gesehen mit hdiutil an einem M1-MacBook mit USB-Brenner; am Mac Studio lief derselbe Brenner (2026-12-20).
+DRIVE_UNAVAILABLE_TEXTS = ("resource temporarily unavailable", "zeitweilig nicht verfügbar")
+
+
+def drive_unavailable(error: str) -> bool:
+    """Fehlertext sagt: Der Brenner war nicht zu bekommen (siehe DRIVE_UNAVAILABLE_TEXTS)."""
+    text = str(error or "").lower()
+    return any(marker in text for marker in DRIVE_UNAVAILABLE_TEXTS)
+
+
 class BurnError(Exception):
     """Brennen fehlgeschlagen. phase: in welcher Phase (PHASE_*)."""
 

@@ -34,7 +34,7 @@ from modules.burn import checks
 from modules.burn.iso_info import IsoInfo, read_iso_info
 from modules.burn.job import BurnRun, MAX_COPIES, should_eject
 from modules.burn.model import (
-    BurnOptions, Drive, Media, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_limit, auto_speed, bdxl_speed_too_fast, drive_labels,
+    BurnOptions, Drive, Media, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_limit, auto_speed, bdxl_speed_too_fast, drive_unavailable, drive_labels,
     resolve_speed, slower_speed, speed_factor,
 )
 
@@ -947,7 +947,9 @@ class BurnPage(QWidget):
         if outcome.phase == PHASE_VERIFY:
             return "fail", self.t("burn_result_verify_failed", err=outcome.error)
         text = self.t("burn_result_failed", err=outcome.error)
-        if outcome.phase == PHASE_WRITE:          # das Laufwerk hat die Disc nicht fertig geschrieben
+        if drive_unavailable(outcome.error):      # belegt oder zu wenig Strom: der Tipp „langsamer brennen“ passt nicht
+            text += "\n" + self.t("burn_hint_drive_unavailable")
+        elif outcome.phase == PHASE_WRITE:          # das Laufwerk hat die Disc nicht fertig geschrieben
             text += "\n" + self._write_failed_hint() + " " + self.other_program_hint(
                 "burn_hint_write_failed_other_program")
         return "fail", text
