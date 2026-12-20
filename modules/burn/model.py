@@ -19,6 +19,9 @@ SPEED_AUTO = ""          # „Automatisch“: höchstens AUTO_MAX_FACTOR (auto_s
 # „Automatisch“ brennt nicht mit der Höchststufe: Ein BD-R-Brand mit 6x (BP40NS20 unter Windows, 2026-11-21) brach
 # bei 98,6 % am äußeren Rand mit einem Schreibfehler des Laufwerks ab. 4x ist kaum langsamer und schont den Rohling.
 AUTO_MAX_FACTOR = 4.0
+# BD-R XL: höchstens 2x. Dieselbe volle BD-100 ruckelte mit 8x gebrannt am Rand auf einem LG UP970 und lief mit 2x
+# gebrannt sauber (HARDWARE_TESTS.md, 2026-12-11 und 2026-12-19). 4x ist dort nicht geprüft.
+BDXL_MAX_FACTOR = 2.0
 
 
 def speed_factor(label: str) -> Optional[float]:
@@ -29,13 +32,18 @@ def speed_factor(label: str) -> Optional[float]:
         return None
 
 
-def auto_speed(speeds: List[str]) -> str:
-    """Was „Automatisch“ brennt: die höchste angebotene Stufe bis AUTO_MAX_FACTOR, sonst die langsamste. Ohne Liste
+def auto_limit(media: Optional["Media"]) -> float:
+    """Höchste Stufe für „Automatisch“: BDXL_MAX_FACTOR bei BD-R XL/BD-RE XL, sonst AUTO_MAX_FACTOR."""
+    return BDXL_MAX_FACTOR if media is not None and media.present and media.is_bdxl else AUTO_MAX_FACTOR
+
+
+def auto_speed(speeds: List[str], limit: float = AUTO_MAX_FACTOR) -> str:
+    """Was „Automatisch“ brennt: die höchste angebotene Stufe bis limit, sonst die langsamste. Ohne Liste
     SPEED_AUTO (dann wählt das Laufwerk)."""
     known = [(f, s) for s in speeds or () for f in (speed_factor(s),) if f is not None and f > 0]
     if not known:
         return SPEED_AUTO
-    allowed = [item for item in known if item[0] <= AUTO_MAX_FACTOR]
+    allowed = [item for item in known if item[0] <= limit]
     return max(allowed)[1] if allowed else min(known)[1]
 
 
@@ -57,17 +65,18 @@ def resolve_speed(choice: str, media: Optional["Media"]) -> str:
     aufgelöst."""
     if choice:
         return choice
-    return auto_speed(media.speeds if media is not None and media.present else [])
+    return auto_speed(media.speeds if media is not None and media.present else [], auto_limit(media))
 
 
 def bdxl_speed_too_fast(choice: str, media: Optional["Media"]) -> bool:
-    """Für den Hinweis beim Brennen: BD-R XL mit mehr als AUTO_MAX_FACTOR. Eine volle BD-100, mit 8x gebrannt
-    (Ende der Disc auf Schicht 3 ganz außen), ruckelte dort auf einem LG UP970 (HARDWARE_TESTS.md, 2026-12-11).
+    """Für den Hinweis beim Brennen: BD-R XL mit mehr als BDXL_MAX_FACTOR. Eine volle BD-100, mit 8x gebrannt
+    (Ende der Disc auf Schicht 3 ganz außen), ruckelte dort auf einem LG UP970; mit 2x gebrannt lief sie sauber
+    (HARDWARE_TESTS.md, 2026-12-11 und 2026-12-19).
     Wählt das Laufwerk selbst (keine Stufen bekannt), gibt es nichts zu wählen und keinen Hinweis."""
     if media is None or not media.present or not media.is_bdxl:
         return False
     factor = speed_factor(resolve_speed(choice, media))
-    return factor is not None and factor > AUTO_MAX_FACTOR
+    return factor is not None and factor > BDXL_MAX_FACTOR
 
 
 class BurnError(Exception):

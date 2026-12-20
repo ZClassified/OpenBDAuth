@@ -36,7 +36,7 @@ Alles geschieht in einer grafischen Oberfläche: Die Disc entsteht als Knoten-Gr
 OpenBDAuth wird von einer Person entwickelt und auf der vorhandenen Hardware getestet:
 
 - **Player:** Sony UBP-X700, Sony BDP-S4200, PlayStation 3 und ein Panasonic DMP-BDT111EG (2D, 3D, Menüs, Kapitel, Ton- und Untertitelwahl – Einzelheiten in **[HARDWARE_TESTS.md](HARDWARE_TESTS.md)**). Ein Nutzer hat Menüs und Untertitel außerdem auf einem Samsung BD-E5300 bestätigt. Andere Player können sich anders verhalten; der HDMV-Standard lässt Spielraum.
-- **Ultra HD Blu-ray:** neu in 1.50. Selbst gebrannte Discs (BD-25) liefen auf dem Sony UBP-X700 in SDR und HDR10 und bei einem Tester auf einem LG UP970; BD-50 hat der Tester ebenfalls gebrannt und abgespielt. Eine volle Disc mit 100 GB (BDXL) hat er gebrannt und geprüft; sie läuft, ruckelte aber am Ende (mit 8× gebrannt, mit 4× noch nicht getestet).
+- **Ultra HD Blu-ray:** neu in 1.50. Selbst gebrannte Discs (BD-25) liefen auf dem Sony UBP-X700 in SDR und HDR10 und bei einem Tester auf einem LG UP970; BD-50 hat der Tester ebenfalls gebrannt und abgespielt. Auch eine volle Disc mit 100 GB (BDXL) hat er gebrannt und geprüft: mit 8× gebrannt ruckelte sie am Ende, mit 2× lief sie sauber. BD-R XL deshalb mit 2× brennen.
 - **Brennen:** bestätigt unter Windows und macOS mit einem HL-DT-ST BP40NS20 (BD-RE), unter Windows auch mit einem MATSHITA BD-MLT UJ272 S, unter Linux durch einen Tester mit einem ASUS BW-16D1HT, samt Prüfen nach dem Brennen.
 - **Software-Player** wie VLC können Blu-ray-Menüs nur teilweise. Kodi oder ein Hardware-Player zeigen verlässlicher, wie die Disc wirkt.
 

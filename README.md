@@ -36,7 +36,7 @@ Everything happens in a graphical interface: the disc is built as a node graph, 
 OpenBDAuth is developed by one person and tested on the hardware at hand:
 
 - **Players:** Sony UBP-X700, Sony BDP-S4200, PlayStation 3 and a Panasonic DMP-BDT111EG (2D, 3D, menus, chapters, audio and subtitle selection – details in **[HARDWARE_TESTS.md](HARDWARE_TESTS.md)**, German). A user has also confirmed menus and subtitles on a Samsung BD-E5300. Other players may behave differently; the HDMV standard leaves room for interpretation.
-- **Ultra HD Blu-ray:** new in 1.50. Home-burned discs (BD-25) played on the Sony UBP-X700 in SDR and HDR10, and for a tester on an LG UP970; the tester has also burned and played a BD-50. A full 100 GB disc (BDXL) has been burned and verified by the tester; it plays but stuttered at the end (burned at 8×, not yet tested at 4×).
+- **Ultra HD Blu-ray:** new in 1.50. Home-burned discs (BD-25) played on the Sony UBP-X700 in SDR and HDR10, and for a tester on an LG UP970; the tester has also burned and played a BD-50. The tester has also burned and verified a full 100 GB disc (BDXL): burned at 8× it stuttered at the end, burned at 2× it played cleanly. So burn BD-R XL at 2×.
 - **Burning:** confirmed on Windows and macOS with an HL-DT-ST BP40NS20 (BD-RE), on Windows also with a MATSHITA BD-MLT UJ272 S, and on Linux by a tester with an ASUS BW-16D1HT, including verification after burning.
 - **Software players** such as VLC support Blu-ray menus only partly. Kodi or a hardware player give a more reliable picture.
 

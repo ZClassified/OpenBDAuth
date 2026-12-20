@@ -34,7 +34,7 @@ from modules.burn import checks
 from modules.burn.iso_info import IsoInfo, read_iso_info
 from modules.burn.job import BurnRun, MAX_COPIES, should_eject
 from modules.burn.model import (
-    BurnOptions, Drive, Media, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_speed, bdxl_speed_too_fast, drive_labels,
+    BurnOptions, Drive, Media, PHASE_VERIFY, PHASE_WRITE, SPEED_AUTO, auto_limit, auto_speed, bdxl_speed_too_fast, drive_labels,
     resolve_speed, slower_speed, speed_factor,
 )
 
@@ -366,7 +366,7 @@ class BurnPage(QWidget):
             grid.addWidget(widget, row_index, 1, Qt.AlignLeft)
         grid.setColumnStretch(2, 1)
         lay.addLayout(grid)
-        # BD-R XL schneller als 4x: nur ein Hinweis, keine Warnung (HARDWARE_TESTS.md, 2026-12-11)
+        # BD-R XL schneller als 2x: nur ein Hinweis, keine Warnung (HARDWARE_TESTS.md, 2026-12-11 und 2026-12-19)
         self.lbl_speed_hint = hint_label()
         self.lbl_speed_hint.setVisible(False)
         lay.addWidget(self.lbl_speed_hint)
@@ -693,7 +693,7 @@ class BurnPage(QWidget):
 
     def _update_speed_combo(self):
         speeds = self.media.speeds if self.media is not None and self.media.present else []
-        auto = auto_speed(speeds)
+        auto = auto_speed(speeds, auto_limit(self.media))
         auto_text = (self.t("burn_speed_auto_value", speed=speed_text(auto)) if auto
                      else self.t("burn_speed_auto"))
         entries = [(SPEED_AUTO, auto_text)] + [(s, speed_text(s)) for s in speeds]
@@ -874,7 +874,8 @@ class BurnPage(QWidget):
         elif self.speed:
             self._log(self.t("burn_log_speed", speed=speed_text(speed)))
         else:
-            self._log(self.t("burn_log_speed_auto", speed=speed_text(speed)))
+            self._log(self.t("burn_log_speed_auto", speed=speed_text(speed),
+                             limit=speed_text(f"{auto_limit(self.media):g}x")))
         self._show_result("info", "")
         self.progress.setValue(0)
         self.progress.setVisible(True)

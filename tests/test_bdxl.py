@@ -18,7 +18,7 @@ from core.disc_model import (DISC_BLURAY, DISC_SIZE_BYTES, DISC_UHD, DiscSetting
 from modules.burn import checks
 from modules.burn.fake import FakeBackend, blank_bd_r
 from modules.burn.iso_info import BD50_BYTES, BD100_BYTES, IsoInfo, read_iso_info
-from modules.burn.model import SPEED_AUTO, Drive, Media, bdxl_speed_too_fast
+from modules.burn.model import SPEED_AUTO, Drive, Media, bdxl_speed_too_fast, resolve_speed
 from modules.prepare import uhd
 
 app_instance = QApplication.instance() or QApplication(sys.argv)
@@ -219,18 +219,19 @@ class TestBurnPage(unittest.TestCase):
         page.iso = IsoInfo("a", 20 * 10 ** 9, has_bdmv=True)
         self.assertNotIn("BDXL", page.media_text("de"))
 
-    def test_speed_hint_above_4x_on_bdxl(self):
-        """Volle BD-100 mit 8x ruckelte am Rand auf einem LG UP970 (2026-12-11): Hinweis, keine Warnung."""
+    def test_speed_hint_above_2x_on_bdxl(self):
+        """Volle BD-100: mit 8x Ruckeln am Rand, mit 2x sauber (LG UP970, 2026-12-11/19): Hinweis über 2x."""
         media = blank_bd_r_xl()
         media.speeds = ["2x", "4x", "6x", "8x"]
         page = self.make_page(media)
-        self.assertTrue(page.lbl_speed_hint.isHidden())               # „Automatisch“ = 4x
-        page.speed = "6x"
+        self.assertTrue(page.lbl_speed_hint.isHidden())               # „Automatisch“ = 2x
+        self.assertIn("2×", page.combo_speed.itemText(0))
+        page.speed = "4x"
         page._update_speed_combo()
         self.assertFalse(page.lbl_speed_hint.isHidden())
         self.assertEqual(page.lbl_speed_hint.text(), page.t("burn_hint_bdxl_speed"))
         self.assertEqual(page.state_level(), "ready")                  # der Punkt bleibt grün
-        page.speed = "4x"
+        page.speed = "2x"
         page._update_speed_combo()
         self.assertTrue(page.lbl_speed_hint.isHidden())
 
@@ -242,14 +243,24 @@ class TestBurnPage(unittest.TestCase):
 
     def test_bdxl_speed_rule(self):
         media = blank_bd_r_xl()
-        media.speeds = ["4x", "8x"]
-        self.assertTrue(bdxl_speed_too_fast("8x", media))
+        media.speeds = ["2x", "4x", "8x"]
+        self.assertTrue(bdxl_speed_too_fast("4x", media))
+        self.assertFalse(bdxl_speed_too_fast("2x", media))
         self.assertFalse(bdxl_speed_too_fast(SPEED_AUTO, media))
-        media.speeds = ["8x"]                                            # nur schnellere Stufen: Automatisch = 8x
+        media.speeds = ["4x", "8x"]                                      # nur schnellere Stufen: Automatisch = 4x
         self.assertTrue(bdxl_speed_too_fast(SPEED_AUTO, media))
         media.speeds = []                                                # das Laufwerk wählt: nichts zu wählen
         self.assertFalse(bdxl_speed_too_fast(SPEED_AUTO, media))
         self.assertFalse(bdxl_speed_too_fast("8x", None))
+
+    def test_auto_burns_bdxl_at_2x(self):
+        media = blank_bd_r_xl()
+        media.speeds = ["2x", "4x", "6x", "8x"]
+        self.assertEqual(resolve_speed(SPEED_AUTO, media), "2x")
+        self.assertEqual(resolve_speed("6x", media), "6x")               # eine ausdrückliche Wahl bleibt
+        bd50 = blank_bd_r(50)
+        bd50.speeds = ["2x", "4x", "6x"]
+        self.assertEqual(resolve_speed(SPEED_AUTO, bd50), "4x")          # sonst weiterhin höchstens 4x
 
 
 class TestRemainingTime(unittest.TestCase):

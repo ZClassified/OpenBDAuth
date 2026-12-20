@@ -12,7 +12,7 @@ Letzte Version, mit der eine Funktion auf dem Gerät bestätigt wurde.
 | Player | Baujahr | Zuletzt getestet | Filme 2D | Filme 3D | Menü | Menüseiten wechseln | Kapitelsprung | Ton-/Untertitelwahl im Menü | Ultra HD Blu-ray |
 |---|---|---|---|---|---|---|---|---|---|
 | Sony UBP-X700 | 2018 | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.50.0-beta.8 (HDR10- und SDR-Film auf einer Disc); v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, Kapitel- und Untertitelmenü, Menü und Untertitel über HDR10, BD-RE; Version 3 aus dem Programm) |
-| LG UP970 (Linux-Tester) | – | v1.50.0-beta.7 | – | – | ✅ v1.50.0-beta.2 (einfache Menüs) | – | – | – | ✅ v1.50.0-beta.2 (BD-25, 60 Mbit/s, 3 Tonspuren; unter Linux gebrannt); ⚠ v1.50.0-beta.7 (volle BD-100, mit 8× gebrannt: Ruckeln am Ende) |
+| LG UP970 (Linux-Tester) | – | v1.50.0-beta.7 | – | – | ✅ v1.50.0-beta.2 (einfache Menüs) | – | – | – | ✅ v1.50.0-beta.2 (BD-25, 60 Mbit/s, 3 Tonspuren; unter Linux gebrannt); ⚠ v1.50.0-beta.7 (volle BD-100, mit 8× gebrannt: Ruckeln am Ende); ✅ v1.50.0 (dieselbe BD-100 mit 2× gebrannt: sauber bis zum Ende) |
 | Sony BDP-S4200 | 2014 | v1.18.1 | ✅ v1.17.7 | ✅ v1.4.0 | ✅ v1.18.1 (7 Menüs; Filmende im Extras-Menü, Trailer vor dem Menü) | ✅ v1.17.7 (zwischen 7 Menü-Playlists) | ✅ v1.17.7 | ✅ v1.17.7 (Ton und Untertitel) | – |
 | Sony PlayStation 3 | – | v1.9.7 | ⚠ v1.9.7 (kein Ton) | – | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 (Untertitel an/aus; Ton nicht prüfbar) | – |
 | Panasonic DMP-BDT111EG | – | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 (bis beta.7 ❌: ruckelten oder starteten nicht) | ✅ v1.50.0-beta.8 (bis beta.7 ❌) | ✅ v1.50.0-beta.8 | ✅ v1.17.7 | ✅ v1.17.7 | – (Startspuren ✅ v1.50.0-beta.8) | – |
@@ -33,7 +33,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | LG OLED55C27LA | Fernseher | 2D |
 | LG OLED55E6V | Fernseher | 3D |
 | HL-DT-ST BP40NS20 | Brenner (USB, extern) | BD-R/BD-RE; Brenntests aus OpenBDAuth unter macOS (ab v1.30.0) und Windows (ab v1.32.0) |
-| ASUS BW-16D1HT | Brenner | beim Linux-Tester; Brenntests aus OpenBDAuth unter Linux (xorriso), BD-25 und BD-50 ✅, Auswerfen ✅ (v1.50.0-beta.4), BD-100 gebrannt und geprüft ✅ (v1.50.0-beta.7) |
+| ASUS BW-16D1HT | Brenner | beim Linux-Tester; Brenntests aus OpenBDAuth unter Linux (xorriso), BD-25 und BD-50 ✅, Auswerfen ✅ (v1.50.0-beta.4), BD-100 gebrannt und geprüft ✅ (v1.50.0-beta.7, mit 2× v1.50.0) |
 | MATSHITA BD-MLT UJ272 S | Brenner (USB, extern) | BD-RE unter Windows ✅ (v1.50.0-beta.8, 2x); volle Disc noch offen |
 | VLC (macOS) | Software-Player | libbluray; HDMV-Menüs, 3D nur als 2D – kein Ersatz für einen Player |
 
@@ -99,6 +99,16 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 - **Samsung BD-E5300 (Nutzer, Issue #2):** ✅ Start-Untertitel (2026-12-12). Eine mit v1.50.0-beta.8 neu erstellte Disc startet mit dem gewählten Untertitel, ebenso alle vier Varianten von `TEST_DISC6.iso`. Die frühere Meldung zu v1.41.0 ließ sich damit nicht bestätigen; eine Änderung am Programm war nicht nötig.
 - **Samsung BD-E5300 (Nutzer, Issue #2, v1.50.0-beta.8):** ❌ SRT-Untertitel mit `{\an8}` erscheinen nicht, die ohne Angabe schon. Das gilt sowohl mit der Position „unten Mitte“ als auch mit „oben Mitte“ am Film, wo beide an derselben Stelle stehen. Vermutung: Die betroffenen Untertitel überschneiden sich zeitlich mit anderen; dort folgen Einblendungen ohne Ausblenden dazwischen aufeinander, was Sony und Panasonic zeigen (Film 1 oben). Behoben in v1.50.0-beta.12 (siehe oben, 2026-12-13 bis 2026-12-15).
 
+### 2026-12-19 · v1.50.0 (Linux-Paket) · dieselbe BD-100 noch einmal, mit 2× gebrannt
+
+- **Inhalt:** dieselbe ISO wie am 2026-12-11 (98,7 GB, 60 Mbit/s). ASUS BW-16D1HT (Firmware 3.10), neuer BD-R XL von Verbatim, Brennstufe 2× von Hand gewählt. Das Laufwerk hielt über die ganze Disc gleichmäßig 2,1×, rund 3 Stunden (10 736 s) plus 1 Minute Abschluss, danach geprüft: gleich der ISO, ausgeworfen.
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| LG UP970 | nicht erfasst | ✅ | Ruckelfrei bis zum Ende. |
+
+- **Erkenntnis:** Bei gleicher ISO, gleichem Brenner und gleichem Rohlingtyp war die Brenngeschwindigkeit der einzige Unterschied: mit 8× am Rand Ruckeln, mit 2× sauber. Die Vermutung vom 2026-12-11 (Brennqualität am äußeren Rand, nicht die Datenrate) ist damit bestätigt. 4× ist weiterhin nicht geprüft; ein weiterer Rohling dafür ist nicht geplant. Folge: „Automatisch“ brennt BD-R XL mit höchstens 2×, der Hinweis empfiehlt 2×.
+- **Nebenbei bestätigt:** Die Brennstufen werden unter Linux angeboten (8×, 6×, 4×, 2×; Fix aus v1.50.0-beta.8). Nach dem Brennen meldete das System die Disc noch mit 2048 Byte; das Auswerfen und Einziehen vor dem Prüfen hat das behoben.
+
 ### 2026-12-11 · v1.50.0-beta.7 (Linux-Paket) · erste BD-100 beim Linux-Tester
 
 - **Inhalt:** UHD-Film des Testers mit 60 Mbit/s, ISO 98,7 GB (Disc fast voll). ASUS BW-16D1HT, BD-R XL von Verbatim, rund 66 Minuten, geprüft: gleich der ISO.
@@ -110,7 +120,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | VLC am PC, Pioneer BDR-S12U | – | ⚠ | In den letzten Minuten zwei ganz kurze Hänger. |
 
 - **Vermutung:** Lesequalität am äußeren Rand, gebrannt mit 8×, nicht die Datenrate. Ab v1.50.0-beta.9 zwei Hinweise in der App (BD-R XL über 4×, BD-100 ab 95 % voll).
-- **Offen:** eine volle BD-100 mit 4× auf dem LG. Läuft sie sauber, kann der Hinweis an der Füllanzeige wieder raus.
+- **Offen:** eine volle BD-100 mit 4× auf dem LG. Läuft sie sauber, kann der Hinweis an der Füllanzeige wieder raus. (2026-12-19: mit 2× sauber, siehe oben.)
 - **Gefunden, behoben in v1.50.0-beta.8:** Die Brennstufen fehlten weiterhin in der Auswahl (xorriso nennt sie nur für das Ausgabelaufwerk).
 
 ### 2026-12-10 · v1.50.0-beta.4 (Linux-Paket) · BD-25 und BD-50 beim Linux-Tester

@@ -614,7 +614,7 @@ class TestBurnPage(TempDirCase):
         self.wait(page)
         self.assertEqual(page.backend.burns[0][2].speed, "4x")
         self.assertEqual(page.speed, SPEED_AUTO)           # gemerkt wird weiter „Automatisch“
-        self.assertIn(page.t("burn_log_speed_auto", speed="4×"), page.log_view.toPlainText())
+        self.assertIn(page.t("burn_log_speed_auto", speed="4×", limit="4×"), page.log_view.toPlainText())
 
     def test_chosen_speed_is_kept(self):
         page = self.make_page()

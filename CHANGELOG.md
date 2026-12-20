@@ -7,6 +7,10 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Geändert
+
+- **BD-R XL mit 2× brennen:** „Automatisch“ brennt einen BDXL-Rohling jetzt mit höchstens 2× statt 4×, der Hinweis auf der Brennen-Seite erscheint ab einer höheren Stufe und empfiehlt 2×, ebenso der Hinweis an der Füllanzeige einer fast vollen BD-100. Anlass: Dieselbe volle BD-100, die mit 8× gebrannt am Ende auf dem LG UP970 ruckelte, lief mit 2× gebrannt sauber (Linux-Tester, 2026-12-19). Eine BD-100 braucht so rund 3 Stunden. 4× ist nicht geprüft.
+
 ### Korrigiert
 
 - **Downmix 7.1 → 5.1** (Vorbereiten, AC3 und DTS): ffmpegs automatische Umrechnung mischte die seitlichen Surrounds voll und die hinteren mit -3 dB ein; DTS kam dadurch 4,6 dB leiser heraus als AC3, AC3 konnte übersteuern. Jetzt mit fester Formel: Front, Center und LFE unverändert, seitliche und hintere Surrounds je -3 dB, gerechnet in Gleitkomma – gleich laut für AC3 und DTS und pegelgleich mit gängigen Mastering-Werkzeugen. Ein kurzer Messdurchlauf davor senkt nur ab, wenn der Mix übersteuern würde (auf -1 dBFS), und vermerkt das im Protokoll. Bei 7.1-Belegungen ohne übliche Surround-Kanäle (z. B. 7.1(wide)) wird der Downmix nicht angeboten, statt still Kanäle zu verlieren.

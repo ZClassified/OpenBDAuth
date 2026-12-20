@@ -517,8 +517,8 @@ Hardware-Test freigegeben:
 
 - **SDR BT.2020:** derselbe Weg wie SDR BT.709 und HDR10, nur andere Farbkennungen; kaum ein Anwendungsfall.
 - **Weg B auf gebrannter Disc:** `hevctools` prüft den Strom, gemuxt wird er wie ein selbst kodierter.
-- **BD-100 sauber bis zum Rand:** Die volle, mit 8× gebrannte Disc ruckelte am Ende; keine BDXL-Rohlinge für eine
-  Gegenprobe mit 4×. Dafür Hinweise im Programm (beta.9) und eine Empfehlung in den Release Notes.
+- **BD-100 sauber bis zum Rand:** ✅ mit 2× (2026-12-19). Die volle, mit 8× gebrannte Disc ruckelte am Ende, dieselbe
+  ISO mit 2× gebrannt lief sauber. „Automatisch“ brennt BD-R XL seitdem mit höchstens 2×; 4× wird nicht mehr geprüft.
 - **BDXL unter Windows und macOS:** nicht gebrannt, nur unter Linux.
 
 ---
