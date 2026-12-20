@@ -13,6 +13,7 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Korrigiert
 
+- **Menü-Video aus Vorbereiten ohne Bild** (Issue #19): Viewer, Simulator und Pipette zeigten bei einem Menü-Hintergrund als rohe `.264`/`.hevc` nur Schwarz. ffmpeg findet in einem Strom ohne Zeitstempel kein Bild, wenn die Stelle vor der Eingabe angegeben wird (`-ss` vor `-i`); bei rohen Strömen wird jetzt dahinter gesucht (`modules/bdsim/graphics.py`). Die gebrannte Disc war nicht betroffen.
 - **Downmix 7.1 → 5.1** (Vorbereiten, AC3 und DTS): ffmpegs automatische Umrechnung mischte die seitlichen Surrounds voll und die hinteren mit -3 dB ein; DTS kam dadurch 4,6 dB leiser heraus als AC3, AC3 konnte übersteuern. Jetzt mit fester Formel: Front, Center und LFE unverändert, seitliche und hintere Surrounds je -3 dB, gerechnet in Gleitkomma – gleich laut für AC3 und DTS und pegelgleich mit gängigen Mastering-Werkzeugen. Ein kurzer Messdurchlauf davor senkt nur ab, wenn der Mix übersteuern würde (auf -1 dBFS), und vermerkt das im Protokoll. Bei 7.1-Belegungen ohne übliche Surround-Kanäle (z. B. 7.1(wide)) wird der Downmix nicht angeboten, statt still Kanäle zu verlieren.
 
 ## [1.50.0] - 2026-12-16

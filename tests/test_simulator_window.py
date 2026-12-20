@@ -30,6 +30,21 @@ class TestGraphics(unittest.TestCase):
     def test_missing_clip_has_no_frame(self):
         self.assertIsNone(extract_frame(os.path.join(tempfile.gettempdir(), "gibt_es_nicht.m2ts"), 1.0))
 
+    def test_frame_from_raw_264(self):
+        """Issue #19: Menü-Video aus Vorbereiten (rohe .264) ergab keinen Hintergrund (-ss vor -i)."""
+        import subprocess
+        from modules.external_tools import FFMPEG, find_tool
+        ffmpeg = find_tool(FFMPEG)
+        if ffmpeg is None:
+            self.skipTest("ffmpeg fehlt")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "menu.264")
+            subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=25",
+                            "-t", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p", src], check=True)
+            frame = extract_frame(src, 0.5, cache_dir=tmp)
+            self.assertIsNotNone(frame)
+            self.assertGreater(os.path.getsize(frame), 0)
+
 
 class TestSimulatorWindow(unittest.TestCase):
     def setUp(self):

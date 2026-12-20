@@ -173,6 +173,9 @@ def is_pq_video(path: str) -> bool:
     return result
 
 
+RAW_STREAM_EXTS = (".264", ".h264", ".avc", ".hevc", ".h265", ".265")
+
+
 def extract_frame(m2ts_path: str, seconds: float, cache_dir: Optional[str] = None,
                   ffmpeg: Optional[str] = None, hdr_white: Optional[float] = None) -> Optional[str]:
     """Holt ein Standbild (PNG, 960×540) per ffmpeg; Ergebnis wird zwischengespeichert. None bei Fehlern.
@@ -201,7 +204,12 @@ def extract_frame(m2ts_path: str, seconds: float, cache_dir: Optional[str] = Non
         vf = (f"scale=960:540:in_color_matrix=bt2020:in_range=tv,format=gbrp16le,"
               f"lut3d=file={lut}:interp=tetrahedral,format=rgb24")
         cwd = cache_dir                  # Dateiname ohne Laufwerk und Backslashes im Filtergraphen
-    cmd = [ffmpeg, "-loglevel", "error", "-y", "-ss", f"{max(0.0, seconds):.3f}", "-i", os.path.abspath(m2ts_path),
+    seek = ["-ss", f"{max(0.0, seconds):.3f}"]
+    source = ["-i", os.path.abspath(m2ts_path)]
+    # Rohe Ströme (.264, .hevc aus Vorbereiten) haben keine Zeitstempel: Mit -ss vor -i liefert ffmpeg kein Bild
+    # (Menü-Hintergrund schwarz, Issue #19). Dort hinter -i suchen, also von vorn dekodieren.
+    raw = os.path.splitext(m2ts_path)[1].lower() in RAW_STREAM_EXTS
+    cmd = [ffmpeg, "-loglevel", "error", "-y", *(source + seek if raw else seek + source),
            "-frames:v", "1", "-vf", vf, out]
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     try:
