@@ -126,7 +126,7 @@ class Build2D(unittest.TestCase):
 
 class BuildAudio(unittest.TestCase):
     def cmd(self, selection):
-        return jobs.build_audio_job(os.path.join("C:\\Ton", "Ton.wav"), selection).steps[0].cmd
+        return jobs.build_audio_job(os.path.join("C:\\Ton", "Ton.wav"), selection).steps[-1].cmd   # Umwandlung
 
     def test_stereo_bitrates(self):
         self.assertEqual(self.cmd("AC3 (Stereo, 192 kbps)"),
@@ -138,7 +138,23 @@ class BuildAudio(unittest.TestCase):
         self.assertEqual(self.cmd("LPCM (5.1 Surround, Uncompressed)")[6:], ['-c:a', 'pcm_s24le', 'Ton_lpcm.wav'])
         self.assertEqual(self.cmd("LPCM (7.1 Surround, Uncompressed)")[6:], ['-c:a', 'pcm_s24le', 'Ton_lpcm.wav'])
         self.assertEqual(self.cmd("LPCM (Stereo, Uncompressed)")[6:], ['-c:a', 'pcm_s24le', 'Ton_lpcm.wav'])
-        self.assertEqual(self.cmd("AC3 (Downmix auf 5.1, 640 kbps)")[6:], ['-c:a', 'ac3', '-b:a', '640k', '-ac', '6', 'Ton.ac3'])
+
+    def test_downmix_uses_fixed_formula_after_peak_check(self):
+        for sel in ("AC3 (Downmix auf 5.1, 640 kbps)", "DTS (Downmix auf 5.1, 1536 kbps)"):
+            job = jobs.build_audio_job(os.path.join("C:\\Ton", "Ton.wav"), sel)
+            self.assertEqual([s.cmd is None for s in job.steps], [True, False])     # erst messen, dann umwandeln
+            self.assertEqual(job.steps[1].cmd[4:6], ['-af', jobs.DOWNMIX_51])
+            self.assertNotIn('-ac', job.steps[1].cmd)
+        self.assertEqual(self.cmd("AC3 (5.1 Surround, 640 kbps)").count('-af'), 0)
+
+    def test_downmix_only_for_standard_71(self):
+        for layout, offered in (("7.1", True), ("unknown", True), ("7.1(wide)", False), ("7.1(wide-side)", False)):
+            track = jobs.AudioTrack(index=0, codec="pcm_s24le", channels=8, sample_rate=48000, layout=layout)
+            with self.subTest(layout):
+                self.assertEqual(any(jobs.is_downmix(o) for o in jobs.audio_track_options(track)), offered)
+                if not offered:
+                    with self.assertRaises(ValueError):
+                        jobs.build_audio_job("Ton.wav", "AC3 (Downmix auf 5.1, 640 kbps)", track=track)
 
     def test_track_from_video(self):
         film = os.path.join("C:\\Filme", "Film.mkv")
@@ -177,7 +193,9 @@ class BuildAudio(unittest.TestCase):
     def test_every_offered_format_builds(self):
         for ch in (1, 2, 6, 8):
             for sel in jobs.audio_format_options(ch):
-                self.assertEqual(self.cmd(sel)[:6], ['ffmpeg', '-y', '-i', 'Ton.wav', '-ar', '48000'], sel)
+                cmd = self.cmd(sel)
+                self.assertEqual(cmd[:4], ['ffmpeg', '-y', '-i', 'Ton.wav'], sel)
+                self.assertEqual(cmd[cmd.index('-ar') + 1], '48000', sel)
 
 
 class Build3D(unittest.TestCase):

@@ -18,6 +18,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional
 
@@ -559,6 +560,7 @@ class AudioTrack:
     sample_rate: int
     language: str = ""
     offset: float = 0.0                     # Beginn relativ zur Videospur in Sekunden (0 ohne Video)
+    layout: str = ""                        # Kanalbelegung laut ffprobe („7.1“, „unknown“ …)
 
 
 @dataclass
@@ -575,6 +577,19 @@ COPY_LABEL = "{codec} 1:1 übernehmen (unverändert / unchanged)"
 # Ab diesem Versatz zwischen Ton- und Bildbeginn warnen (halbes Bild bei 24 fps)
 OFFSET_WARN = 0.02
 
+# Downmix 7.1 -> 5.1 mit fester Formel statt ffmpegs automatischer Umrechnung (-ac 6). Die mischte die seitlichen
+# Surrounds voll und die hinteren mit -3 dB ein und normalisierte je nach Encoder-Sampleformat: DTS kam 4,6 dB
+# leiser heraus als AC3, AC3 konnte übersteuern. Hier: Front, Center und LFE 1:1, seitliche und hintere Surrounds
+# je -3 dB – gleich für AC3, DTS und LPCM (wie gängige Mastering-Werkzeuge). Gerechnet wird in Gleitkomma: Bei
+# Ganzzahl-Quellen (24-Bit-WAV) würde die Summe sonst schon im Mix bei 0 dBFS gekappt, vor jeder Absenkung.
+DOWNMIX_51 = ("aformat=sample_fmts=flt,pan=5.1(side)|FL=FL|FR=FR|FC=FC|LFE=LFE|"
+              "SL=0.7071068*SL+0.7071068*BL|SR=0.7071068*SR+0.7071068*BR")
+# Kanalbelegungen, für die die Formel stimmt; „unknown“ = 8 Kanäle ohne Angabe (ffmpeg nimmt dann 7.1 an).
+# 7.1(wide) u. ä. haben keine Surrounds unter diesen Namen – der Downmix würde Kanäle still verlieren.
+DOWNMIX_LAYOUTS = ("7.1", "unknown", "")
+# Würde der Mix darüber hinausgehen, wird er so weit abgesenkt, dass die Spitze hier liegt (dBFS)
+DOWNMIX_CEILING = -1.0
+
 
 def probe_audio(path):
     """Tonspuren einer WAV- oder Videodatei. ValueError, wenn die Datei keine Tonspur hat."""
@@ -590,7 +605,7 @@ def probe_audio(path):
             index=len(tracks), codec=s.get('codec_name', ''), channels=int(s.get('channels') or 2),
             sample_rate=int(s.get('sample_rate') or 0),
             language=lang if re.fullmatch(r"[a-z]{2,3}", lang) and lang != "und" else "",
-            offset=_start_time(s) - video_start if video else 0.0))
+            offset=_start_time(s) - video_start if video else 0.0, layout=s.get('channel_layout', '')))
     if not tracks:
         raise ValueError(tr("prep_no_audio_track", file=os.path.basename(path)))
     return AudioSource(path, tracks, _duration(data, {}), has_video=video is not None)
@@ -615,7 +630,51 @@ def audio_track_options(track):
     """Zielformate für eine Tonspur: zuerst 1:1-Übernahme, wenn sie Blu-ray-tauglich ist, dann die Umwandlungen."""
     copy = [COPY_LABEL.format(codec=track.codec.upper())] \
         if track.codec in COPY_CODECS and track.sample_rate == 48000 else []
-    return copy + audio_format_options(track.channels)
+    options = audio_format_options(track.channels)
+    if track.layout not in DOWNMIX_LAYOUTS:
+        options = [o for o in options if not is_downmix(o)]
+    return copy + options
+
+
+def is_downmix(selection):
+    return "Downmix auf 5.1" in selection
+
+
+def downmix_peak_step(cwd, src_args, encode):
+    """Schritt vor dem Downmix: misst die Spitze des gemischten Tons. Läge sie über 0 dBFS, bekommt der
+    Umwandlungsschritt `encode` eine Absenkung auf DOWNMIX_CEILING – sonst bleibt der Pegel unverändert."""
+    cmd = [tool('ffmpeg'), '-hide_banner', '-nostats', *src_args, '-af',
+           f"{DOWNMIX_51},astats=measure_perchannel=none:measure_overall=Peak_level", '-f', 'null', '-']
+
+    def measure(ctx):
+        ctx.log("> " + subprocess.list2cmdline(cmd))
+        try:
+            proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    creationflags=NO_WINDOW)
+        except OSError as e:
+            ctx.log(tr("prep_log_start_error", err=e))
+            return -1
+        while proc.poll() is None:
+            if ctx.cancelled():
+                proc.kill()
+                proc.wait()
+                return CANCELLED
+            time.sleep(0.2)
+        out = proc.communicate()[0].decode('utf-8', errors='replace')
+        peaks = re.findall(r"Peak level dB: (-?inf|-?[\d.]+)", out)
+        if proc.returncode != 0 or not peaks:
+            ctx.log(out[-3000:])
+            return proc.returncode or -1
+        peak = float(peaks[-1])
+        if peak > 0.0:
+            gain = DOWNMIX_CEILING - peak
+            encode.cmd[encode.cmd.index(DOWNMIX_51)] = f"{DOWNMIX_51},volume={gain:.2f}dB"
+            ctx.log(tr("prep_log_downmix_lowered", peak=f"{peak:+.1f}", gain=f"{gain:.1f}"))
+        else:
+            ctx.log(tr("prep_log_downmix_peak", peak=f"{peak:.1f}"))
+        return 0
+
+    return Step(tr("prep_step_downmix_peak"), (0.0, 0.2), func=measure)
 
 
 def build_audio_job(path, selection, duration=0.0, track=None, out_dir=None):
@@ -650,17 +709,21 @@ def build_audio_job(path, selection, duration=0.0, track=None, out_dir=None):
                             n=track.index + 1, ms=f"{abs(track.offset) * 1000:.0f}"))
     out_arg, out = _output(work_dir, out_dir, stem + ext)
     select = ['-map', f'0:a:{track.index}'] if track is not None else []
-    mix = ['-ac', '6'] if "Downmix auf 5.1" in selection else []
+    downmix = is_downmix(selection)
+    if downmix and track is not None and track.layout not in DOWNMIX_LAYOUTS:
+        raise ValueError(tr("prep_downmix_layout", layout=track.layout))
+    mix = ['-af', DOWNMIX_51] if downmix else []
     # Blu-ray Spec: 48.000 Hz für alle Streams (1:1 nur, wenn die Spur es schon hat)
-    cmd = [tool('ffmpeg'), '-y', '-i', filename, *select, *([] if copy else ['-ar', '48000']), '-c:a', codec,
-           *(['-b:a', f'{bitrate}k'] if bitrate else []), *strict, *mix, out_arg]
+    cmd = [tool('ffmpeg'), '-y', '-i', filename, *select, *mix, *([] if copy else ['-ar', '48000']),
+           '-c:a', codec, *(['-b:a', f'{bitrate}k'] if bitrate else []), *strict, out_arg]
     if "LPCM" in selection:
-        channels = 6 if mix else (track.channels if track else 8)
+        channels = 6 if downmix else (track.channels if track else 8)
         space = duration * 48000 * 3 * channels
     else:
         space = duration * int(bitrate or 6000) * 125      # 1:1: bis DTS-HD MA (ca. 6 Mbit/s)
-    return Job("audio", work_dir, duration, [Step(tr("prep_step_audio"), (0.0, 1.0), cmd=cmd)],
-               outputs=[out], notes=notes, space_needed=int(space * 1.05))
+    encode = Step(tr("prep_step_audio"), (0.2 if downmix else 0.0, 1.0), cmd=cmd)
+    steps = [downmix_peak_step(work_dir, ['-i', filename, *select], encode), encode] if downmix else [encode]
+    return Job("audio", work_dir, duration, steps, outputs=[out], notes=notes, space_needed=int(space * 1.05))
 
 
 # --- 3D -------------------------------------------------------------------------------------------

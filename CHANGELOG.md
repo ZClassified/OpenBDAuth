@@ -5,6 +5,12 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/),
 und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Korrigiert
+
+- **Downmix 7.1 → 5.1** (Vorbereiten, AC3 und DTS): ffmpegs automatische Umrechnung mischte die seitlichen Surrounds voll und die hinteren mit -3 dB ein; DTS kam dadurch 4,6 dB leiser heraus als AC3, AC3 konnte übersteuern. Jetzt mit fester Formel: Front, Center und LFE unverändert, seitliche und hintere Surrounds je -3 dB, gerechnet in Gleitkomma – gleich laut für AC3 und DTS und pegelgleich mit gängigen Mastering-Werkzeugen. Ein kurzer Messdurchlauf davor senkt nur ab, wenn der Mix übersteuern würde (auf -1 dBFS), und vermerkt das im Protokoll. Bei 7.1-Belegungen ohne übliche Surround-Kanäle (z. B. 7.1(wide)) wird der Downmix nicht angeboten, statt still Kanäle zu verlieren.
+
 ## [1.50.0] - 2026-12-16
 
 Erste fertige Version mit **Ultra HD Blu-ray**. Sie fasst die Vorabversionen 1.50.0-beta.1 bis beta.12 zusammen; deren Einträge stehen darunter mit allen Einzelheiten. Gegenüber beta.12 hat sich am Programm nichts geändert. Enthält alles aus 1.41.0.
