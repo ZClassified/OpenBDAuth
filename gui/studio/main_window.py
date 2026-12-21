@@ -61,6 +61,7 @@ class StudioWindow(QMainWindow):
         self.controller = GraphController(project or starter_project(ui_language()), self)
         self._adopt_legacy_disc_size(self.controller.project)
         self.importer = FilmImporter(self.controller, self._default_track_lang, self)
+        self.lengths = self._make_length_service(persist_layout)
 
         # Zentral: Node-Ansicht; ab v1.22 daneben die Seite Vorbereiten
         self.scene = NodeScene(self.controller, self)
@@ -95,6 +96,7 @@ class StudioWindow(QMainWindow):
         # Andockbare Bereiche
         self.viewer = ViewerPanel(self.controller)
         self.inspector = InspectorPanel(self.controller, self.importer, self._status)
+        self.inspector.lengths = self.lengths
         self.dock_viewer = self._make_dock("dock_viewer", self.viewer)
         self.dock_inspector = self._make_dock("dock_inspector", self.inspector)
         self.setDockNestingEnabled(True)
@@ -131,6 +133,9 @@ class StudioWindow(QMainWindow):
         self.viewer.menu_preview.node_requested.connect(self._reveal_node)   # Fernbedienung: Enter wechselt das Menü
         self.viewer.menu_preview.generator_area.connect(self._on_generator_area)
         self.controller.changed.connect(self._on_model_changed)
+        self.lengths.measured.connect(self._on_length_measured)
+        self._length_state = self._length_signature()
+        self.lengths.request(self.controller.project)
         # Gebundene Methoden statt lambda: Qt trennt sie automatisch, wenn das Fenster abgebaut wird
         self.controller.undo_stack.cleanChanged.connect(self._on_clean_changed)
 
@@ -588,7 +593,37 @@ class StudioWindow(QMainWindow):
             save_app_language(lang)
         self.controller.changed.emit()      # Graph, Viewer und Inspektor neu aufbauen
 
+    @staticmethod
+    def _make_length_service(persist: bool):
+        """Längen der Mediendateien im Hintergrund messen (Issue #7). Der Zwischenspeicher liegt bei den
+        Programmdaten; in Tests (persist aus) bleibt er im Speicher."""
+        from core.media_length import LENGTHS
+        from gui.studio.lengths import LengthService
+        if persist:
+            from PySide6.QtCore import QStandardPaths
+            folder = QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)
+            if folder and LENGTHS.file is None:
+                LENGTHS.load(os.path.join(folder, "lengths.json"))
+        return LengthService(LENGTHS)
+
+    def _length_signature(self) -> tuple:
+        from core.length_check import film_hints, film_length
+        return tuple((f.id, film_length(f) is not None, tuple(h.short_text() for h in film_hints(f)))
+                     for f in self.controller.project.films)
+
+    def _on_length_measured(self):
+        """Eine Datei ist gemessen: Graph und Plakette nur neu, wenn sich ein Hinweis ändert (ein Neuaufbau des
+        Graphen bricht ein Ziehen ab); der Inspektor zeigt die Länge."""
+        state = self._length_signature()
+        if state != self._length_state:
+            self._length_state = state
+            self.controller.changed.emit()
+        else:
+            self.inspector.refresh()
+
     def _on_model_changed(self):
+        self.lengths.request(self.controller.project)
+        self._length_state = self._length_signature()
         lang = ui_language()
         if lang != self._last_lang:
             self._last_lang = lang
@@ -1121,6 +1156,7 @@ class StudioWindow(QMainWindow):
         if not self._disc_view:            # Fensteranordnung mit den Disc-Docks speichern
             self._show_disc_docks()
         self.importer.wait_for_workers()
+        self.lengths.stop()
         for window in list(self._sim_windows):
             window.close()
         if self._persist_layout:

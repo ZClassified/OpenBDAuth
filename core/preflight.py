@@ -16,6 +16,7 @@ from core.disc_model import DiscProject, START_NODE_ID, BUTTON_NAV, BUTTON_CHAPT
     STYLE_SHAPE
 from core.disc_rules import Source, check_connection, button_label, resolve_content, is_subtitle_off, \
     start_chain_problems, film_cycles
+from core.length_check import film_hints
 from core.media_paths import missing_media, media_label
 from core.menu_templates import chapter_menus, missing_chapters, suggestion_film, HINT_MISSING_CHAPTERS
 from core.translations import tr
@@ -83,6 +84,9 @@ def run_preflight(project: DiscProject, check_files: bool = True) -> List[Issue]
             add(WARNING, tr("pf_uhd_h264_film", film=film.name), film.id)
         if check_files:
             _check_subtitle_sizes(film, add)
+            # Längenprüfung (Issue #7): nur Warnungen, sobald die Längen gemessen sind (core/length_check.py)
+            for hint in film_hints(film):
+                add(WARNING, hint.message(film), film.id)
     if project.settings.is_uhd and check_files and project.menus:
         # Menü-Hintergründe einer UHD-Disc kodiert x265 in 10 Bit (modules/menu_author.py)
         from modules.external_tools import find_tool, FFMPEG

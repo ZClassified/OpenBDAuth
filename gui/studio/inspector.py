@@ -30,6 +30,7 @@ from core.disc_model import (
 from modules.button_shapes import SHAPES, MIN_SIZE
 from core.chapter_time import is_valid_chapter_time, next_chapter_time
 from core.media_paths import is_missing
+from core.length_check import film_hints, film_length, format_span, track_hint
 from gui.node_editor.controller import GraphController
 from gui.studio.importer import FilmImporter
 from gui.studio.widgets import (
@@ -263,9 +264,10 @@ class _TrackList(QWidget):
         self.rows.setContentsMargins(0, 0, 0, 0)
         self.rows.setSpacing(4)
 
-    def refresh(self, film):
+    def refresh(self, film, hints=()):
         items = tracks(film, self.kind)
-        signature = (film.id, tuple((t.id, t.path, t.lang) for t in items))
+        texts = [_track_hint_text(hints, self.kind, t.id) for t in items]
+        signature = (film.id, tuple((t.id, t.path, t.lang) for t in items), tuple(texts), ui_language())
         if signature == self._signature:
             return
         self._signature = signature
@@ -275,6 +277,8 @@ class _TrackList(QWidget):
             return
         for i, track in enumerate(items):
             self.rows.addWidget(self._row(film.id, i, track, len(items)))
+            if texts[i]:
+                self.rows.addWidget(_length_label(texts[i]))
 
     def _row(self, film_id, index, track, count) -> QWidget:
         row = QFrame()
@@ -309,6 +313,22 @@ class _TrackList(QWidget):
         h.addWidget(down)
         h.addWidget(remove)
         return row
+
+
+LENGTH_HINT_STYLE = "color: #FDE047;"
+
+
+def _track_hint_text(hints, kind: str, track_id: str) -> str:
+    """Hinweis der Längenprüfung zu einer Spur (Issue #7) oder ""."""
+    hint = track_hint(list(hints), "audio" if kind == TRACK_AUDIO else "subtitle", track_id)
+    return "⚠ " + hint.short_text() if hint else ""
+
+
+def _length_label(text: str) -> QLabel:
+    label = QLabel(text)
+    label.setWordWrap(True)
+    label.setStyleSheet(LENGTH_HINT_STYLE)
+    return label
 
 
 class _StartTrackRow(QWidget):
@@ -477,6 +497,9 @@ class FilmPage(_Page):
             chapter_buttons.addWidget(b)
         chapter_buttons.addStretch(1)
         self.card_chapters.layout_.addWidget(self.table)
+        self.lbl_chapter_hint = _length_label("")
+        self.lbl_chapter_hint.setVisible(False)
+        self.card_chapters.layout_.addWidget(self.lbl_chapter_hint)
         self.card_chapters.layout_.addLayout(chapter_buttons)
         self.card_chapters.layout_.addLayout(edl_row)
         layout.addWidget(self.card_chapters)
@@ -552,6 +575,12 @@ class FilmPage(_Page):
             mode = "3D" if film.is_3d else ("Ultra HD" if film.is_hevc else "2D")
             w, h = details.get("width", 0), details.get("height", 0)
             size = f"{w}×{h} · " if w and h else ""
+            length = film_length(film)
+            lengths = self.inspector.lengths
+            if length is not None:
+                mode += f" · {format_span(length)}"
+            elif lengths is not None and lengths.is_pending(film.video_base):
+                mode += f" · {self.t('len_measuring')}"
             self.lbl_info.setText(f"{size}{film.fps:.3f} fps · {mode}")
             warn = len(film.compliance_warnings)
             self.btn_compliance.setVisible(True)
@@ -563,8 +592,12 @@ class FilmPage(_Page):
             self.lbl_info.setText("")
             self.btn_compliance.setVisible(False)
 
-        self.audio_list.refresh(film)
-        self.sub_list.refresh(film)
+        hints = film_hints(film)
+        self.audio_list.refresh(film, hints)
+        self.sub_list.refresh(film, hints)
+        chapter_hint = next((h for h in hints if h.kind == "chapters"), None)
+        self.lbl_chapter_hint.setText("⚠ " + chapter_hint.short_text() if chapter_hint else "")
+        self.lbl_chapter_hint.setVisible(chapter_hint is not None)
         self.start_audio.refresh(film)
         self.start_sub.refresh(film)
         self.sub_position.refresh(film)
@@ -1802,6 +1835,7 @@ class InspectorPanel(QScrollArea):
         self.controller = controller
         self.importer = importer
         self.status = status
+        self.lengths = None     # LengthService (Issue #7), vom Hauptfenster gesetzt: „Länge wird ermittelt …“
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setMinimumWidth(380)

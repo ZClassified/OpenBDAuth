@@ -85,6 +85,15 @@ können soll.
 
 ## B – Längenprüfung: Ton, Untertitel, Kapitel
 
+> **Umgesetzt am 2026-12-21** (`core/length_check.py`, `core/media_length.py`, `gui/studio/lengths.py`), mit Teil 0:
+> - Die Längen stehen **nicht im Projekt**, sondern in einem Zwischenspeicher bei den Programmdaten (`lengths.json`),
+>   je Datei mit Größe und Änderungszeit. Rückgängig (stellt das ganze Projekt wieder her) verliert sie so nicht,
+>   ältere Projekte brauchen nichts, und jede Datei wird nur einmal gemessen.
+> - Bild: Anzahl der Bilder (`ffprobe -count_packets`), die Sekunden mit der Bildrate des Films; `.m2ts` per Längenangabe.
+>   Ton: `ffmpeg -c copy -f null` (Zeit des letzten Pakets), auch bei TrueHD und DTS-HD MA genau.
+> - Schwelle 1 s (`THRESHOLD`). Gemessen wird nacheinander in einem Hintergrund-Thread; der Inspektor zeigt solange
+>   „Länge wird ermittelt …“ und danach die Länge des Films.
+
 ### Ziel
 
 Auffallen soll vor allem, wenn man beim Hineinziehen die **falsche Datei** erwischt (Ton vom Trailer beim Hauptfilm),

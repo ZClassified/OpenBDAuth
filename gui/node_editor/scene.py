@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.disc_labels import disc_label
+from core.length_check import film_hints
 from core.translations import tr, ui_language
 from core import disc_edit
 from core.disc_model import START_NODE_ID, BUTTON_NAV, BUTTON_AUDIO, BUTTON_SUBTITLE, BUTTON_CHAPTER
@@ -667,8 +668,11 @@ class NodeScene(QGraphicsScene):
         self._add_node(NodeItem(START_NODE_ID, "start", tr("graph_start_title"), start_sub,
                                 start_rows(), C_GOLD))
         for film in project.films:
-            self._add_node(NodeItem(film.id, "film", film.name, film_subtitle(film), film_rows(film, project),
-                                    QtGui.QColor(film.color)))
+            # Längenprüfung (Issue #7): Hinweis in der Unterzeile, Einzelheiten im Inspektor und im Preflight
+            length_warning = bool(film_hints(film))
+            subtitle = ("⚠ " if length_warning else "") + film_subtitle(film)
+            self._add_node(NodeItem(film.id, "film", film.name, subtitle, film_rows(film, project),
+                                    QtGui.QColor(film.color), subtitle_color=C_LOCKED if length_warning else None))
         for menu in project.menus:
             films = content_films(project, menu)
             film_color = QtGui.QColor(films[0].color) if len(films) == 1 else None
