@@ -7,6 +7,10 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Geändert
+
+- **Namen der Windows-Pakete:** `OpenBDAuth-<Version>-windows-installer.exe` (bisher `OpenBDAuth-Setup-<Version>.exe`) und `OpenBDAuth-<Version>-windows-portable.zip` (bisher `OpenBDAuth-<Version>-windows.zip`). Alle Pakete heißen jetzt Name, Version, System und bei Windows die Art; beide Windows-Dateien stehen so untereinander, und man sieht, welche welche ist. Linux und macOS bleiben, wie sie sind. Auch die Artifacts der Windows-Action heißen entsprechend.
+
 ## [1.51.0] - 2026-12-21
 
 Fasst 1.51.0-beta.1 zusammen (Eintrag darunter mit allen Einzelheiten) und bringt dazu die Längenprüfung und ein Fenster für unerwartete Fehler. Enthält alles aus 1.50.0.

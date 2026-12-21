@@ -1,6 +1,6 @@
 # Windows-Paket bauen: auf GitHub unter Actions → "Windows-Paket" → "Run workflow" starten.
-# Ergebnis unten auf der Seite des Laufs (Artifacts), 14 Tage abrufbar: OpenBDAuth-windows-setup (Installer) und
-# OpenBDAuth-windows (ZIP zum Entpacken, ohne Installation).
+# Ergebnis unten auf der Seite des Laufs (Artifacts), 14 Tage abrufbar: OpenBDAuth-windows-installer und
+# OpenBDAuth-windows-portable (ZIP zum Entpacken, ohne Installation).
 
 name: Windows-Paket
 
@@ -38,7 +38,7 @@ jobs:
       - name: Installieren und starten
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist/OpenBDAuth-Setup-*.exe | Select-Object -First 1
+          $setup = Get-ChildItem dist/OpenBDAuth-*-windows-installer.exe | Select-Object -First 1
           Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER" -Wait
           $exe = "$env:LOCALAPPDATA\Programs\OpenBDAuth\OpenBDAuth.exe"
           if (-not (Test-Path $exe)) { Write-Error "Nach der Installation fehlt $exe"; exit 1 }
@@ -49,16 +49,16 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: OpenBDAuth-windows-setup
-          path: dist/OpenBDAuth-Setup-*.exe
+          name: OpenBDAuth-windows-installer
+          path: dist/OpenBDAuth-*-windows-installer.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
-          name: OpenBDAuth-windows
-          path: dist/OpenBDAuth-*-windows.zip
+          name: OpenBDAuth-windows-portable
+          path: dist/OpenBDAuth-*-windows-portable.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

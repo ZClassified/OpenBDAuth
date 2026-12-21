@@ -1,10 +1,10 @@
 # tools/build_release.py
 """
 Baut das fertige Paket (v1.19.2): Werkzeuge holen, PyInstaller (OpenBDAuth.spec), Werkzeuge und Lizenzen
-dazulegen, als ZIP verpacken (Linux: .tar.gz). Ergebnis: dist/OpenBDAuth-<Version>-<plattform>.zip – entpacken,
+dazulegen, als ZIP verpacken (Linux: .tar.gz). Ergebnis: dist/OpenBDAuth-<Version>-windows-portable.zip – entpacken,
 OpenBDAuth starten, nichts installieren. Auf GitHub baut .github/workflows/build-linux.yml das Linux-Paket.
 
-Unter Windows entsteht zusätzlich der Installer dist/OpenBDAuth-Setup-<Version>.exe, wenn Inno Setup 6 installiert
+Unter Windows entsteht zusätzlich der Installer dist/OpenBDAuth-<Version>-windows-installer.exe, wenn Inno Setup 6 installiert
 ist (tools/OpenBDAuth.iss); mit --installer ist er Pflicht.
 
 Aufruf:  python tools/build_release.py [--installer]
@@ -106,7 +106,7 @@ def make_installer(required: bool):
     print("Installer …")
     subprocess.run([iscc, "/Q", f"/DAppVersion={APP_VERSION}", os.path.join(ROOT, "tools", "OpenBDAuth.iss")],
                    check=True)
-    setup = os.path.join(ROOT, "dist", f"OpenBDAuth-Setup-{APP_VERSION}.exe")
+    setup = os.path.join(ROOT, "dist", f"OpenBDAuth-{APP_VERSION}-windows-installer.exe")
     print(f"Fertig: {setup} ({os.path.getsize(setup) / 1e6:.0f} MB)")
 
 
@@ -177,7 +177,9 @@ def main():
 
     # Linux: .tar.gz, das die Ausführrechte von OpenBDAuth, ffmpeg und tsMuxeR sicher mitnimmt.
     # macOS: .dmg, das die Verknüpfungen in der App und ihre Signatur unverändert lässt.
-    archive = os.path.join(ROOT, "dist", f"OpenBDAuth-{APP_VERSION}-{platform}")
+    # Name, Version, System, bei Windows auch die Art (nach v1.51.0): beide Windows-Dateien stehen so untereinander
+    suffix = "windows-portable" if platform == "windows" else platform
+    archive = os.path.join(ROOT, "dist", f"OpenBDAuth-{APP_VERSION}-{suffix}")
     print("Archiv …")
     if platform == "macos":
         ext = ".dmg"

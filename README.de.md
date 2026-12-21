@@ -114,7 +114,7 @@ Fertige Pakete gibt es auf der **[Releases-Seite](../../releases/latest)**. Sie 
 
 | System | Datei | Voraussetzungen |
 |---|---|---|
-| Windows | `OpenBDAuth-Setup-<Version>.exe` (Installer) oder `OpenBDAuth-<Version>-windows.zip` (ohne Installation) | Windows 10 oder 11, 64 Bit |
+| Windows | `OpenBDAuth-<Version>-windows-installer.exe` oder `OpenBDAuth-<Version>-windows-portable.zip` (ohne Installation) | Windows 10 oder 11, 64 Bit |
 | Linux | `OpenBDAuth-<Version>-linux.tar.gz` | x86-64 mit glibc 2.35 oder neuer: Ubuntu 22.04, Debian 12, Fedora 36, Linux Mint 21 oder neuer |
 | macOS | `OpenBDAuth-<Version>-macos.dmg` | Apple Silicon (M1 oder neuer), macOS 13 oder neuer – Intel-Macs werden nicht unterstützt |
 
@@ -122,8 +122,8 @@ Die Pakete sind noch nicht mit einem kommerziellen Zertifikat signiert; Windows 
 
 ### Windows
 
-- **Installer:** `OpenBDAuth-Setup-<Version>.exe` ausführen. Er installiert für deinen Benutzer ohne Admin-Rechte (auf Wunsch für alle Benutzer) und legt einen Eintrag im Startmenü an; deinstallieren über Einstellungen → Apps.
-- **Ohne Installation:** ZIP an beliebiger Stelle entpacken und `OpenBDAuth.exe` starten. Zum Entfernen den Ordner löschen.
+- **Installer:** `OpenBDAuth-<Version>-windows-installer.exe` ausführen. Er installiert für deinen Benutzer ohne Admin-Rechte (auf Wunsch für alle Benutzer) und legt einen Eintrag im Startmenü an; deinstallieren über Einstellungen → Apps.
+- **Ohne Installation:** `OpenBDAuth-<Version>-windows-portable.zip` an beliebiger Stelle entpacken und `OpenBDAuth.exe` starten. Zum Entfernen den Ordner löschen.
 - **Erster Start:** Meldet SmartScreen „Der Computer wurde durch Windows geschützt“, auf **Weitere Informationen** → **Trotzdem ausführen** klicken.
 
 ### Linux

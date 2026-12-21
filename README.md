@@ -114,7 +114,7 @@ Ready-to-run packages are on the **[Releases page](../../releases/latest)**. The
 
 | System | File | Requirements |
 |---|---|---|
-| Windows | `OpenBDAuth-Setup-<version>.exe` (installer) or `OpenBDAuth-<version>-windows.zip` (portable) | Windows 10 or 11, 64-bit |
+| Windows | `OpenBDAuth-<version>-windows-installer.exe` or `OpenBDAuth-<version>-windows-portable.zip` | Windows 10 or 11, 64-bit |
 | Linux | `OpenBDAuth-<version>-linux.tar.gz` | x86-64 with glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora 36, Linux Mint 21 or newer |
 | macOS | `OpenBDAuth-<version>-macos.dmg` | Apple Silicon (M1 or newer), macOS 13 or newer – Intel Macs are not supported |
 
@@ -122,8 +122,8 @@ The packages are not signed with a commercial certificate yet, so Windows and ma
 
 ### Windows
 
-- **Installer:** run `OpenBDAuth-Setup-<version>.exe`. It installs for your user without admin rights (optionally for all users) and adds a Start menu entry; uninstall via Settings → Apps.
-- **Portable:** unzip the ZIP anywhere and start `OpenBDAuth.exe`. To remove it, delete the folder.
+- **Installer:** run `OpenBDAuth-<version>-windows-installer.exe`. It installs for your user without admin rights (optionally for all users) and adds a Start menu entry; uninstall via Settings → Apps.
+- **Portable:** unzip `OpenBDAuth-<version>-windows-portable.zip` anywhere and start `OpenBDAuth.exe`. To remove it, delete the folder.
 - **First start:** if SmartScreen shows "Windows protected your PC", click **More info** → **Run anyway**.
 
 ### Linux

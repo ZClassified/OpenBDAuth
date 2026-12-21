@@ -1,6 +1,6 @@
 ; tools/OpenBDAuth.iss
 ; Windows-Installer (Inno Setup 6) für das fertige Paket aus dist/OpenBDAuth/. tools/build_release.py ruft ihn auf:
-;   ISCC /DAppVersion=<Version> tools\OpenBDAuth.iss   →   dist\OpenBDAuth-Setup-<Version>.exe
+;   ISCC /DAppVersion=<Version> tools\OpenBDAuth.iss   →   dist\OpenBDAuth-<Version>-windows-installer.exe
 ; Installiert ohne Admin-Rechte nach %LOCALAPPDATA%\Programs\OpenBDAuth; wer will, wählt „für alle Benutzer“
 ; (dann Programme). Einstellungen liegen in der Registry (QSettings) und bleiben beim Deinstallieren erhalten.
 
@@ -22,7 +22,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
-OutputBaseFilename=OpenBDAuth-Setup-{#AppVersion}
+OutputBaseFilename=OpenBDAuth-{#AppVersion}-windows-installer
 SetupIconFile=..\assets\icon\openbdauth.ico
 UninstallDisplayIcon={app}\OpenBDAuth.exe
 Compression=lzma2/max
