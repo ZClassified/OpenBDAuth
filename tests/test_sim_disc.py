@@ -75,7 +75,8 @@ class TestSimulationDisc(SimDiscTestCase):
 
         film_pl = disc.playlists[1]
         self.assertEqual((film_pl.count("audio"), film_pl.count("pg")), (2, 1))
-        self.assertEqual([m.time - film_pl.items[0].in_time for m in film_pl.marks], [0, 180000, 360000])
+        self.assertEqual([m.time - film_pl.items[0].in_time for m in film_pl.marks[:3]], [0, 180000, 360000])
+        self.assertAlmostEqual(film_pl.seconds_to_end(3), 1.0, places=3)     # Marke kurz vor dem Ende
 
         from core.disc_adapter import build_export_plan
         plan = build_export_plan(project)

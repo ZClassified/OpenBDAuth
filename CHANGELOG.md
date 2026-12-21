@@ -9,6 +9,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Geändert
 
+- **„Nächstes Kapitel“ führt ans Filmende** (Issue #5): Auf Discs mit Menü bekommt jeder Film automatisch eine Kapitelmarke 1 Sekunde vor dem Ende. Danach folgt wie eingestellt der nächste Film oder das Menü. Die Marke steht nur auf der Disc, nicht in der Kapitelliste oder in Kapitelmenüs; der Player zeigt also ein Kapitel mehr an. Sie entfällt, wenn in den letzten 3 Sekunden schon ein eigenes Kapitel liegt oder der Film kürzer als 5 Sekunden ist. Der Simulator lässt den Film beim Sprung dorthin enden. Brenntest steht aus.
+
 - **BD-R XL mit 2× brennen:** „Automatisch“ brennt einen BDXL-Rohling jetzt mit höchstens 2× statt 4×, der Hinweis auf der Brennen-Seite erscheint ab einer höheren Stufe und empfiehlt 2×, ebenso der Hinweis an der Füllanzeige einer fast vollen BD-100. Anlass: Dieselbe volle BD-100, die mit 8× gebrannt am Ende auf dem LG UP970 ruckelte, lief mit 2× gebrannt sauber (Linux-Tester, 2026-12-19). Eine BD-100 braucht so rund 3 Stunden. 4× ist nicht geprüft.
 
 - **Klick auf einen Menü-Knoten wählt das Menü:** Ein Klick auf den Kopf oder eine freie Stelle des Knotens hebt eine frühere Button-Auswahl auf, der Inspektor zeigt also Name, Hintergrund usw. des Menüs. Bisher blieb ein einmal gewählter Button ausgewählt, und für den Namen des Menüs musste man erst im Viewer neben die Buttons klicken. Ein Klick auf eine Button-Zeile wählt wie bisher den Button.
@@ -17,6 +19,7 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Korrigiert
 
+- **Kapitelmarke am Filmanfang** (Issue #20): Hatte ein Film eigene Kapitel, aber keines bei 0:00, fehlte auf der Disc die Marke am Anfang. Bei nur einem Kapitel kurz vor dem Ende stand der Player damit schon auf „Kapitel 1 von 1“, und „Nächstes Kapitel“ tat nichts. 0:00 wird jetzt beim Export ergänzt.
 - **Menü-Video aus Vorbereiten ohne Bild** (Issue #19): Viewer, Simulator und Pipette zeigten bei einem Menü-Hintergrund als rohe `.264`/`.hevc` nur Schwarz. ffmpeg findet in einem Strom ohne Zeitstempel kein Bild, wenn die Stelle vor der Eingabe angegeben wird (`-ss` vor `-i`); bei rohen Strömen wird jetzt dahinter gesucht (`modules/bdsim/graphics.py`). Die gebrannte Disc war nicht betroffen.
 - **Downmix 7.1 → 5.1** (Vorbereiten, AC3 und DTS): ffmpegs automatische Umrechnung mischte die seitlichen Surrounds voll und die hinteren mit -3 dB ein; DTS kam dadurch 4,6 dB leiser heraus als AC3, AC3 konnte übersteuern. Jetzt mit fester Formel: Front, Center und LFE unverändert, seitliche und hintere Surrounds je -3 dB, gerechnet in Gleitkomma – gleich laut für AC3 und DTS und pegelgleich mit gängigen Mastering-Werkzeugen. Ein kurzer Messdurchlauf davor senkt nur ab, wenn der Mix übersteuern würde (auf -1 dBFS), und vermerkt das im Protokoll. Bei 7.1-Belegungen ohne übliche Surround-Kanäle (z. B. 7.1(wide)) wird der Downmix nicht angeboten, statt still Kanäle zu verlieren.
 

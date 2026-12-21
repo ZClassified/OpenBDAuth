@@ -17,6 +17,7 @@ from typing import Callable, List, Optional, Tuple
 
 from core.meta_builder import MetaBuilder
 from core.translations import tr
+from modules.mpls.film_marks import add_end_mark_to_file
 from modules.mux_engine import find_tsmuxer
 from modules.external_tools import NO_CONSOLE
 
@@ -310,6 +311,10 @@ def export_disc(
 
             from modules.menu_author import inject_menu_into_bdmv
             bdmv_dir = os.path.join(dest, "BDMV")
+            # Kapitelmarke kurz vor dem Ende jedes Films (Titel 1 heißt hier noch 00000.mpls); die BACKUP-Kopien
+            # entstehen erst mit dem Menü
+            for number in [0] + list(range(2, len(additional_titles) + 2)):
+                add_end_mark_to_file(os.path.join(bdmv_dir, "PLAYLIST", f"{number:05d}.mpls"))
             inject_menu_into_bdmv(bdmv_dir=bdmv_dir, **menu_injection_args(project, pages_specs))
             log(tr("log_menu_success", project.app_lang))
 

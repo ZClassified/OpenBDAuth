@@ -1008,6 +1008,7 @@ TEXTS = {
         # Disc-Simulator: Player, Befehle, Lesen (v1.27.2)
         "sim_first_playback_no_mobj": "FirstPlayback verweist auf kein HDMV-MovieObject",
         "sim_remote_audio_key": "Fernbedienung: Ton-Taste",
+        "sim_chapter_to_end": "Nächstes Kapitel: ans Filmende",
         "sim_remote_subtitle_key": "Fernbedienung: Untertitel-Taste",
         "sim_title_no_mobj": "Titel {n} verweist auf kein HDMV-MovieObject",
         "sim_playlist_missing": "Playlist {pl}.mpls existiert nicht",
@@ -2196,6 +2197,7 @@ TEXTS = {
         # Disc-Simulator: Player, Befehle, Lesen (v1.27.2)
         "sim_first_playback_no_mobj": "FirstPlayback does not point to an HDMV MovieObject",
         "sim_remote_audio_key": "Remote: audio key",
+        "sim_chapter_to_end": "Next chapter: to the end of the film",
         "sim_remote_subtitle_key": "Remote: subtitle key",
         "sim_title_no_mobj": "Title {n} does not point to an HDMV MovieObject",
         "sim_playlist_missing": "Playlist {pl}.mpls does not exist",

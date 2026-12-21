@@ -33,6 +33,13 @@ Bilder zählen und dafür die ganze Datei lesen, bei einem langen Film eine halb
 
 ## A – Kapitelmarke kurz vor Filmende
 
+> **Umgesetzt am 2026-12-21** (`modules/mpls/film_marks.py`), einfacher als unten geplant; Brenntest steht aus:
+> - **Kein Häkchen**, die Marke kommt immer. Sie lässt sich mit Vorspulen ohnehin umgehen.
+> - Die Marke wird nach dem Muxen in die fertige Playlist geschrieben (der „Rückfall“ unten). Dort steht die genaue
+>   Länge, Teil 0 ist dafür nicht nötig. 3D und Ultra HD sind byte-gleich zu einer von tsMuxeR gesetzten Marke.
+> - Nur auf Discs mit Menü. Ohne Menü folgt nach dem Film nichts, und tsMuxeR schreibt die ISO direkt.
+> - Dazu eine Marke bei 0:00, wenn eigene Kapitel sie nicht enthalten (Issue #20).
+
 ### Problem
 
 Liegt das letzte Kapitel eines Films einige Minuten vor dem Ende, springt „Nächstes Kapitel“ am Player nicht weiter.

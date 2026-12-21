@@ -20,6 +20,7 @@ from core.disc_edit import starter_project, add_film, add_nav_button
 from core.disc_model import Chapter, Track
 from core import menu_templates
 from modules.external_tools import find_tool, FFMPEG
+from modules.mpls.film_marks import END_ZONE
 from modules.mux_engine import find_tsmuxer
 
 # Wie das Programm: mitgeliefertes ffmpeg (tools/<plattform>/), sonst PATH
@@ -276,7 +277,9 @@ class TestEndToEndExport(unittest.TestCase):
         self.assertEqual(sorted(disc_real.playlists), sorted(disc_sim.playlists))
         for pid, pl in disc_real.playlists.items():
             other = disc_sim.playlists[pid]
-            marks = lambda p: [m.time - p.items[0].in_time for m in p.marks]
+            # Die Simulation kennt die Filmlänge nicht: die Marke kurz vor dem Ende zählt vom Ende aus
+            marks = lambda p: [("ende", m.time - p.items[0].out_time) if p.seconds_to_end(i) <= END_ZONE
+                               else ("anfang", m.time - p.items[0].in_time) for i, m in enumerate(p.marks)]
             streams = lambda p: [(s.kind, s.pid, s.coding_type, s.lang) for s in p.items[0].streams]
             self.assertEqual((pl.items[0].clip, marks(pl), streams(pl), pl.is_3d),
                              (other.items[0].clip, marks(other), streams(other), other.is_3d), pid)

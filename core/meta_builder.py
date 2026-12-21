@@ -4,6 +4,7 @@ import re
 import tempfile
 from typing import Optional
 from modules.subtitles.srt_to_sup import BOTTOM_CENTER, convert_srt_to_sup
+from modules.mpls.film_marks import with_start_mark
 from core.disc_model import HEVC_EXTENSIONS
 
 # PCR auf eigener PID 0x1001 und Ton-PES mit 0xFD (v1.50.0-beta.8), wie bei multiAVCHD und unseren Menüs. Ohne die
@@ -177,11 +178,9 @@ class MetaBuilder:
                 muxopt += f' --label="{safe_label}"'
 
         # Kapitel-Markierungen
-        chapters = getattr(title, "chapters", [])
+        chapters = with_start_mark(getattr(title, "chapters", None) or [])
         if chapters:
-            chapters_str = ";".join(ch.strip() for ch in chapters if ch.strip())
-            if chapters_str:
-                muxopt += f" --custom-chapters={chapters_str}"
+            muxopt += f" --custom-chapters={';'.join(chapters)}"
             
         lines.append(muxopt)
 

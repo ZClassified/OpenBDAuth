@@ -23,6 +23,7 @@ from modules.bdsim.hdmv import (
     PSR_3D_STATUS, PSR_PRIMARY_AUDIO, PSR_PG_STREAM,
 )
 from core.translations import tr
+from modules.mpls.film_marks import END_ZONE
 
 # Zustände
 STATE_IDLE = "idle"
@@ -181,10 +182,12 @@ class Player:
 
     def skip_chapter(self, step: int):
         """Kapitel-Taste der Fernbedienung (+1 / -1) während eines Films. Die Wiedergabezeit wird nicht simuliert:
-        als aktuelles Kapitel gilt die zuletzt angesprungene Marke."""
+        als aktuelles Kapitel gilt die zuletzt angesprungene Marke. Vorwärts zu einer Marke kurz vor dem Ende ist
+        der Film gleich vorbei (Issue #20)."""
         if self.state != STATE_FILM or self.playlist_id not in self.disc.playlists:
             return
-        entries = self.disc.playlists[self.playlist_id].chapter_marks
+        playlist = self.disc.playlists[self.playlist_id]
+        entries = playlist.chapter_marks
         if not entries:
             return
         current = self.start_mark if self.start_mark in entries else entries[0]
@@ -192,6 +195,9 @@ class Player:
         if 0 <= pos < len(entries):
             self.start_mark = entries[pos]
             self.regs.psr[PSR_CHAPTER] = pos + 1
+            if step > 0 and playlist.seconds_to_end(entries[pos]) <= END_ZONE:
+                self.machine.log.append(tr("sim_chapter_to_end"))
+                self.playlist_end()
 
     def chapter_position(self) -> Tuple[int, int]:
         """(aktuelles Kapitel 1-basiert, Anzahl Kapitel) der laufenden Film-Playlist, sonst (0, 0)."""

@@ -109,13 +109,16 @@ def _write_film_playlists(state, films: dict, playlist_dir: str):
 
 
 def _film_mpls(title, film, clip_id: str) -> bytes:
+    from modules.mpls.film_marks import add_end_mark, with_start_mark
     from modules.mpls.mpls_reader import parse_chapter_time
     details = (film.video_details if film is not None else None) or {}
-    chapters = [s for s in (parse_chapter_time(c) for c in title.chapters) if s is not None]
+    chapters = [s for s in (parse_chapter_time(c) for c in with_start_mark(title.chapters)) if s is not None]
     duration = float(details.get("duration_s") or 0.0) or max(DEFAULT_FILM_SECONDS, max(chapters, default=0.0) + 60.0)
     audio = [(_audio_coding(t.get("path", "")), t.get("lang", "und")) for t in title.audio_tracks]
     subtitles = [t.get("lang", "und") for t in title.subtitle_tracks]
-    return build_film_mpls(clip_id, duration, title.fps, audio, subtitles, chapters or [0.0], bool(title.video_mvc))
+    chapters = [s for s in chapters if s < duration] or [0.0]     # tsMuxeR lässt Kapitel hinter dem Ende weg
+    return add_end_mark(build_film_mpls(clip_id, duration, title.fps, audio, subtitles, chapters,
+                                        bool(title.video_mvc)))
 
 
 def _audio_coding(path: str) -> int:

@@ -219,6 +219,12 @@ class Playlist:
     def chapter_marks(self) -> List[int]:
         return [i for i, m in enumerate(self.marks) if m.mark_type == 1]
 
+    def seconds_to_end(self, mark: int) -> float:
+        """Restzeit der Playlist ab einer Marke."""
+        ref = self.marks[mark].item_ref
+        rest = self.items[ref].out_time - self.marks[mark].time
+        return (rest + sum(max(0, i.out_time - i.in_time) for i in self.items[ref + 1:])) / TICKS_PER_SECOND
+
     def count(self, kind: str) -> int:
         return self.items[0].count(kind) if self.items else 0
 
