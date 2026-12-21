@@ -18,6 +18,10 @@ def main():
         apply_theme(app)
         from gui.icons import use_app_icon
         use_app_icon(app)
+        # Unerwartete Fehler als Fenster mit Bericht statt unsichtbar (Issue #12, gui/error_report.py)
+        from gui.error_report import ErrorReporter
+        reporter = ErrorReporter(app)
+        reporter.install()
 
         from gui.studio.main_window import StudioWindow
         window = StudioWindow(welcome=True)     # Startbildschirm: Disc-Format wählen oder Projekt öffnen
