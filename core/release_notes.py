@@ -48,6 +48,30 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.51.0-beta.1", "2026-12-21",
+            de=Notes("„Nächstes Kapitel“ führt immer weiter", (
+                "„Nächstes Kapitel“ springt im letzten Kapitel ans Filmende, danach folgt der nächste Film oder das "
+                "Menü. Eigene Kapitel brauchst du dafür nicht. Der Player zeigt dadurch meist ein Kapitel mehr an.",
+                "Korrektur: Fehlte ein Kapitel bei 0:00, reagierten Player am Filmanfang unter Umständen nicht auf "
+                "„Nächstes Kapitel“.",
+                "Korrektur: Menü-Videos aus Vorbereiten blieben in der Vorschau und im Simulator schwarz.",
+                "Korrektur: Beim Umrechnen von 7.1 auf 5.1 stimmen die Pegel jetzt, AC3 und DTS sind gleich laut.",
+                "BD-R XL wird automatisch mit höchstens 2× gebrannt. Eine volle BD-100 lief so sauber, mit 8× "
+                "ruckelte sie am Ende.",
+                "Ein Klick auf einen Menü-Knoten zeigt wieder das Menü statt des zuletzt gewählten Buttons. Ist der "
+                "Brenner nicht verfügbar, nennt das Programm mögliche Ursachen.",
+            )),
+            en=Notes("“Next chapter” always moves on", (
+                "In the last chapter, “Next chapter” jumps to the end of the movie, followed by the next movie or the "
+                "menu. You don't need chapters of your own for this. Players usually show one more chapter as a result.",
+                "Fixed: without a chapter at 0:00, players could ignore “Next chapter” at the start of a movie.",
+                "Fixed: menu videos from Prepare stayed black in the preview and the simulator.",
+                "Fixed: levels are now right when converting 7.1 to 5.1, and AC3 and DTS are equally loud.",
+                "BD-R XL is automatically burned at 2x at most. A full BD-100 played cleanly that way; burned at 8x it "
+                "stuttered near the end.",
+                "Clicking a menu node shows the menu again instead of the last selected button. If the burner isn't "
+                "available, the program names possible causes.",
+            ))),
     Release("1.50.0", "2026-12-16",
             de=Notes("Ultra HD Blu-ray", (
                 "Neu: Ultra HD Blu-ray in 4K, SDR und HDR10, mit Menüs, mehreren Filmen, Kapitel- und Sprachmenüs, "

@@ -7,6 +7,10 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.51.0-beta.1] - 2026-12-21
+
+Vorabversion zum Testen, vor allem für „Nächstes Kapitel“ auf echten Playern.
+
 ### Geändert
 
 - **„Nächstes Kapitel“ führt ans Filmende** (Issue #5): Auf Discs mit Menü bekommt jeder Film automatisch eine Kapitelmarke 1 Sekunde vor dem Ende. Danach folgt wie eingestellt der nächste Film oder das Menü. Die Marke steht nur auf der Disc, nicht in der Kapitelliste oder in Kapitelmenüs; der Player zeigt also ein Kapitel mehr an. Sie entfällt, wenn in den letzten 3 Sekunden schon ein eigenes Kapitel liegt oder der Film kürzer als 5 Sekunden ist. Der Simulator lässt den Film beim Sprung dorthin enden. Brenntest steht aus.
