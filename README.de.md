@@ -3,7 +3,7 @@
 [![English](https://img.shields.io/badge/lang-English-lightgrey)](README.md)
 [![Deutsch](https://img.shields.io/badge/lang-Deutsch-1F6FEB)](README.de.md)
 
-[![Version 1.51.0-beta.1](https://img.shields.io/badge/Version-1.51.0--beta.1-orange)](CHANGELOG.md)
+[![Version 1.51.0](https://img.shields.io/badge/Version-1.51.0-orange)](CHANGELOG.md)
 [![Plattform Windows | Linux | macOS](https://img.shields.io/badge/Plattform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6)](#plattformen)
 [![Download](https://img.shields.io/badge/Download-Releases-2EA44F)](../../releases/latest)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -61,7 +61,7 @@ Bevor du viele Discs brennst, teste eine auf deinem Player – dafür eignet sic
   - Menü-Design: Das Aussehen kommt aus deinem eigenen Hintergrund pro Menü – Bild oder Video, auf Wunsch mit Musik, gestaltet in deinem Grafik- oder Schnittprogramm. OpenBDAuth legt die Buttons darüber: als Text-Buttons mit eigenen Farben für normal, ausgewählt und aktiviert, oder als schlichtes Highlight (Linie, Kreis, Dreieck), wenn die Beschriftung schon im Hintergrund steht
   - Kapitel- und Sprachmenüs in einem Schritt, angelegt aus den Kapiteln, Ton- und Untertitelspuren des Films, mit fertig verdrahteten Buttons, Seiten und Navigation. Danach sind es normale Menüs, die du frei bearbeitest; es gibt keine Design-Vorlagen und keine Bindung an eine Vorgabe
   - 3D-Filme wahlweise in 2D starten („Play 2D“)
-  - Prüfung vor dem Export und **Disc-Simulator**: das Projekt oder eine fertige Disc mit virtueller Fernbedienung durchklicken, ohne zu brennen
+  - Prüfung vor dem Export, mit Hinweis, wenn Ton, Untertitel oder Kapitel nicht zur Länge des Films passen, und **Disc-Simulator**: das Projekt oder eine fertige Disc mit virtueller Fernbedienung durchklicken, ohne zu brennen
 - **Brennen** – schreibt eine fertige ISO 1:1 auf Blu-ray (Windows, macOS und Linux):
   - beliebig oft, ohne neu zu packen; zuletzt verwendete ISOs, bis zu 10 Kopien
   - BD-R und BD-RE (wird bei Bedarf gelöscht), Prüfen nach dem Brennen auf Wunsch, Auswerfen nur nach Erfolg
@@ -69,7 +69,7 @@ Bevor du viele Discs brennst, teste eine auf deinem Player – dafür eignet sic
 ### Erzeugte Blu-ray
 
 - **HDMV-Menüs** (Interactive Graphics, vorgeladener Menüstrom), Seitenwechsel ohne Ladepause, Buttons mit den Zuständen normal / ausgewählt / aktiviert
-- **Kapitel, Ton und Untertitel** aus dem Menü; eine im Film gewählte Spur bleibt beim nächsten Start erhalten. Pro Film lässt sich festlegen, mit welcher Ton- und Untertitelspur er startet
+- **Kapitel, Ton und Untertitel** aus dem Menü; eine im Film gewählte Spur bleibt beim nächsten Start erhalten. Pro Film lässt sich festlegen, mit welcher Ton- und Untertitelspur er startet. „Nächstes Kapitel“ führt im letzten Kapitel ans Filmende und damit zum nächsten Film oder ins Menü
 - **3D (MVC)** mit SSIF-Interleaving; Umschaltung auf 3D nur auf 3D-fähigen Playern, auf 2D-Fernsehern läuft der Film in 2D
 - **ISO** mit eigener UDF-2.50-Engine (große Dateien, 3D-Interleaving)
 - **Disc-Titel** im Player statt „BD-RE“

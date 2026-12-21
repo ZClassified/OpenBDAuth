@@ -48,25 +48,36 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
-    Release("1.51.0-beta.1", "2026-12-21",
-            de=Notes("„Nächstes Kapitel“ führt immer weiter", (
+    Release("1.51.0", "2026-12-21",
+            de=Notes("„Nächstes Kapitel“ führt immer weiter, Längenprüfung", (
                 "„Nächstes Kapitel“ springt im letzten Kapitel ans Filmende, danach folgt der nächste Film oder das "
                 "Menü. Eigene Kapitel brauchst du dafür nicht. Der Player zeigt dadurch meist ein Kapitel mehr an.",
+                "Neu: Hinweis, wenn eine Tonspur kürzer oder länger ist als das Bild oder Untertitel und Kapitel nach "
+                "dem Filmende liegen – etwa beim Ton vom falschen Film oder bei einer Timeline, die bei 01:00:00 "
+                "beginnt. Untertitel, die früher aufhören, sind kein Problem. Der Inspektor zeigt jetzt auch die "
+                "Länge des Films.",
+                "Neu: Bei einem unerwarteten Fehler erscheint ein Fenster mit Bericht. „Fehler melden …“ öffnet das "
+                "Formular auf GitHub, schon ausgefüllt.",
                 "Korrektur: Fehlte ein Kapitel bei 0:00, reagierten Player am Filmanfang unter Umständen nicht auf "
                 "„Nächstes Kapitel“.",
-                "Korrektur: Menü-Videos aus Vorbereiten blieben in der Vorschau und im Simulator schwarz.",
-                "Korrektur: Beim Umrechnen von 7.1 auf 5.1 stimmen die Pegel jetzt, AC3 und DTS sind gleich laut.",
+                "Korrektur: Beim Umrechnen von 7.1 auf 5.1 stimmen die Pegel jetzt, AC3 und DTS sind gleich laut. "
+                "Menü-Videos aus Vorbereiten sind in der Vorschau und im Simulator zu sehen.",
                 "BD-R XL wird automatisch mit höchstens 2× gebrannt. Eine volle BD-100 lief so sauber, mit 8× "
                 "ruckelte sie am Ende.",
                 "Ein Klick auf einen Menü-Knoten zeigt wieder das Menü statt des zuletzt gewählten Buttons. Ist der "
                 "Brenner nicht verfügbar, nennt das Programm mögliche Ursachen.",
             )),
-            en=Notes("“Next chapter” always moves on", (
+            en=Notes("“Next chapter” always moves on, length check", (
                 "In the last chapter, “Next chapter” jumps to the end of the movie, followed by the next movie or the "
                 "menu. You don't need chapters of your own for this. Players usually show one more chapter as a result.",
+                "New: a hint when an audio track is shorter or longer than the picture, or subtitles and chapters lie "
+                "after the end of the movie – for example audio from the wrong movie or a timeline starting at "
+                "01:00:00. Subtitles that stop earlier are fine. The inspector now also shows the movie's length.",
+                "New: an unexpected error opens a window with a report. “Report error …” opens the form on GitHub, "
+                "already filled in.",
                 "Fixed: without a chapter at 0:00, players could ignore “Next chapter” at the start of a movie.",
-                "Fixed: menu videos from Prepare stayed black in the preview and the simulator.",
-                "Fixed: levels are now right when converting 7.1 to 5.1, and AC3 and DTS are equally loud.",
+                "Fixed: levels are now right when converting 7.1 to 5.1, and AC3 and DTS are equally loud. Menu "
+                "videos from Prepare show in the preview and the simulator.",
                 "BD-R XL is automatically burned at 2x at most. A full BD-100 played cleanly that way; burned at 8x it "
                 "stuttered near the end.",
                 "Clicking a menu node shows the menu again instead of the last selected button. If the burner isn't "

@@ -3,7 +3,7 @@
 [![English](https://img.shields.io/badge/lang-English-1F6FEB)](README.md)
 [![Deutsch](https://img.shields.io/badge/lang-Deutsch-lightgrey)](README.de.md)
 
-[![Version 1.51.0-beta.1](https://img.shields.io/badge/Version-1.51.0--beta.1-orange)](CHANGELOG.md)
+[![Version 1.51.0](https://img.shields.io/badge/Version-1.51.0-orange)](CHANGELOG.md)
 [![Platform Windows | Linux | macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6)](#platforms)
 [![Download](https://img.shields.io/badge/Download-Releases-2EA44F)](../../releases/latest)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -61,7 +61,7 @@ Before burning many discs, test one on your player – a BD-RE is ideal for that
   - Menu design: the look comes from your own background per menu – an image or video, optionally with music, made in your design or editing software. OpenBDAuth places the buttons on top: as text buttons with their own colors for normal, selected and activated, or as a plain highlight (line, circle, triangle) when the label is already part of the background
   - Chapter and language menus in one step, created from the film's chapters, audio and subtitle tracks with buttons, pages and navigation already wired. Afterwards they are ordinary menus you edit freely; there are no design templates and no ties to a preset
   - 3D films can optionally start in 2D ("Play 2D")
-  - Check before export and a **disc simulator**: click through the project or a finished disc with a virtual remote, without burning
+  - Check before export, with a hint when audio, subtitles or chapters don't fit the length of the film, and a **disc simulator**: click through the project or a finished disc with a virtual remote, without burning
 - **Burn** – writes a finished ISO 1:1 to Blu-ray (Windows, macOS and Linux):
   - as often as you like, without rebuilding; recently used ISOs, up to 10 copies
   - BD-R and BD-RE (erased when needed), optional verification after burning, ejected only after success
@@ -69,7 +69,7 @@ Before burning many discs, test one on your player – a BD-RE is ideal for that
 ### The resulting Blu-ray
 
 - **HDMV menus** (Interactive Graphics, preloaded menu stream), page changes without loading pauses, buttons with normal / selected / activated states
-- **Chapters, audio and subtitles** from the menu; a track chosen during the film is kept for the next start. For each film you can set which audio and subtitle track it starts with
+- **Chapters, audio and subtitles** from the menu; a track chosen during the film is kept for the next start. For each film you can set which audio and subtitle track it starts with. “Next chapter” in the last chapter leads to the end of the film and on to the next film or the menu
 - **3D (MVC)** with SSIF interleaving; switches to 3D only on 3D-capable players, on 2D TVs the film plays in 2D
 - **ISO** with its own UDF 2.50 engine (large files, 3D interleaving)
 - **Disc title** shown on the player instead of "BD-RE"

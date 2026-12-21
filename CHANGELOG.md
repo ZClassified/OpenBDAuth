@@ -7,6 +7,36 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.51.0] - 2026-12-21
+
+Fasst 1.51.0-beta.1 zusammen (Eintrag darunter mit allen Einzelheiten) und bringt dazu die Längenprüfung und ein Fenster für unerwartete Fehler. Enthält alles aus 1.50.0.
+
+### Neu
+
+- **Längenprüfung** (Issue #7): Hinweis, wenn Ton, Untertitel oder Kapitel nicht zur Länge des Bildes passen – typisch bei der falschen Datei (Ton vom Trailer beim Hauptfilm), einem veralteten Export oder verschobenen Zeiten.
+  - **Ton:** mehr als 1 s kürzer oder länger als das Bild.
+  - **Untertitel:** der letzte endet mehr als 1 s nach dem Filmende. **Kapitel:** eines liegt nach dem Filmende. Dass Untertitel oder Kapitel vor dem Ende aufhören, ist normal und löst nichts aus.
+  - Passt alles mit einer Stunde weniger in den Film, nennt der Hinweis die wahrscheinliche Ursache: eine Timeline, die bei 01:00:00 beginnt (häufig bei DaVinci Resolve). Korrigiert wird nicht.
+  - Zu sehen im Inspektor unter der betroffenen Spur bzw. den Kapiteln, als ⚠ am Film-Knoten und als Warnung im Preflight-Check; der Export bleibt möglich. Der Inspektor zeigt außerdem die Länge des Films.
+  - Gemessen wird einmal im Hintergrund: Bilder zählen (`ffprobe -count_packets`), Ton bis zum letzten Paket (`ffmpeg -c copy`, auch bei TrueHD und DTS-HD MA genau). Die Werte stehen je Datei mit Größe und Änderungszeit in `lengths.json` bei den Programmdaten, nicht im Projekt; geänderte Dateien werden neu gemessen. Bei einem 18-Minuten-Film mit sechs Tonspuren dauerte das rund 20 Sekunden.
+- **Fenster für unerwartete Fehler** (Issue #12): Bisher blieb ein Fehler im fertigen Paket unsichtbar, nur der letzte Schritt fehlte. Jetzt erscheint ein Fenster mit Bericht (Version, System, Ablauf des Fehlers; der eigene Benutzerordner als `~`), „Bericht kopieren“ und „Fehler melden …“, das das Fehlerformular auf GitHub mit Version, System und Bericht ausgefüllt öffnet. Derselbe Fehler erscheint je Sitzung nur einmal, weitere werden angehängt, solange das Fenster offen ist.
+
+### Aus 1.51.0-beta.1
+
+- **„Nächstes Kapitel“ führt ans Filmende** (Issue #5) und **Kapitelmarke am Filmanfang** (Issue #20): Jeder Film auf einer Disc mit Menü bekommt eine Marke 1 s vor dem Ende und, wenn sie fehlt, eine bei 0:00.
+- **Downmix 7.1 → 5.1** mit fester Formel, AC3 und DTS gleich laut.
+- **BD-R XL** automatisch mit höchstens 2×.
+- **Menü-Video aus Vorbereiten** in Viewer und Simulator sichtbar (Issue #19); Klick auf einen Menü-Knoten wählt das Menü; Hinweis, wenn der Brenner nicht verfügbar ist.
+
+### Geprüft
+
+- Export im Simulator mit echten Filmen: 2D (18-Minuten-Kurzfilm mit 15 Kapiteln, Kapitel-, Ton- und Untertitelmenüs, Making-of und Trailer), 3D (MVC aus Full-TAB) und Ultra HD in HDR10. Die Marken stehen an Anfang und Ende; bei 3D und Ultra HD bleiben 3D-Angaben und HDR-Metadaten in der Playlist erhalten. „Nächstes Kapitel“ führt bis zum nächsten Film bzw. ins Menü.
+
+### Bekannte Grenzen
+
+- „Nächstes Kapitel“ am Filmende und die Marke bei 0:00 sind noch nicht auf einem Hardware-Player geprüft.
+- Der Pegel des Tieftonkanals (LFE) beim DTS-Downmix ist noch nicht an einem AV-Receiver geprüft.
+
 ## [1.51.0-beta.1] - 2026-12-21
 
 Vorabversion zum Testen, vor allem für „Nächstes Kapitel“ auf echten Playern.

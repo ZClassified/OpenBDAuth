@@ -1,7 +1,7 @@
 # Plan: Filmlänge – Kapitel vor dem Ende und Längenprüfung
 
-Stand: 2026-10-30 · Status: **zurückgestellt**, wird in einem Rutsch umgesetzt (verändert die Disc, braucht Simulator- und
-Brenntest in 2D und 3D)
+Stand: 2026-12-21 · Status: **umgesetzt in v1.51.0** (A und B, siehe die Hinweise in den Abschnitten). Geprüft im Simulator
+mit echten Filmen in 2D, 3D und Ultra HD; auf einem Hardware-Player noch nicht.
 
 Zwei Funktionen, die beide die genaue Länge des Films brauchen:
 
