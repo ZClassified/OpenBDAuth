@@ -48,6 +48,18 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
+    Release("1.51.1", "2026-12-24",
+            de=Notes("Richtiges Seitenverhältnis bei HDV und SD", (
+                "Korrektur: Vorbereiten hat Videos in HDV, DVCPRO HD (1440×1080, 1280×1080) und SD in 16:9 gestaucht "
+                "und mit Balken links und rechts versehen, SD in 4:3 leicht verzerrt. Solche Videos bitte neu "
+                "vorbereiten.",
+                "Gibt ein SD-Video kein Seitenverhältnis an, wird 4:3 angenommen. Das steht dann im Protokoll.",
+            )),
+            en=Notes("Correct aspect ratio for HDV and SD", (
+                "Fix: Prepare squeezed HDV, DVCPRO HD (1440×1080, 1280×1080) and widescreen SD videos and added bars "
+                "on the left and right; 4:3 SD was slightly distorted. Please prepare such videos again.",
+                "If an SD video does not specify an aspect ratio, 4:3 is assumed. The log says so.",
+            ))),
     Release("1.51.0", "2026-12-21",
             de=Notes("„Nächstes Kapitel“ führt immer weiter, Längenprüfung", (
                 "„Nächstes Kapitel“ springt im letzten Kapitel ans Filmende, danach folgt der nächste Film oder das "

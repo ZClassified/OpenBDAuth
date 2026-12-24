@@ -205,6 +205,17 @@ class TestQueueFile(unittest.TestCase):
         self.assertEqual(loaded[1].track().language, "deu")
         self.assertEqual(tasks.planned_outputs(loaded[0]), tasks.planned_outputs(running))
 
+    def test_queue_before_1_51_1_gets_pixel_shape(self):
+        """Ältere Warteschlangen kennen das Pixel-Seitenverhältnis nicht: Es wird aus der Datei nachgelesen."""
+        from modules.prepare import jobs
+        data = tasks.task_to_dict(self._video_task())
+        del data["video"]["sar"]
+        probed = jobs.SourceInfo(path="", width=1440, height=1080, fps_val=25.0, fps_str="25", gop=25, sar="4:3")
+        with mock.patch.object(jobs, "probe_video", return_value=probed):
+            self.assertEqual(tasks.task_from_dict(json.loads(json.dumps(data))).video.sar, "4:3")
+        with mock.patch.object(jobs, "probe_video", side_effect=ValueError("weg")):
+            self.assertEqual(tasks.task_from_dict(json.loads(json.dumps(data))).video.sar, "")
+
     def test_leftover_staging_is_removed(self):
         task = self._video_task()
         os.makedirs(tasks.staging_dir(task))

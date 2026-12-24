@@ -452,8 +452,9 @@ def uhd_background_command(source: str, is_image: bool, duration_sec: float, fps
     w, h = UHD_MENU_SIZE
     rate = _rate_str(fps)
     src = (["-loop", "1", "-framerate", rate] if is_image else []) + ["-i", source]
-    pad = f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2"
-    scale = f"scale={w}:{h}:force_original_aspect_ratio=decrease"
+    pad = f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1"
+    # dar = Seitenverhältnis samt Pixelform (HDV hat 1440 × 1080 bei 16:9); force_original_aspect_ratio übergeht sie
+    scale = f"scale=w='2*round(min({w},{h}*dar)/2)':h='2*round(min({h},{w}/dar)/2)'"
     if mode == HDR_BG_CONVERT:
         # Video: YUV nach BT.709 (begrenzter Bereich) nach RGB; Bilder sind schon RGB
         matrix = "" if is_image else ":in_color_matrix=bt709:in_range=tv"

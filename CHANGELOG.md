@@ -7,6 +7,15 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.51.1] - 2026-12-24
+
+### Behoben
+
+- **Falsches Seitenverhältnis bei nicht quadratischen Pixeln** (`modules/prepare/jobs.py`): Vorbereiten skalierte nach der Pixelzahl und überging das Pixel-Seitenverhältnis (SAR). HDV und DVCPRO HD (1440×1080, 1280×1080) sowie SD in 16:9 kamen gestaucht und mit Balken links und rechts auf die Disc, SD in 4:3 leicht verzerrt. Jetzt zählt das Seitenverhältnis des Bildes. Bei quadratischen Pixeln bleibt der Befehl unverändert.
+  - SD ohne Angabe zum Seitenverhältnis gilt als 4:3, mit Hinweis im Protokoll.
+  - Wartende Aufträge aus älteren Versionen lesen den Wert beim Laden aus der Datei nach.
+  - Dieselbe Korrektur für Menü-Hintergrundvideos bei Ultra HD (`modules/menu_author.py`).
+
 ### Geändert
 
 - **Namen der Windows-Pakete:** `OpenBDAuth-<Version>-windows-installer.exe` (bisher `OpenBDAuth-Setup-<Version>.exe`) und `OpenBDAuth-<Version>-windows-portable.zip` (bisher `OpenBDAuth-<Version>-windows.zip`). Alle Pakete heißen jetzt Name, Version, System und bei Windows die Art; beide Windows-Dateien stehen so untereinander, und man sieht, welche welche ist. Linux und macOS bleiben, wie sie sind. Auch die Artifacts der Windows-Action heißen entsprechend.

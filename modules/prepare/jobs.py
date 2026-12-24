@@ -169,6 +169,7 @@ class SourceInfo:
     pix_fmt: str = ""              # UHD (modules/prepare/uhd.py): Bittiefe und Farbunterabtastung der Quelle
     bit_depth: int = 8
     codec_tag: str = ""            # UHD: ProRes-Variante (apco Proxy, apcs LT, apcn 422, apch HQ, ap4h, ap4x)
+    sar: str = ""                  # Pixel-Seitenverhältnis laut ffprobe („4:3“ bei HDV); leer = nicht angegeben
 
 
 def parse_fps(video):
@@ -294,7 +295,46 @@ def probe_video(path):
                       color_space=video.get('color_space', ''), dolby_vision=dovi,
                       has_audio=any(s.get('codec_type') == 'audio' for s in data.get('streams', [])),
                       pix_fmt=video.get('pix_fmt', ''), bit_depth=_bit_depth(video),
-                      codec_tag=video.get('codec_tag_string', ''))
+                      codec_tag=video.get('codec_tag_string', ''), sar=video.get('sample_aspect_ratio', ''))
+
+
+SD_SIZES = ((720, 576), (720, 480))     # Größen ohne quadratische Pixel, gespeichert für 4:3 oder 16:9
+
+
+def _parse_sar(sar):
+    """Pixel-Seitenverhältnis aus ffprobe („64:45“) als Zahl; None, wenn es fehlt oder ungültig ist („0:1“, „N/A“)."""
+    try:
+        num, den = (int(v) for v in (sar or "").split(":"))
+    except ValueError:
+        return None
+    return num / den if num > 0 and den > 0 else None
+
+
+def assumed_4_3(src):
+    """True bei SD ohne Angabe zum Seitenverhältnis: Dann gilt 4:3 (Quadratpixel gibt es in diesen Größen nicht)."""
+    return (src.width, src.height) in SD_SIZES and _parse_sar(src.sar) is None
+
+
+def display_aspect(src):
+    """Seitenverhältnis des Bildes auf dem Fernseher (Breite / Höhe), wenn die Pixel der Quelle nicht quadratisch
+    sind (HDV, DVCPRO HD, DV); sonst None."""
+    if assumed_4_3(src):
+        return 4 / 3
+    sar = _parse_sar(src.sar)
+    if sar is None or abs(sar - 1) < 0.005:
+        return None
+    dar = src.width * sar / src.height
+    if (src.width, src.height) in SD_SIZES:
+        # Je nach Programm steht dort 64:45 oder 16:11 (gerechnet auf 704 Pixel); gemeint ist beides Mal 16:9
+        for standard in (4 / 3, 16 / 9):
+            if abs(dar / standard - 1) < 0.03:
+                return standard
+    return dar
+
+
+def fit_size(dar, width, height):
+    """Größtes Bild (gerade Werte) mit dem Seitenverhältnis dar, das in width × height passt."""
+    return min(width, 2 * round(height * dar / 2)), min(height, 2 * round(width / dar / 2))
 
 
 def stereo_layout(width, height):
@@ -505,8 +545,13 @@ def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=Tr
     conform = NON_BD_FPS.get(src.fps_str) if conform_fps else None
     # Bildraten-Anpassung zuerst (weniger Bilder zu skalieren), dann Skalierung
     filters = [f"fps={conform[0]}/{conform[1]}"] if conform else []
-    if (src.width, src.height) != (target_w, target_h):
-        scale = f"scale={target_w}:{target_h}:force_original_aspect_ratio=decrease:force_divisible_by=2"
+    dar = display_aspect(src)
+    if (src.width, src.height) != (target_w, target_h) or dar:
+        if dar:
+            # force_original_aspect_ratio rechnet nur mit den Pixeln der Quelle und würde das Bild stauchen
+            scale = "scale={}:{}".format(*fit_size(dar, target_w, target_h))
+        else:
+            scale = f"scale={target_w}:{target_h}:force_original_aspect_ratio=decrease:force_divisible_by=2"
         if src.height < 720 and src.color_space != "bt709":
             # SD ist BT.601: beim Hochskalieren in BT.709 umrechnen, sonst verschieben sich die Farben leicht
             scale += ":in_color_matrix=bt601:out_color_matrix=bt709"
@@ -519,6 +564,8 @@ def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=Tr
     notes = []
     if conform:
         notes.append(tr("prep_note_conform", fps=src.fps_str, target=conform[2]))
+    if assumed_4_3(src):
+        notes.append(tr("prep_note_assumed_4_3"))
     fps = src.fps_val
     if not target_720p and (abs(fps - 29.97) < 0.05 or abs(fps - 30.0) < 0.05):
         # NTSC-Raten: immer PsF (kein natives 1080p29.97/30 auf BD-Spec)

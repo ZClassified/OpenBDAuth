@@ -83,6 +83,30 @@ class Build2D(unittest.TestCase):
         self.assertNotIn("color_matrix", vf(src(720, 576, "25/1", color_space="bt709")))
         self.assertNotIn("color_matrix", vf(src(1280, 720)))
 
+    def test_non_square_pixels(self):
+        """HDV, DVCPRO HD und DV: Das Bild wird nach dem Seitenverhältnis skaliert, nicht nach der Pixelzahl."""
+        cases = [((1440, 1080, "4:3"), "1920:1080"), ((1280, 1080, "3:2"), "1920:1080"),
+                 ((720, 576, "64:45"), "1920:1080"), ((720, 576, "16:11"), "1920:1080"),
+                 ((720, 576, "16:15"), "1440:1080"), ((720, 576, "12:11"), "1440:1080"),
+                 ((720, 480, "32:27"), "1920:1080"), ((720, 480, "8:9"), "1440:1080"),
+                 ((720, 576, ""), "1440:1080"), ((720, 480, "0:1"), "1440:1080"),
+                 ((1920, 1080, "4:3"), "1920:810")]
+        for (w, h, sar), size in cases:
+            job = jobs.build_2d_job(src(w, h, "25/1", sar=sar))
+            cmd = job.steps[0].cmd
+            vf = cmd[cmd.index('-vf') + 1]
+            self.assertTrue(vf.startswith((f"scale={size},", f"scale={size}:in_color")), (w, h, sar, vf))
+            self.assertTrue(vf.endswith("pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1/1"), vf)
+            self.assertEqual(any("4:3" in n for n in job.notes), sar in ("", "0:1"), (w, h, sar))
+        cmd = jobs.build_2d_job(src(1440, 1080, "24/1", sar="4:3"), target_720p=True).steps[0].cmd
+        self.assertIn("scale=1280:720,", cmd[cmd.index('-vf') + 1])
+
+    def test_square_pixels_unchanged(self):
+        for sar in ("", "1:1", "N/A", "0:1"):
+            self.assertNotIn('-vf', jobs.build_2d_job(src(sar=sar)).steps[0].cmd, sar)
+            cmd = jobs.build_2d_job(src(1920, 800, sar=sar)).steps[0].cmd
+            self.assertIn("scale=1920:1080:force_original_aspect_ratio=decrease", cmd[cmd.index('-vf') + 1], sar)
+
     def test_out_dir(self):
         job = jobs.build_2d_job(src(), out_dir="D:\\Ausgabe")
         self.assertEqual(job.steps[0].cmd[-1], os.path.join("D:\\Ausgabe", "Mein Film.264"))
