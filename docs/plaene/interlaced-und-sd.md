@@ -1,6 +1,6 @@
 # Plan: Interlaced-Material und natives SD
 
-Stand: 2026-12-24 · Status: **umgesetzt** (Teil 0 in 1.51.1, A bis C in 1.52), Player-Test steht aus · Issue #21
+Stand: 2026-12-24 · Status: **umgesetzt** (Teil 0 in 1.51.1, A bis C in 1.52), läuft auf Sony UBP-X700 und Panasonic DMP-BDT111 · Issue #21
 (natives SD)
 
 „Vorbereiten“ soll Interlaced-Quellen annehmen und die Halbbilder unverändert auf die Disc bringen, in Full HD und in SD.
@@ -76,7 +76,7 @@ progressiven Testclips, beide 16:9:
 
 ## A – Full HD interlaced
 
-> **Umgesetzt am 2026-12-24**, Player-Test steht aus. Abweichungen: Die Messung läuft direkt beim Hinzufügen (rund
+> **Umgesetzt am 2026-12-24**, Player-Test siehe HARDWARE_TESTS.md. Abweichungen: Die Messung läuft direkt beim Hinzufügen (rund
 > 0,5 s, kein Hintergrund nötig). Progressiv gekennzeichnete Dateien gelten nur bei deutlicher Mehrheit gemischter
 > Bilder als interlaced, mit Hinweis und umstellbar. Exakt 30 fps werden wie bisher auf 29,97 angepasst; dabei
 > entfallen ganze Bilder, die Halbbilder bleiben zusammen.
@@ -124,7 +124,7 @@ progressiven Testclips, beide 16:9:
 
 ## B – Natives SD
 
-> **Umgesetzt am 2026-12-24**, Player-Test steht aus. Datenraten 10 / 8 / 6 Mbit/s (Spitze 18 / 15 / 12), Vorgabe 8: An
+> **Umgesetzt am 2026-12-24**, Player-Test siehe HARDWARE_TESTS.md. Datenraten 10 / 8 / 6 Mbit/s (Spitze 18 / 15 / 12), Vorgabe 8: An
 > den DV-Clips SSIM 0,984 bis 0,987, 12 Mbit/s bringt nur 0,989 bis 0,991. Menü-Hintergründe:
 > siehe Teil C. Der Simulator nennt das Bildformat nur bei Ultra HD, dort gibt es kein SD.
 

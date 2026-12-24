@@ -11,11 +11,11 @@ Letzte Version, mit der eine Funktion auf dem Gerät bestätigt wurde.
 
 | Player | Baujahr | Zuletzt getestet | Filme 2D | Filme 3D | Menü | Menüseiten wechseln | Kapitelsprung | Ton-/Untertitelwahl im Menü | Ultra HD Blu-ray |
 |---|---|---|---|---|---|---|---|---|---|
-| Sony UBP-X700 | 2018 | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.50.0-beta.8 (HDR10- und SDR-Film auf einer Disc); v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, Kapitel- und Untertitelmenü, Menü und Untertitel über HDR10, BD-RE; Version 3 aus dem Programm) |
+| Sony UBP-X700 | 2018 | v1.52.0-dev | ✅ v1.52.0-dev (auch 1080i50/59,94 und natives SD 576i/480i, 16:9 und 4:3) | ✅ v1.8.5 | ✅ v1.32.0 (7 Menüs; Form-Buttons Dreieck und Kreis ab v1.13.0) | ✅ v1.13.1 (auch zwischen Menü-Playlists; Seite und Button überstehen die Menü-Schleife) | ✅ v1.32.0 (Taste „Nächstes Kapitel“ im Film; 2D und 3D ab v1.8.5) | ✅ v1.13.0 (Ton und Untertitel) | ✅ v1.50.0-beta.8 (HDR10- und SDR-Film auf einer Disc); v1.40.1-dev (`feature/uhd`: 2160p HDR10 und SDR BT.709, mit HDMV-Menü, Kapitel- und Untertitelmenü, Menü und Untertitel über HDR10, BD-RE; Version 3 aus dem Programm) |
 | LG UP970 (Linux-Tester) | – | v1.50.0-beta.7 | – | – | ✅ v1.50.0-beta.2 (einfache Menüs) | – | – | – | ✅ v1.50.0-beta.2 (BD-25, 60 Mbit/s, 3 Tonspuren; unter Linux gebrannt); ⚠ v1.50.0-beta.7 (volle BD-100, mit 8× gebrannt: Ruckeln am Ende); ✅ v1.50.0 (dieselbe BD-100 mit 2× gebrannt: sauber bis zum Ende) |
 | Sony BDP-S4200 | 2014 | v1.18.1 | ✅ v1.17.7 | ✅ v1.4.0 | ✅ v1.18.1 (7 Menüs; Filmende im Extras-Menü, Trailer vor dem Menü) | ✅ v1.17.7 (zwischen 7 Menü-Playlists) | ✅ v1.17.7 | ✅ v1.17.7 (Ton und Untertitel) | – |
 | Sony PlayStation 3 | – | v1.9.7 | ⚠ v1.9.7 (kein Ton) | – | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 | ✅ v1.9.7 (Untertitel an/aus; Ton nicht prüfbar) | – |
-| Panasonic DMP-BDT111EG | – | v1.50.0-beta.8 | ✅ v1.50.0-beta.8 (bis beta.7 ❌: ruckelten oder starteten nicht) | ✅ v1.50.0-beta.8 (bis beta.7 ❌) | ✅ v1.50.0-beta.8 | ✅ v1.17.7 | ✅ v1.17.7 | – (Startspuren ✅ v1.50.0-beta.8) | – |
+| Panasonic DMP-BDT111EG | – | v1.52.0-dev | ✅ v1.52.0-dev (auch 1080i und natives SD); v1.50.0-beta.8 (bis beta.7 ❌: ruckelten oder starteten nicht) | ✅ v1.50.0-beta.8 (bis beta.7 ❌) | ✅ v1.50.0-beta.8 | ✅ v1.17.7 | ✅ v1.17.7 | – (Startspuren ✅ v1.50.0-beta.8) | – |
 | Samsung BD-E5300 (Nutzer, Issue #2) | – | v1.50.0-beta.12 | ✅ v1.50.0-beta.12 | – | ✅ v1.40.2 (bis v1.40.1 ❌: keine Buttons) | – | – | – (Startspuren ✅ v1.50.0-beta.8; überschneidende Untertitel ✅ v1.50.0-beta.12) | – |
 
 Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwiesen (siehe Changelog); eine Disc, die dort läuft, gilt als robust. Vorrang haben aber aktuelle Player: Korrekturen für den Panasonic nur, wenn sie die Disc näher an Norm und tsMuxeR bringen, und immer mit Gegenprobe auf dem Sony.
@@ -40,6 +40,20 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 ---
 
 ## Testläufe (neueste zuerst)
+
+### 2026-12-24 · v1.52.0 (Entwicklungsstand, `eff25bc`) · `INTERLACED_SD_TEST.iso` · 1080i und natives SD
+
+- **Inhalt:** Hauptmenü mit zehn Text-Buttons. Neun kurze Filme aus Vorbereiten mit Testkarte (Kreis, Farbbalken, laufender Balken, gelbes Viereck mit Piepton jede Sekunde), zum Teil mit angehängtem Kameraclip: 1080i50, 1080i59,94, 576i 16:9 und 4:3, 480i 16:9 und 4:3, 576p als PsF, SD auf 1080 hochgerechnet, 24p als Referenz. SRT-Untertitel bei 1080i50, 576i 16:9, 576i 4:3 und 480i 4:3. Dazu ein Clip von 14:49 min in 1080i50 (aus 1080p50 erzeugt) mit AC-3 5.1 und Kapiteln alle zwei Minuten.
+- **Simulator:** alle zehn Titel erreicht, keine Befunde.
+- **Brennen:** BD-RE mit OpenBDAuth (IMAPI2, 2x). Im MATSHITA BD-MLT UJ272 S blieb das Schreiben 24 min bei 0 % und wurde abgebrochen. Im HL-DT-ST BP40NS20 lief es durch (0,2x bis 0,9x), die Prüfung meldete aber eine **Abweichung ab Sektor 388288 (0,80 GB)**. Vermutlich ist die Disc verschlissen oder verschmutzt. Getestet wurde trotzdem mit dieser Disc.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Sony UBP-X700 | nicht erfasst | ✅ | Alle Filme laufen. Kreise überall rund, Farbbalken bei SD und HD gleich, Ton im Takt mit dem gelben Viereck, Untertitel mittig unten. Langer Clip nur kapitelweise angesprungen, Ton dort synchron. |
+| Panasonic DMP-BDT111EG | nicht erfasst | ✅ | 1080i und SD werden abgespielt. 4:3 zuerst auf 16:9 gezogen: Der Player stand auf „16:9 Vollbild“, mit „16:9“ stimmt das Bild. Ton etwas hinter dem Bild, auch bei „Referenz 24p“, also unabhängig von 1080i und SD. Vermutlich Verzögerung in Player oder Fernseher (auf dem Sony an einem anderen Fernseher synchron). Kapiteltaste ohne Wirkung, bei einer Kaufdisc ebenso: liegt nicht an der Disc. |
+
+- **Folgerung:** 1080i und natives SD laufen auf beiden Playern. Wird 4:3 verzerrt gezeigt, zuerst das Bildformat im Player prüfen.
+- **Offen:** Kapitelsprung auf dem Panasonic, 4:3-Interlaced-Material aus einer anderen Quelle (Linux-Tester).
 
 ### 2026-12-13 bis 2026-12-15 · v1.50.0-beta.11 und beta.12 (Issue #2) · überschneidende Untertitel auf dem Samsung BD-E5300
 
