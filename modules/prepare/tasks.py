@@ -392,8 +392,8 @@ def task_from_dict(data: dict) -> PrepareTask:
     task = PrepareTask(**data)
     if video:
         if not {"sar", "full_range"} <= video.keys() and task.kind == KIND_2D and task.status in (WAITING, RUNNING):
-            # Aufträge bis v1.51.0 kennen das Pixel-Seitenverhältnis nicht, bis v1.51.1 den Helligkeitsumfang: aus der
-            # Datei nachlesen
+            # Aufträge bis v1.51.0 kennen weder Pixel-Seitenverhältnis noch Helligkeitsumfang: aus der Datei
+            # nachlesen
             use_bundled_tools()
             try:
                 fresh = jobs.probe_video(video["path"])

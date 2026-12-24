@@ -48,17 +48,34 @@ def date_text(release: Release, lang: str) -> str:
 
 
 RELEASES: Tuple[Release, ...] = (
-    Release("1.51.1", "2026-12-24",
-            de=Notes("Richtiges Seitenverhältnis bei HDV und SD", (
-                "Korrektur: Vorbereiten hat Videos in HDV, DVCPRO HD (1440×1080, 1280×1080) und SD in 16:9 gestaucht "
-                "und mit Balken links und rechts versehen, SD in 4:3 leicht verzerrt. Solche Videos bitte neu "
-                "vorbereiten.",
-                "Gibt ein SD-Video kein Seitenverhältnis an, wird 4:3 angenommen. Das steht dann im Protokoll.",
+    Release("1.52.0-beta.1", "2026-12-24",
+            de=Notes("Interlaced-Video und SD ohne Hochrechnen", (
+                "Vorabversion zum Testen, vor allem mit alten SD-Aufnahmen und unter Linux.",
+                "Neu: Vorbereiten nimmt Full-HD-Videos mit Halbbildern an (1080i mit 25 oder 29,97 fps). Die "
+                "Halbbilder bleiben erhalten, Bewegungen sind so flüssig wie in der Aufnahme.",
+                "Neu: SD kommt ohne Hochrechnen auf die Disc (576i und 480i, 16:9 und 4:3), etwa von DV-Kameras und "
+                "Capture-Karten. Ob ein Video Halbbilder enthält und in welcher Reihenfolge, misst das Programm "
+                "selbst; beides und das Seitenverhältnis lassen sich im Inspektor umstellen.",
+                "Neu: Hinweise beim Import fertiger Videos, die auf der Disc ruckeln würden oder in SD nicht erlaubt "
+                "sind, und bei unpassenden Hintergrundvideos im Menü.",
+                "Korrektur: Vorbereiten hat Videos in HDV, DVCPRO HD (1440×1080, 1280×1080) und SD in 16:9 gestaucht, "
+                "SD in 4:3 leicht verzerrt. Solche Videos bitte neu vorbereiten.",
+                "Korrektur: Bei Videos mit vollem Helligkeitsumfang (0–255), etwa von manchen Handys, stimmen Schwarz "
+                "und Weiß auf der Disc jetzt.",
             )),
-            en=Notes("Correct aspect ratio for HDV and SD", (
-                "Fix: Prepare squeezed HDV, DVCPRO HD (1440×1080, 1280×1080) and widescreen SD videos and added bars "
-                "on the left and right; 4:3 SD was slightly distorted. Please prepare such videos again.",
-                "If an SD video does not specify an aspect ratio, 4:3 is assumed. The log says so.",
+            en=Notes("Interlaced video and SD without upscaling", (
+                "Pre-release for testing, especially with old SD recordings and on Linux.",
+                "New: Prepare accepts interlaced Full HD videos (1080i at 25 or 29.97 fps). The fields are kept, so "
+                "motion is as smooth as in the recording.",
+                "New: SD goes onto the disc without upscaling (576i and 480i, 16:9 and 4:3), for example from DV "
+                "cameras and capture cards. The program measures whether a video is interlaced and which field comes "
+                "first; you can change both and the aspect ratio in the inspector.",
+                "New: hints when importing finished videos that would stutter on the disc or are not allowed in SD, "
+                "and for unsuitable background videos in menus.",
+                "Fixed: Prepare squeezed HDV, DVCPRO HD (1440×1080, 1280×1080) and widescreen SD videos, and slightly "
+                "distorted 4:3 SD. Please prepare such videos again.",
+                "Fixed: black and white levels on the disc are now right for full range videos (0–255), for example "
+                "from some phones.",
             ))),
     Release("1.51.0", "2026-12-21",
             de=Notes("„Nächstes Kapitel“ führt immer weiter, Längenprüfung", (

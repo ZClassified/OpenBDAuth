@@ -223,7 +223,7 @@ Player: Sony UBP-X700 und Panasonic DMP-BDT111, die Ausgabe möglichst mit 50 un
 
 - Progressives SD: Vorgabe bleibt 1080, „SD“ als Auswahl (2026-12-24).
 - Fehlt das Seitenverhältnis bei SD, gilt 4:3 mit Hinweis (2026-12-24).
-- Teil 0 erscheint als 1.51.1 (2026-12-24).
+- Teil 0 war als 1.51.1 fertig, erscheint aber erst mit 1.52.0 (2026-12-24).
 
 ## Nicht enthalten
 

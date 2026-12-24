@@ -7,6 +7,10 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.52.0-beta.1] - 2026-12-24
+
+Vorabversion zum Testen, vor allem mit alten SD-Aufnahmen (DV, Capture-Karten) und unter Linux. Enthält die Korrektur des Seitenverhältnisses, die als 1.51.1 geplant war; 1.51.1 wurde nicht veröffentlicht.
+
 ### Neu
 
 - **Echtes 1080i in Vorbereiten** (`modules/prepare/jobs.py`): Full-HD-Quellen mit Halbbildern (1920×1080, 1440×1080, 1280×1080 mit 25 oder 29,97 fps) werden nicht mehr abgelehnt. Die Halbbilder bleiben erhalten, die Bewegung ist so flüssig wie in der Aufnahme.
@@ -27,11 +31,6 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - **DV-AVI vom Typ 1** (`modules/prepare/jobs.py`): Bei diesen Dateien stecken Bild und Ton in einem gemeinsamen DV-Strom. ffprobe meldet dafür irrtümlich 60000 fps, Vorbereiten lehnte sie ab. Jetzt gilt die richtige Bildrate.
 - **Quellen mit vollem Helligkeitsumfang (0–255)**, etwa MJPEG und manche Handy-Videos, kamen in Vorbereiten (2D) mit 0–255 auf die Disc. Die Blu-ray erwartet 16–235: Schwarz lief zu, Weiß riss aus. Jetzt wird umgerechnet. SD-MJPEG mit Halbbildern behält seine Werte, Capture-Karten speichern schon 16–235.
-
-## [1.51.1] - 2026-12-24
-
-### Behoben
-
 - **Falsches Seitenverhältnis bei nicht quadratischen Pixeln** (`modules/prepare/jobs.py`): Vorbereiten skalierte nach der Pixelzahl und überging das Pixel-Seitenverhältnis (SAR). HDV und DVCPRO HD (1440×1080, 1280×1080) sowie SD in 16:9 kamen gestaucht und mit Balken links und rechts auf die Disc, SD in 4:3 leicht verzerrt. Jetzt zählt das Seitenverhältnis des Bildes. Bei quadratischen Pixeln bleibt der Befehl unverändert.
   - SD ohne Angabe zum Seitenverhältnis gilt als 4:3, mit Hinweis im Protokoll.
   - Wartende Aufträge aus älteren Versionen lesen den Wert beim Laden aus der Datei nach.
@@ -40,6 +39,14 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Geändert
 
 - **Namen der Windows-Pakete:** `OpenBDAuth-<Version>-windows-installer.exe` (bisher `OpenBDAuth-Setup-<Version>.exe`) und `OpenBDAuth-<Version>-windows-portable.zip` (bisher `OpenBDAuth-<Version>-windows.zip`). Alle Pakete heißen jetzt Name, Version, System und bei Windows die Art; beide Windows-Dateien stehen so untereinander, und man sieht, welche welche ist. Linux und macOS bleiben, wie sie sind. Auch die Artifacts der Windows-Action heißen entsprechend.
+
+### Geprüft
+
+- Brenntests mit 1080i50, 1080i59,94, 576i und 480i in 16:9 und 4:3 auf dem Sony UBP-X700 und dem Panasonic DMP-BDT111. Echte Aufnahmen (DV-AVI, MJPEG 768×576, unkomprimiert) laufen auf dem Sony UBP-X700 und dem BDP-S5100; auf dem Panasonic startet die Disc, die Filme sind dort noch nicht einzeln geprüft (`HARDWARE_TESTS.md`).
+
+### Bekannte Grenzen
+
+- Vorbereiten von Interlaced und SD ist unter Linux und macOS noch nicht getestet.
 
 ## [1.51.0] - 2026-12-21
 
