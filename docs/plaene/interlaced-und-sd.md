@@ -1,6 +1,6 @@
 # Plan: Interlaced-Material und natives SD
 
-Stand: 2026-12-24 · Status: **Teil 0 umgesetzt** (Player-Test steht aus), A bis C geplant für 1.52 · Issue #21
+Stand: 2026-12-24 · Status: **Teil 0 (1.51.1) und A umgesetzt** (Player-Test steht aus), B und C geplant für 1.52 · Issue #21
 (natives SD)
 
 „Vorbereiten“ soll Interlaced-Quellen annehmen und die Halbbilder unverändert auf die Disc bringen, in Full HD und in SD.
@@ -75,6 +75,11 @@ progressiven Testclips, beide 16:9:
 ---
 
 ## A – Full HD interlaced
+
+> **Umgesetzt am 2026-12-24**, Player-Test steht aus. Abweichungen: Die Messung läuft direkt beim Hinzufügen (rund
+> 0,5 s, kein Hintergrund nötig). Progressiv gekennzeichnete Dateien gelten nur bei deutlicher Mehrheit gemischter
+> Bilder als interlaced, mit Hinweis und umstellbar. Exakt 30 fps werden wie bisher auf 29,97 angepasst; dabei
+> entfallen ganze Bilder, die Halbbilder bleiben zusammen.
 
 ### Erkennen
 
@@ -211,7 +216,7 @@ Player: Sony UBP-X700 und Panasonic DMP-BDT111, die Ausgabe möglichst mit 50 un
 
 - Progressives SD: Vorgabe bleibt 1080, „SD“ als Auswahl (2026-12-24).
 - Fehlt das Seitenverhältnis bei SD, gilt 4:3 mit Hinweis (2026-12-24).
-- **Offen:** Teil 0 schon als 1.51.1 oder erst mit 1.52? Vorschlag: 1.51.1, da das Bild sichtbar falsch ist.
+- Teil 0 erscheint als 1.51.1 (2026-12-24).
 
 ## Nicht enthalten
 

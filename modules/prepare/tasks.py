@@ -53,6 +53,7 @@ class PrepareTask:
     # 2D
     bitrate_2d: int = 20
     target_720p: bool = False
+    scan: str = ""                         # Halbbilder von Hand umgestellt (jobs.SCAN_…); leer = wie erkannt
     psf_25: bool = True                    # 30/60 fps werden immer an 29,97/59,94 angepasst (v1.25, keine Wahl)
     # 3D
     total_kbps: int = 25000
@@ -145,6 +146,8 @@ def create_task(path: str, common_dir: Optional[str] = None, disc_type: str = DI
         task.audio = jobs.probe_audio(path)    # ValueError: weder Bild noch Ton
         task.audio_format = jobs.audio_track_options(task.track())[0]
         return task
+    if disc_type != DISC_UHD and not jobs.stereo_layout(video.width, video.height):
+        video = jobs.detect_scan(video)
     task.video = video
     if disc_type == DISC_UHD:
         task.kind = KIND_UHD
@@ -222,6 +225,23 @@ def set_kind(task: PrepareTask, kind: str) -> list:
     return problems
 
 
+def scan_of(task: PrepareTask) -> str:
+    """Bildart, mit der der Auftrag läuft (jobs.SCAN_…)."""
+    return task.scan or jobs.scan_type(task.video)
+
+
+def scan_hint(task: PrepareTask) -> str:
+    """Texte-Schlüssel des Hinweises zu Halbbildern im Inspektor; leer, wenn es nichts zu sagen gibt."""
+    scan, flagged = scan_of(task), jobs.flagged_scan(task.video)
+    if task.scan and task.scan != jobs.scan_type(task.video):
+        return "prep_hint_scan_manual"
+    if scan == jobs.SCAN_PROGRESSIVE:
+        return "prep_hint_scan_full" if flagged != scan else ""
+    if flagged == jobs.SCAN_PROGRESSIVE:
+        return "prep_hint_scan_unflagged"
+    return "prep_hint_scan_order" if flagged != scan else "prep_hint_scan_kept"
+
+
 def resolution_choice(task: PrepareTask) -> Optional[bool]:
     """None: 720p und 1080 wählbar (23,976/24 fps); sonst die Vorgabe der Bildrate (True = nur 720p)."""
     return jobs.forced_720p(task.video.fps_str) if task.video is not None else None
@@ -232,7 +252,7 @@ def build_job(task: PrepareTask, out_dir: Optional[str] = None, adaptive: bool =
     out_dir = out_dir or task.out_dir
     if task.kind == KIND_2D:
         return jobs.build_2d_job(task.video, task.bitrate_2d, task.target_720p, task.psf_25, conform_fps=True,
-                                 out_dir=out_dir)
+                                 out_dir=out_dir, scan=task.scan or None)
     if task.kind == KIND_3D:
         return jobs.build_3d_job(task.video, task.total_kbps, out_dir=out_dir, adaptive=adaptive)
     if task.kind == KIND_UHD:

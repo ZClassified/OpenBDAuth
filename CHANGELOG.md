@@ -7,6 +7,15 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Neu
+
+- **Echtes 1080i in Vorbereiten** (`modules/prepare/jobs.py`): Full-HD-Quellen mit Halbbildern (1920×1080, 1440×1080, 1280×1080 mit 25 oder 29,97 fps) werden nicht mehr abgelehnt. Die Halbbilder bleiben erhalten, die Bewegung ist so flüssig wie in der Aufnahme.
+  - **Erkennung durch Messung:** Beim Hinzufügen prüft `idet` vier kurze Stellen, das dauert rund eine halbe Sekunde. Die Kennzeichnung allein reicht nicht: Kameras speichern 25p und 30p oft als interlaced. Solche Dateien laufen wie progressive Videos als PsF, auch in SD.
+  - **Immer oberes Halbbild zuerst:** Beim unteren zuerst vergibt tsMuxeR falsche Zeitstempel (0/40/80 ms statt 40 ms). Quellen mit dieser Reihenfolge werden um eine Zeile verschoben. Skaliert wird nur waagerecht, die Farben der beiden Halbbilder bleiben getrennt.
+  - **Im Inspektor:** Auswahl „Halbbilder“ mit Hinweis, was erkannt wurde; von Hand umstellbar.
+  - Nach dem Encoding prüft der Auftrag, ob der Strom wirklich 1080i mit oberem Halbbild zuerst ist.
+  - SD mit Halbbildern, 3D und Ultra HD lehnen Interlaced weiterhin ab.
+
 ## [1.51.1] - 2026-12-24
 
 ### Behoben

@@ -39,7 +39,7 @@ class Sources(unittest.TestCase):
         src = self.make("tt.mkv", '-c:v', 'libx264', '-preset', 'ultrafast', '-flags', '+ildct+ilme',
                         '-x264-params', 'interlaced=1:tff=1')
         self.assertIn(src.field_order, jobs.INTERLACED)
-        self.assertEqual(self.codes(src), ["interlaced"])
+        self.assertNotEqual(jobs.flagged_scan(src), jobs.SCAN_PROGRESSIVE)      # 1080i geht seit v1.52
 
     def test_hdr_flag_detected(self):
         # ffmpeg 9 übernimmt -color_trc/-color_primaries als Ausgabeoption nicht mehr, setparams schon

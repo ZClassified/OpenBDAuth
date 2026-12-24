@@ -308,6 +308,25 @@ class TestFrameRateOptions(PrepareCase):
         self.assertEqual((task.psf_25, task.confirmed), (False, True))
         self.assertIn("nicht Teil des Blu-ray-Standards", inspector.lbl_25p_hint.text())
 
+    def test_interlaced(self):
+        """1080i: Halbbild-Auswahl statt der PsF-Auswahl; auf Vollbilder umgestellt kommt sie zurück."""
+        path = os.path.join(self.media, "Kamera.mov")
+        ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=1920x1080:r=50:d=1', '-vf', 'tinterlace=interleave_top,setfield=tff',
+               '-c:v', 'prores_ks', '-flags', '+ildct', '-field_order', 'tt', path)
+        (task,) = self.page.add_files([path])
+        inspector = self.page.inspector
+        self.assertTrue(inspector.row_scan.isVisibleTo(inspector))
+        self.assertEqual(inspector.combo_scan.currentData(), "tff")
+        self.assertIn("1080i", inspector.lbl_scan_hint.text())
+        self.assertFalse(inspector.row_25p.isVisibleTo(inspector))
+        inspector.combo_scan.setCurrentIndex(inspector.combo_scan.findData("prog"))
+        inspector.combo_scan.activated.emit(inspector.combo_scan.currentIndex())
+        self.assertEqual(task.scan, "prog")
+        self.assertTrue(inspector.row_25p.isVisibleTo(inspector))
+        _task, inspector = self._source("PAL2.mp4", 25)
+        self.assertFalse(inspector.row_scan.isVisibleTo(inspector))
+        self.assertFalse(inspector.lbl_scan_hint.isVisibleTo(inspector))
+
     def test_30_fps_is_always_adapted_with_clear_warning(self):
         task, inspector = self._source("NTSC.mp4", 30)
         self.assertFalse(inspector.row_25p.isVisibleTo(inspector))

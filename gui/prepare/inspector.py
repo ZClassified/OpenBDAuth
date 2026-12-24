@@ -167,6 +167,12 @@ class PrepareInspector(QScrollArea):
         self.switch_25p.chosen.connect(lambda value: self._set("psf_25", value == "psf"))
         self.row_25p = _row(self.lbl_25p, self.switch_25p)
         self.lbl_25p_hint = hint_label()
+        # Halbbilder (1080i): erkannt durch Messung, von Hand umstellbar
+        self.lbl_scan = QLabel()
+        self.combo_scan = QComboBox()
+        self.combo_scan.activated.connect(lambda _i: self._set("scan", self.combo_scan.currentData()))
+        self.row_scan = _row(self.lbl_scan, self.combo_scan)
+        self.lbl_scan_hint = hint_label()
         # 30/60 fps: immer angepasst (v1.25), mit deutlichem Hinweis aufs Ruckeln
         self.lbl_conform = QLabel()
         self.lbl_conform_value = QLabel()
@@ -203,8 +209,8 @@ class PrepareInspector(QScrollArea):
         self.row_bitrate = _row(self.lbl_bitrate, self.combo_bitrate)
         for w in (self.lbl_disc_mismatch, self.btn_fit_disc, self.row_kind, self.row_uhd_res, self.row_bitrate,
                   self.lbl_fit, self.row_uhd_mode, self.lbl_uhd_mode_hint, self.row_range,
-                  self.lbl_uhd_source_hint, self.box_hdr, self.row_resolution, self.row_25p, self.lbl_25p_hint,
-                  self.row_conform, self.lbl_conform_hint, self.lbl_conform_tip, self.lbl_ntsc_hint,
+                  self.lbl_uhd_source_hint, self.box_hdr, self.row_resolution, self.row_scan, self.lbl_scan_hint,
+                  self.row_25p, self.lbl_25p_hint, self.row_conform, self.lbl_conform_hint, self.lbl_conform_tip, self.lbl_ntsc_hint,
                   self.lbl_no_audio):
             self.sec_video.layout_.addWidget(w)
         layout.addWidget(self.sec_video)
@@ -387,7 +393,7 @@ class PrepareInspector(QScrollArea):
         self.lbl_uhd_source_hint.setText("\n".join(self.t(f"prep_hint_{n}") for n in notes))
         if is_uhd:
             self.row_kind.setVisible(False)
-            for w in (self.row_resolution, self.row_25p, self.lbl_25p_hint, self.row_conform, self.lbl_conform_hint,
+            for w in (self.row_scan, self.lbl_scan_hint, self.row_resolution, self.row_25p, self.lbl_25p_hint, self.row_conform, self.lbl_conform_hint,
                       self.lbl_conform_tip, self.lbl_ntsc_hint):
                 w.setVisible(False)
             self._refresh_uhd(sel)
@@ -428,7 +434,10 @@ class PrepareInspector(QScrollArea):
         fps_values = {t.video.fps_str for t in sel}
         fps = next(iter(fps_values)) if len(fps_values) == 1 else None
         in_1080 = not any(t.target_720p for t in sel)
-        show_25p = is_2d and fps == "25" and in_1080
+        scans = {tasks.scan_of(t) for t in sel} if is_2d else {jobs.SCAN_PROGRESSIVE}
+        self._refresh_scan(sel if is_2d else [])
+        full_frames = scans == {jobs.SCAN_PROGRESSIVE}
+        show_25p = is_2d and fps == "25" and in_1080 and full_frames
         self.row_25p.setVisible(show_25p)
         self.lbl_25p_hint.setVisible(show_25p)
         if show_25p:
@@ -450,11 +459,25 @@ class PrepareInspector(QScrollArea):
             self.lbl_conform_hint.setText(self.t("prep_conform_warning", fps=self.fps(fps), bd=self.fps(conform[2]),
                                                  seconds=seconds))
             self.lbl_conform_tip.setText(self.t("prep_conform_tip", bd=self.fps(conform[2])))
-        ntsc = is_2d and fps in ("29.97", "30") and in_1080
+        ntsc = is_2d and fps in ("29.97", "30") and in_1080 and full_frames
         self.lbl_ntsc_hint.setVisible(ntsc)
         self.lbl_ntsc_hint.setText(self.t("prep_hint_ntsc_psf"))
         self.lbl_no_audio.setVisible(any(t.video.has_audio for t in sel))
         self.lbl_no_audio.setText(self.t("prep_hint_no_audio"))
+
+    def _refresh_scan(self, sel):
+        """Halbbilder: Auswahl nur, wenn die Datei als interlaced gekennzeichnet ist oder so gemessen wurde."""
+        relevant = bool(sel) and all(tasks.scan_hint(t) for t in sel)
+        self.row_scan.setVisible(relevant and all(jobs.interlaced_possible(t.video) for t in sel))
+        self.lbl_scan_hint.setVisible(relevant)
+        if not relevant:
+            return
+        value = _common([tasks.scan_of(t) for t in sel])
+        entries = [(scan, self.t(f"prep_scan_{scan}"))
+                   for scan in (jobs.SCAN_TFF, jobs.SCAN_BFF, jobs.SCAN_PROGRESSIVE)]
+        fill_combo(self.combo_scan, ([(MIXED, self.t("prep_mixed"))] if value == MIXED else []) + entries, value)
+        hint = _common([tasks.scan_hint(t) for t in sel])
+        self.lbl_scan_hint.setText("" if hint == MIXED else self.t(hint))
 
     def _refresh_disc_match(self, sel):
         """Hinweis, wenn Auftrag und Disc-Typ nicht zusammenpassen (Disc-Typ nach dem Hinzufügen umgestellt)."""
@@ -752,6 +775,7 @@ class PrepareInspector(QScrollArea):
         self.lbl_bitrate.setText(self.t("prep_bitrate"))
         self.lbl_resolution.setText(self.t("prep_resolution"))
         self.switch_resolution.set_texts({"1080": "1080", "720": "720p"})
+        self.lbl_scan.setText(self.t("prep_scan"))
         self.lbl_25p.setText(self.t("prep_25p"))
         self.lbl_conform.setText(self.t("prep_frame_rate"))
         self.switch_25p.set_texts({"psf": self.t("prep_25p_i"), "p": self.t("prep_25p_p")})
