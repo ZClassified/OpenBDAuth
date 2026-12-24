@@ -570,6 +570,24 @@ class VideoTools:
         if width == 1280 and height == 720 and not any(abs(fps - r) < 0.01 for r in BD_720P_RATES):
             warnings.append(ComplianceWarning.of("UNOFFICIAL_720P_RATE", fps=f"{fps:g}"))
 
+        # -------------------------------------------------------------
+        # 6. PRÜFUNG: SD NUR ALS 576i25 UND 480i29,97 (v1.52)
+        # -------------------------------------------------------------
+        sd_rate = {(720, 576): 25.0, (720, 480): 29.97}.get((width, height))
+        if sd_rate is not None:
+            if abs(fps - sd_rate) > 0.05:
+                warnings.append(ComplianceWarning.of("UNOFFICIAL_SD_RATE", height=height, fps=f"{fps:g}",
+                                                     allowed=f"{sd_rate:g}"))
+            elif not is_interlaced:
+                warnings.append(ComplianceWarning.of("SD_PROGRESSIVE", height=height))
+
+        # -------------------------------------------------------------
+        # 7. PRÜFUNG: UNTERES HALBBILD ZUERST (v1.52)
+        # -------------------------------------------------------------
+        # tsMuxeR vergibt dafür falsche Zeitstempel (0/40/80 ms statt 40 ms), bei HD wie bei SD
+        if str(video_details.get("field_order") or "").lower() in ("bb", "bt"):
+            warnings.append(ComplianceWarning.of("BOTTOM_FIELD_FIRST"))
+
         return warnings
 
     @staticmethod

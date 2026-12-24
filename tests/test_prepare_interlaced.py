@@ -258,6 +258,24 @@ class Clips(unittest.TestCase):
                 with open(os.path.join(folder, os.listdir(folder)[0]), "rb") as f:
                     self.assertIn(bytes([0x1B, attribute, aspect]), f.read())
 
+    def test_menu_background_video(self):
+        """Preflight: Hintergrundvideo in SD oder mit dem unteren Halbbild zuerst passt nicht ins Menü."""
+        from core import preflight
+        from core.disc_edit import starter_project
+        for size, order, expected in (("1920x1080", "tff", 0), ("1920x1080", "bff", 1), ("720x576", "bff", 2)):
+            path = os.path.join(self.dir, f"{size}{order}.264")
+            weave = "interleave_top" if order == "tff" else "interleave_bottom"
+            ffmpeg('-f', 'lavfi', '-i', MOTION.format(size=size, rate="50", seconds=1), '-vf',
+                   f'tinterlace={weave},setfield={order}', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset',
+                   'ultrafast', '-flags', '+ildct+ilme', '-x264-params', f'{order}=1', path)
+            project = starter_project()
+            menu = project.main_menu
+            menu.background.video = path
+            texts = [i.message for i in preflight.run_preflight(project) if "Hintergrundvideo" in i.message]
+            self.assertEqual(len(texts), expected, texts)
+            self.assertFalse([i for i in preflight.run_preflight(project, check_files=False)
+                              if "Hintergrundvideo" in i.message])
+
     def test_task_from_file(self):
         make_clip(self.clip, "bff")
         task = tasks.create_task(self.clip)

@@ -455,6 +455,9 @@ def uhd_background_command(source: str, is_image: bool, duration_sec: float, fps
     pad = f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1"
     # dar = Seitenverhältnis samt Pixelform (HDV hat 1440 × 1080 bei 16:9); force_original_aspect_ratio übergeht sie
     scale = f"scale=w='2*round(min({w},{h}*dar)/2)':h='2*round(min({h},{w}/dar)/2)'"
+    if not is_image:
+        # Ultra HD kennt keine Halbbilder; Vollbilder lässt der Filter in Ruhe
+        scale = f"bwdif=mode=send_frame:deint=interlaced,{scale}"
     if mode == HDR_BG_CONVERT:
         # Video: YUV nach BT.709 (begrenzter Bereich) nach RGB; Bilder sind schon RGB
         matrix = "" if is_image else ":in_color_matrix=bt709:in_range=tv"

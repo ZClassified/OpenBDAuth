@@ -1,6 +1,6 @@
 # Plan: Interlaced-Material und natives SD
 
-Stand: 2026-12-24 · Status: **Teil 0 (1.51.1), A und B umgesetzt** (Player-Test steht aus), C geplant für 1.52 · Issue #21
+Stand: 2026-12-24 · Status: **umgesetzt** (Teil 0 in 1.51.1, A bis C in 1.52), Player-Test steht aus · Issue #21
 (natives SD)
 
 „Vorbereiten“ soll Interlaced-Quellen annehmen und die Halbbilder unverändert auf die Disc bringen, in Full HD und in SD.
@@ -125,8 +125,8 @@ progressiven Testclips, beide 16:9:
 ## B – Natives SD
 
 > **Umgesetzt am 2026-12-24**, Player-Test steht aus. Datenraten 10 / 8 / 6 Mbit/s (Spitze 18 / 15 / 12), Vorgabe 8: An
-> den DV-Clips SSIM 0,984 bis 0,987, 12 Mbit/s bringt nur 0,989 bis 0,991. Noch offen: Menü-Hintergründe aus
-> Interlaced-Videos. Der Simulator nennt das Bildformat nur bei Ultra HD, dort gibt es kein SD.
+> den DV-Clips SSIM 0,984 bis 0,987, 12 Mbit/s bringt nur 0,989 bis 0,991. Menü-Hintergründe:
+> siehe Teil C. Der Simulator nennt das Bildformat nur bei Ultra HD, dort gibt es kein SD.
 
 ### Zielformate
 
@@ -172,6 +172,9 @@ selbst sind sie nicht nachgeschlagen. Der Hardware-Test entscheidet.
 ---
 
 ## C – Import fertiger Streams
+
+> **Umgesetzt am 2026-12-24.** Der Zeitstempel-Fehler bei BFF betrifft auch 1080i50 und 1080i59,94 (nachgemessen). Dazu
+> prüft der Preflight-Check Menü-Hintergrundvideos auf Größe und Halbbildreihenfolge.
 
 - **BFF-Stream:** deutliche Warnung mit dem Rat, TFF zu exportieren oder die Datei durch „Vorbereiten“ zu schicken.
   Gilt für SD und HD, HD-BFF vorher einmal durch tsMuxeR schicken.

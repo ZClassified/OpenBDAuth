@@ -19,6 +19,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   - SD mit Halbbildern (DV, DVCPRO) läuft immer so. Bei progressivem SD mit 25 bzw. 29,97 fps ist es eine Auswahl, Vorgabe bleibt 1080.
   - **Seitenverhältnis** im Inspektor umstellbar (4:3 / 16:9), auch beim Hochrechnen. Fehlt die Angabe in der Datei oder steht dort 1:1, gilt 4:3, mit Hinweis.
   - 704 Pixel Breite wird aufgefüllt, 486 Zeilen (NTSC-Studio) werden auf 480 beschnitten.
+- **Neue Hinweise beim Import fertiger Streams:** unteres Halbbild zuerst (ruckelt nach dem Muxen, bei HD wie bei SD), SD mit Vollbildern, SD mit falscher Bildrate. Alle mit dem Rat, das Original durch Vorbereiten zu schicken.
+- **Menü-Hintergrundvideos:** Der Preflight-Check warnt, wenn das Video nicht 1920×1080 ist oder das untere Halbbild zuerst kommt. Bei Ultra HD werden Halbbilder in Vollbilder umgerechnet.
 
 ## [1.51.1] - 2026-12-24
 

@@ -10,6 +10,7 @@ Jede Meldung nennt den betroffenen Knoten, damit die Oberfläche ihn auswählen 
 
 import os
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import List, Optional
 
 from core.disc_model import DiscProject, START_NODE_ID, BUTTON_NAV, BUTTON_CHAPTER, BUTTON_AUDIO, BUTTON_SUBTITLE, \
@@ -118,6 +119,8 @@ def run_preflight(project: DiscProject, check_files: bool = True) -> List[Issue]
     for menu in project.menus:
         if main is not None and menu.id not in reachable:
             add(WARNING, tr("pf_menu_unreachable", menu=menu.name), menu.id)
+        if check_files:
+            _check_menu_background_video(project, menu, add)
         nav_buttons = [b for b in menu.buttons if b.kind == BUTTON_NAV]
         if not menu.buttons:
             add(WARNING, tr("pf_menu_no_buttons", menu=menu.name), menu.id)
@@ -195,6 +198,27 @@ def run_preflight(project: DiscProject, check_files: bool = True) -> List[Issue]
                 add(INFO, tr("pf_no_language_menu", film=film.name), film.id)
 
     return issues
+
+
+@lru_cache(maxsize=64)
+def _background_details(path: str, _size: int, _mtime: float) -> dict:
+    from modules.video_tools import VideoTools
+    return VideoTools().probe_video_details(path)
+
+
+def _check_menu_background_video(project: DiscProject, menu, add):
+    """Hintergrundvideos kommen auf der Blu-ray unverändert ins Menü (v1.52): Die Buttons liegen auf 1920×1080, und mit
+    dem unteren Halbbild zuerst stimmen nach dem Muxen die Zeitstempel nicht. Ultra HD kodiert sie neu."""
+    path = menu.background.video
+    if project.settings.is_uhd or not path or not os.path.isfile(path):
+        return
+    stat = os.stat(path)
+    details = _background_details(path, stat.st_size, stat.st_mtime)
+    width, height = details.get("width"), details.get("height")
+    if width and height and (width, height) not in ((1920, 1080), (1440, 1080)):
+        add(WARNING, tr("pf_menu_video_size", menu=menu.name, size=f"{width}×{height}"), menu.id)
+    if any(w.get("code") == "BOTTOM_FIELD_FIRST" for w in details.get("warnings", [])):
+        add(WARNING, tr("pf_menu_video_fields", menu=menu.name), menu.id)
 
 
 def _check_subtitle_sizes(film, add):

@@ -136,6 +136,21 @@ class TestRules(unittest.TestCase):
         self.assertFalse([w for w in vt.check_compliance(dict(base, fps_raw="120000/1001", fps_sps="60000/1001"))
                           if w.code == "EXACT_30_FPS"])
 
+    def test_sd_and_field_order(self):
+        """SD nur als 576i25/480i29,97; unteres Halbbild zuerst muxt tsMuxeR mit falschen Zeitstempeln (v1.52)."""
+        def codes(w, h, fps, interlaced, order="tt"):
+            details = {"width": w, "height": h, "fps": fps, "is_interlaced": interlaced, "field_order": order,
+                       "sar": "1:1", "dar": "16:9"}
+            return [w.code for w in VideoTools().check_compliance(details)]
+        self.assertEqual(codes(720, 576, 25.0, True), [])
+        self.assertEqual(codes(720, 480, 29.97, True, "psf (1080i)"), [])
+        self.assertEqual(codes(720, 576, 25.0, False, "progressive"), ["SD_PROGRESSIVE"])
+        self.assertEqual(codes(720, 576, 29.97, True), ["UNOFFICIAL_SD_RATE"])
+        self.assertEqual(codes(720, 480, 23.976, False, "progressive"), ["UNOFFICIAL_SD_RATE"])
+        self.assertEqual(codes(720, 576, 25.0, True, "bb"), ["BOTTOM_FIELD_FIRST"])
+        self.assertEqual(codes(1920, 1080, 25.0, True, "bb"), ["BOTTOM_FIELD_FIRST"])
+        self.assertEqual(codes(1920, 1080, 25.0, True), [])
+
     def test_raw_extensions(self):
         for name in ("a.264", "a.H264", "a.avc"):
             self.assertTrue(is_raw_h264(name))
