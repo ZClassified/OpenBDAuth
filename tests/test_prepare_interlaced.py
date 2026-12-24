@@ -87,7 +87,8 @@ class SdCommands(unittest.TestCase):
         for (w, h, sar), aspect in (((720, 576, "64:45"), "16:9"), ((720, 576, "16:11"), "16:9"),
                                     ((720, 576, "16:15"), "4:3"), ((720, 480, "8:9"), "4:3"),
                                     ((720, 480, "32:27"), "16:9"), ((720, 480, "40:33"), "16:9"),
-                                    ((720, 576, ""), "4:3"), ((720, 576, "1:1"), "4:3"), ((704, 576, "16:11"), "16:9")):
+                                    ((720, 576, ""), "4:3"), ((720, 576, "1:1"), "4:3"), ((704, 576, "16:11"), "16:9"),
+                                    ((768, 576, ""), "4:3"), ((768, 576, "1:1"), "4:3"), ((640, 480, "4:3"), "16:9")):
             src = self.source(w, h, sar=sar)
             self.assertEqual(jobs.sd_aspect(src), aspect, (w, h, sar))
             for other in jobs.ASPECTS:
@@ -100,6 +101,28 @@ class SdCommands(unittest.TestCase):
         self.assertEqual(jobs.sd_filters(self.source(704, 576), "tff"),
                          ["setfield=tff", "scale=interl=1", "format=yuv420p", "pad=720:576:(ow-iw)/2:0", "setsar=12/11"])
         self.assertEqual(jobs.sd_filters(self.source(720, 486), "tff")[0], "crop=720:480:0:4")
+        # Quadratische Pixel (Capture-Karten): Breite auf 704, die Zeilen bleiben
+        self.assertEqual(jobs.sd_filters(self.source(768, 576), "tff"),
+                         ["setfield=tff", "scale=704:576:interl=1", "format=yuv420p", "pad=720:576:(ow-iw)/2:0",
+                          "setsar=12/11"])
+        self.assertFalse(jobs.assumed_4_3(self.source(768, 576)))
+
+    def test_full_range(self):
+        """0–255 wird auf 16–235 umgerechnet, Halbbilder bleiben dabei getrennt. MJPEG von Capture-Karten (SD mit
+        Halbbildern) enthält schon 16–235 und behält seine Werte."""
+        def filters(**kw):
+            cmd = jobs.build_2d_job(self.source(768, 576, **kw)).steps[0].cmd
+            return cmd[cmd.index('-vf') + 1]
+        self.assertTrue(filters(full_range=True).startswith("scale=in_range=pc:out_range=tv:interl=1,setfield=bff"))
+        self.assertTrue(filters(full_range=True, codec="MJPEG").startswith("scale=out_range=pc:interl=1,"))
+        self.assertTrue(filters(full_range=True, codec="MJPEG", field_order="").startswith(
+            "scale=in_range=pc:out_range=tv:interl=0,scale="))
+        self.assertNotIn("out_range", filters())
+
+    def test_type_1_dv_avi_rate(self):
+        """DV-AVI vom Typ 1: ffprobe nennt als avg_frame_rate seine Zeitbasis (60000), es zählt r_frame_rate."""
+        self.assertEqual(jobs.parse_fps({"avg_frame_rate": "60000/1", "r_frame_rate": "25/1"})[1], "25")
+        self.assertEqual(jobs.parse_fps({"avg_frame_rate": "28/1", "r_frame_rate": "30/1"})[1], "28.0")
 
     def test_interlaced_is_always_sd(self):
         for src, name in ((self.source(), "bt470bg"), (self.source(h=480), "smpte170m")):
@@ -257,6 +280,28 @@ class Clips(unittest.TestCase):
                 folder = os.path.join(disc, "BDMV", "CLIPINF")
                 with open(os.path.join(folder, os.listdir(folder)[0]), "rb") as f:
                     self.assertIn(bytes([0x1B, attribute, aspect]), f.read())
+
+    def test_mjpeg_from_a_capture_card(self):
+        """768×576, Halbbilder ohne Kennzeichnung, Helligkeit 16–235 in einer als 0–255 gekennzeichneten Datei:
+        wird 576i, die Werte bleiben."""
+        clip = os.path.join(self.dir, "capture.avi")
+        ffmpeg('-f', 'lavfi', '-i', MOTION.format(size="768x576", rate="50", seconds=SECONDS), '-vf',
+               'tinterlace=interleave_top,drawbox=0:0:200:200:white:fill,drawbox=0:200:200:200:black:fill,'
+               'scale=in_range=tv:out_range=tv:interl=1,format=yuv422p,setparams=range=pc', '-pix_fmt', 'yuvj422p',
+               '-c:v', 'mjpeg', '-q:v', '2', clip)
+        src = jobs.detect_scan(jobs.probe_video(clip))
+        self.assertEqual((src.scan, src.full_range, jobs.sd_height(src)), ("tff", True, 576))
+        job = jobs.build_2d_job(src, out_dir=self.dir)
+        self.assertEqual(jobs.run_job(job, log=lambda *a, **k: None), 0)
+        out = jobs.probe_video(job.outputs[0])
+        self.assertEqual((out.width, out.height, out.sar, out.field_order, out.full_range),
+                         (720, 576, "12:11", "tt", False))
+        for y, expected in ((100, 235), (300, 16)):
+            luma = subprocess.run([FFMPEG_PATH, '-v', 'error', '-i', job.outputs[0], '-vf',
+                                   f"extractplanes=y,crop=2:2:100:{y}",
+                                   '-frames:v', '1', '-f', 'rawvideo', '-'], capture_output=True,
+                                  creationflags=jobs.NO_WINDOW).stdout
+            self.assertAlmostEqual(luma[0], expected, delta=3)
 
     def test_menu_background_video(self):
         """Preflight: Hintergrundvideo in SD oder mit dem unteren Halbbild zuerst passt nicht ins Menü."""

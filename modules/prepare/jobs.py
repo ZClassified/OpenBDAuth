@@ -173,6 +173,19 @@ class SourceInfo:
     codec_tag: str = ""            # UHD: ProRes-Variante (apco Proxy, apcs LT, apcn 422, apch HQ, ap4h, ap4x)
     sar: str = ""                  # Pixel-Seitenverhältnis laut ffprobe („4:3“ bei HDV); leer = nicht angegeben
     scan: str = ""                 # gemessene Bildart (SCAN_…, detect_scan); leer = nicht gemessen
+    full_range: bool = False       # Helligkeit 0–255 statt 16–235 (MJPEG, manche Handys und Kameras)
+
+
+MAX_PLAUSIBLE_FPS = 1000.0
+
+
+def _rate(text):
+    """„30000/1001“ oder „25“ als Zahl; 24, wenn nichts Brauchbares dasteht."""
+    try:
+        num, _, den = text.partition('/')
+        return float(num) / float(den or 1)
+    except (ValueError, ZeroDivisionError):
+        return 24.0
 
 
 def parse_fps(video):
@@ -183,15 +196,13 @@ def parse_fps(video):
     if not fps_str_raw or fps_str_raw in ("0/0", "0"):
         fps_str_raw = "24/1"
 
-    try:
-        if '/' in fps_str_raw:
-            num, den = fps_str_raw.split('/')
-            num, den = float(num), float(den)
-            fps_val = num / den if den != 0 else 24.0
-        else:
-            fps_val = float(fps_str_raw)
-    except Exception:
-        fps_val = 24.0
+    fps_val = _rate(fps_str_raw)
+    if fps_val > MAX_PLAUSIBLE_FPS:
+        # DV-AVI vom Typ 1 (Bild und Ton in einem DV-Strom): ffprobe nennt als avg_frame_rate seine Zeitbasis
+        # (60000), obwohl im Dateikopf 25 steht. r_frame_rate stimmt.
+        base = _rate(video.get('r_frame_rate') or "")
+        if base <= MAX_PLAUSIBLE_FPS:
+            fps_val = base
 
     if abs(fps_val - 23.976) < 0.005 or abs(fps_val - (24000/1001)) < 0.005:
         return fps_val, "23.976", 24
@@ -298,12 +309,15 @@ def probe_video(path):
                       color_space=video.get('color_space', ''), dolby_vision=dovi,
                       has_audio=any(s.get('codec_type') == 'audio' for s in data.get('streams', [])),
                       pix_fmt=video.get('pix_fmt', ''), bit_depth=_bit_depth(video),
-                      codec_tag=video.get('codec_tag_string', ''), sar=video.get('sample_aspect_ratio', ''))
+                      codec_tag=video.get('codec_tag_string', ''), sar=video.get('sample_aspect_ratio', ''),
+                      full_range=video.get('color_range') == "pc" or video.get('pix_fmt', '').startswith("yuvj"))
 
 
 # SD: Größen ohne quadratische Pixel, gespeichert für 4:3 oder 16:9 → Zeilen auf der Disc. 704 Pixel sind das Bild ohne
 # die Randspalten, 486 Zeilen das volle NTSC-Studiobild.
-SD_SIZES = {(720, 576): 576, (704, 576): 576, (720, 480): 480, (704, 480): 480, (720, 486): 480}
+SD_SIZES = {(720, 576): 576, (704, 576): 576, (720, 480): 480, (704, 480): 480, (720, 486): 480,
+            (768, 576): 576, (640, 480): 480}
+SD_SQUARE = ((768, 576), (640, 480))        # quadratische Pixel (TV- und Capture-Karten): auf der Disc 704 breit
 SD_FPS = {576: ("25",), 480: ("29.97", "30")}
 # Pixel-Seitenverhältnis auf der Disc und Farbkennzeichnung (x264-Name, ffmpeg-Name der Übertragungskurve)
 SD_SAR = {(576, "4:3"): "12/11", (576, "16:9"): "16/11", (480, "4:3"): "10/11", (480, "16:9"): "40/33"}
@@ -324,7 +338,8 @@ def assumed_4_3(src):
     """True bei SD ohne brauchbare Angabe zum Seitenverhältnis: Dann gilt 4:3. Quadratpixel („1:1“) gibt es in diesen
     Größen nicht, das schreiben Programme, die es nicht wissen."""
     sar = _parse_sar(src.sar)
-    return (src.width, src.height) in SD_SIZES and (sar is None or abs(sar - 1) < 0.005)
+    size = (src.width, src.height)
+    return size in SD_SIZES and size not in SD_SQUARE and (sar is None or abs(sar - 1) < 0.005)
 
 
 def display_aspect(src):
@@ -357,8 +372,12 @@ def sd_aspect(src):
 
 def with_aspect(src, aspect):
     """SD-Quelle mit von Hand gewähltem Seitenverhältnis („4:3“/„16:9“); alles andere unverändert."""
-    height = SD_SIZES.get((src.width, src.height))
-    return replace(src, sar=SD_SAR[height, aspect].replace("/", ":")) if height and aspect in ASPECTS else src
+    size = (src.width, src.height)
+    if size not in SD_SIZES or aspect not in ASPECTS:
+        return src
+    if size in SD_SQUARE:
+        return replace(src, sar="1:1" if aspect == "4:3" else "4:3")
+    return replace(src, sar=SD_SAR[SD_SIZES[size], aspect].replace("/", ":"))
 
 
 def fit_size(dar, width, height):
@@ -660,7 +679,7 @@ def interlaced_filters(src, scan):
 
 def sd_filters(src, scan):
     """Filter für 576i/480i: Zeilen und Farben bleiben, wie sie sind; nur die Größe wird durch Beschneiden oder
-    Auffüllen passend gemacht. setsar trägt das Seitenverhältnis ein (ffmpeg übergeht sar= in den x264-Parametern)."""
+    Auffüllen passend gemacht, bei quadratischen Pixeln (SD_SQUARE) dazu die Breite umgerechnet. setsar trägt das Seitenverhältnis ein (ffmpeg übergeht sar= in den x264-Parametern)."""
     height = sd_height(src)
     interlaced = scan != SCAN_PROGRESSIVE
     interl = "interl=1" if interlaced else "interl=0"
@@ -673,10 +692,27 @@ def sd_filters(src, scan):
             filters += [f"scale={interl}", "format=yuv422p", "fieldorder=tff"]
     # HD-Farbmatrix in einer SD-Datei: zurück nach BT.601, das der Player bei SD erwartet
     matrix = ":in_color_matrix=bt709:out_color_matrix=bt601" if src.color_space == "bt709" else ""
-    filters += [f"scale={interl}{matrix}", "format=yuv420p"]
+    size = f"704:{height}:" if (src.width, src.height) in SD_SQUARE else ""
+    filters += [f"scale={size}{interl}{matrix}", "format=yuv420p"]
     if src.width != 720:
         filters.append(f"pad=720:{height}:(ow-iw)/2:0")
     return filters + [f"setsar={SD_SAR[height, sd_aspect(src)]}"]
+
+
+def range_filter(src, scan):
+    """Filter, der eine als 0–255 gekennzeichnete Quelle auf die 16–235 der Blu-ray bringt; None, wenn nicht nötig.
+    Ohne ihn behält ffmpeg den vollen Umfang bei.
+
+    SD in MJPEG mit Halbbildern stammt von Capture-Karten. Deren Chips liefern schon 16–235, nur das JPEG-Format sagt
+    0–255 (gemessen an einer echten Aufnahme, 2026-12-24): Dort bleiben die Werte, wie sie sind."""
+    if not src.full_range:
+        return None
+    interlaced = scan != SCAN_PROGRESSIVE
+    from_card = interlaced and src.codec == "MJPEG" and (src.width, src.height) in SD_SIZES
+    if from_card:
+        # in_range=tv übergeht ffmpeg bei yuvj…; erst ein Format ohne eingebauten Umfang lässt sich umkennzeichnen
+        return "scale=out_range=pc:interl=1,format=yuv422p,setparams=range=tv"
+    return f"scale=in_range=pc:out_range=tv:interl={int(interlaced)}"
 
 
 def check_interlaced(path, log=print, size=(1920, 1080)):
@@ -725,6 +761,9 @@ def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=Tr
     # Bildraten-Anpassung zuerst (weniger Bilder zu skalieren), dann Skalierung
     filters = [f"fps={conform[0]}/{conform[1]}"] if conform else []
     dar = display_aspect(src)
+    levels = range_filter(src, scan)
+    if levels:
+        filters.append(levels)
     if sd:
         filters += sd_filters(src, scan)
     elif interlaced:

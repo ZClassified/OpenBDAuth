@@ -19,8 +19,14 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   - SD mit Halbbildern (DV, DVCPRO) läuft immer so. Bei progressivem SD mit 25 bzw. 29,97 fps ist es eine Auswahl, Vorgabe bleibt 1080.
   - **Seitenverhältnis** im Inspektor umstellbar (4:3 / 16:9), auch beim Hochrechnen. Fehlt die Angabe in der Datei oder steht dort 1:1, gilt 4:3, mit Hinweis.
   - 704 Pixel Breite wird aufgefüllt, 486 Zeilen (NTSC-Studio) werden auf 480 beschnitten.
+  - **Aufnahmen von TV- und Capture-Karten:** 768×576 und 640×480 (quadratische Pixel) werden nur in der Breite umgerechnet, die Halbbilder bleiben erhalten.
 - **Neue Hinweise beim Import fertiger Streams:** unteres Halbbild zuerst (ruckelt nach dem Muxen, bei HD wie bei SD), SD mit Vollbildern, SD mit falscher Bildrate. Alle mit dem Rat, das Original durch Vorbereiten zu schicken.
 - **Menü-Hintergrundvideos:** Der Preflight-Check warnt, wenn das Video nicht 1920×1080 ist oder das untere Halbbild zuerst kommt. Bei Ultra HD werden Halbbilder in Vollbilder umgerechnet.
+
+### Behoben
+
+- **DV-AVI vom Typ 1** (`modules/prepare/jobs.py`): Bei diesen Dateien stecken Bild und Ton in einem gemeinsamen DV-Strom. ffprobe meldet dafür irrtümlich 60000 fps, Vorbereiten lehnte sie ab. Jetzt gilt die richtige Bildrate.
+- **Quellen mit vollem Helligkeitsumfang (0–255)**, etwa MJPEG und manche Handy-Videos, kamen in Vorbereiten (2D) mit 0–255 auf die Disc. Die Blu-ray erwartet 16–235: Schwarz lief zu, Weiß riss aus. Jetzt wird umgerechnet. SD-MJPEG mit Halbbildern behält seine Werte, Capture-Karten speichern schon 16–235.
 
 ## [1.51.1] - 2026-12-24
 
