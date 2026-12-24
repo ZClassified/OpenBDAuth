@@ -28,6 +28,8 @@ DISC_BLURAY, DISC_UHD = "bluray", "uhd"    # wie core.disc_model (Disc-Typ des P
 WAITING, RUNNING, DONE, FAILED, CANCELLED = "waiting", "running", "done", "failed", "cancelled"
 
 BITRATES_2D = (25, 20, 15)                 # Mbit/s (Mittel), wie BD3DEnc
+BITRATES_SD = (10, 8, 6)                   # 576i/480i
+RES_1080, RES_720, RES_SD = "1080", "720", "sd"
 BUDGETS_3D = (30000, 25000, 20000)         # kbit/s für beide Augen zusammen
 
 COPY_KBPS_GUESS = 1536                     # 1:1-Ton ohne bekannte Bitrate: wie DTS 5.1
@@ -53,6 +55,9 @@ class PrepareTask:
     # 2D
     bitrate_2d: int = 20
     target_720p: bool = False
+    target_sd: bool = False                # SD ohne Umrechnen (576i/480i); mit Halbbildern immer (resolution_of)
+    bitrate_sd: int = 8
+    aspect: str = ""                       # SD: Seitenverhältnis von Hand („4:3“/„16:9“); leer = wie erkannt
     scan: str = ""                         # Halbbilder von Hand umgestellt (jobs.SCAN_…); leer = wie erkannt
     psf_25: bool = True                    # 30/60 fps werden immer an 29,97/59,94 angepasst (v1.25, keine Wahl)
     # 3D
@@ -242,17 +247,43 @@ def scan_hint(task: PrepareTask) -> str:
     return "prep_hint_scan_order" if flagged != scan else "prep_hint_scan_kept"
 
 
-def resolution_choice(task: PrepareTask) -> Optional[bool]:
-    """None: 720p und 1080 wählbar (23,976/24 fps); sonst die Vorgabe der Bildrate (True = nur 720p)."""
-    return jobs.forced_720p(task.video.fps_str) if task.video is not None else None
+def resolution_options(task: PrepareTask) -> Tuple[str, ...]:
+    """Mögliche Zielformate (RES_…), die Vorgabe zuerst. 23,976/24 fps: 1080 oder 720p; sonst gibt die Bildrate es vor.
+    Passendes SD geht zusätzlich als SD, mit Halbbildern nur so (Hochrechnen bräuchte einen Deinterlacer)."""
+    sd = jobs.sd_height(task.video) is not None
+    if scan_of(task) != jobs.SCAN_PROGRESSIVE:
+        return (RES_SD,) if sd else (RES_1080,)
+    forced = jobs.forced_720p(task.video.fps_str)
+    options = (RES_1080, RES_720) if forced is None else (RES_720,) if forced else (RES_1080,)
+    return options + ((RES_SD,) if sd else ())
+
+
+def resolution_of(task: PrepareTask) -> str:
+    """Zielformat des Auftrags: das gewählte, wenn es (noch) möglich ist."""
+    options = resolution_options(task)
+    chosen = RES_SD if task.target_sd else RES_720 if task.target_720p else RES_1080
+    return chosen if chosen in options else options[0]
+
+
+def set_resolution(task: PrepareTask, resolution: str):
+    task.target_sd, task.target_720p = resolution == RES_SD, resolution == RES_720
+
+
+def aspect_of(task: PrepareTask) -> str:
+    """Seitenverhältnis einer SD-Quelle („4:3“/„16:9“); leer bei anderen Größen."""
+    if task.video is None or (task.video.width, task.video.height) not in jobs.SD_SIZES:
+        return ""
+    return task.aspect or jobs.sd_aspect(task.video)
 
 
 def build_job(task: PrepareTask, out_dir: Optional[str] = None, adaptive: bool = True) -> jobs.Job:
     """Der Auftrag als jobs.Job, mit Ausgaben in out_dir (Vorgabe: der Ausgabeordner des Auftrags)."""
     out_dir = out_dir or task.out_dir
     if task.kind == KIND_2D:
-        return jobs.build_2d_job(task.video, task.bitrate_2d, task.target_720p, task.psf_25, conform_fps=True,
-                                 out_dir=out_dir, scan=task.scan or None)
+        resolution = resolution_of(task)
+        return jobs.build_2d_job(task.video, task.bitrate_sd if resolution == RES_SD else task.bitrate_2d,
+                                 resolution == RES_720, task.psf_25, conform_fps=True, out_dir=out_dir,
+                                 scan=task.scan or None, target_sd=resolution == RES_SD, aspect=task.aspect or None)
     if task.kind == KIND_3D:
         return jobs.build_3d_job(task.video, task.total_kbps, out_dir=out_dir, adaptive=adaptive)
     if task.kind == KIND_UHD:
@@ -305,7 +336,7 @@ def estimated_size(task: PrepareTask) -> int:
     """Geschätzte Größe der fertigen Dateien in Bytes (Laufzeit × mittlere Bitrate) für den Füllstand."""
     seconds = task.duration
     if task.kind == KIND_2D:
-        return int(seconds * task.bitrate_2d * 125_000)
+        return int(seconds * (task.bitrate_sd if resolution_of(task) == RES_SD else task.bitrate_2d) * 125_000)
     if task.kind == KIND_3D:
         return int(seconds * task.total_kbps * 125)
     if task.kind == KIND_UHD:

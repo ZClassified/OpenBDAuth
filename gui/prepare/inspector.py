@@ -151,8 +151,9 @@ class PrepareInspector(QScrollArea):
         self.combo_bitrate = QComboBox()
         self.combo_bitrate.activated.connect(self._on_bitrate)
         self.lbl_resolution = QLabel()
-        self.switch_resolution = SegmentedSwitch(["1080", "720"])
-        self.switch_resolution.chosen.connect(lambda value: self._set("target_720p", value == "720"))
+        self.switch_resolution = SegmentedSwitch([tasks.RES_1080, tasks.RES_720, tasks.RES_SD])
+        self.switch_resolution.chosen.connect(
+            lambda value: self._apply(lambda task: tasks.set_resolution(task, value)))
         self.lbl_resolution_fixed = QLabel()
         self.lbl_resolution_fixed.setStyleSheet(INFO_STYLE)
         res_box = QWidget()
@@ -167,7 +168,15 @@ class PrepareInspector(QScrollArea):
         self.switch_25p.chosen.connect(lambda value: self._set("psf_25", value == "psf"))
         self.row_25p = _row(self.lbl_25p, self.switch_25p)
         self.lbl_25p_hint = hint_label()
-        # Halbbilder (1080i): erkannt durch Messung, von Hand umstellbar
+        # SD: Seitenverhältnis, von Hand umstellbar (fehlt bei älterem Material oft oder ist falsch)
+        self.lbl_aspect = QLabel()
+        self.switch_aspect = SegmentedSwitch(list(jobs.ASPECTS))
+        self.switch_aspect.set_texts({a: a for a in jobs.ASPECTS})
+        self.switch_aspect.chosen.connect(lambda value: self._set("aspect", value))
+        self.row_aspect = _row(self.lbl_aspect, self.switch_aspect)
+        self.lbl_aspect_hint = hint_label()
+        self.lbl_aspect_hint.setStyleSheet(NONSTANDARD_STYLE)
+        # Halbbilder (1080i, SD): erkannt durch Messung, von Hand umstellbar
         self.lbl_scan = QLabel()
         self.combo_scan = QComboBox()
         self.combo_scan.activated.connect(lambda _i: self._set("scan", self.combo_scan.currentData()))
@@ -209,8 +218,8 @@ class PrepareInspector(QScrollArea):
         self.row_bitrate = _row(self.lbl_bitrate, self.combo_bitrate)
         for w in (self.lbl_disc_mismatch, self.btn_fit_disc, self.row_kind, self.row_uhd_res, self.row_bitrate,
                   self.lbl_fit, self.row_uhd_mode, self.lbl_uhd_mode_hint, self.row_range,
-                  self.lbl_uhd_source_hint, self.box_hdr, self.row_resolution, self.row_scan, self.lbl_scan_hint,
-                  self.row_25p, self.lbl_25p_hint, self.row_conform, self.lbl_conform_hint, self.lbl_conform_tip, self.lbl_ntsc_hint,
+                  self.lbl_uhd_source_hint, self.box_hdr, self.row_resolution, self.row_aspect,
+                  self.lbl_aspect_hint, self.row_scan, self.lbl_scan_hint, self.row_25p, self.lbl_25p_hint, self.row_conform, self.lbl_conform_hint, self.lbl_conform_tip, self.lbl_ntsc_hint,
                   self.lbl_no_audio):
             self.sec_video.layout_.addWidget(w)
         layout.addWidget(self.sec_video)
@@ -393,7 +402,8 @@ class PrepareInspector(QScrollArea):
         self.lbl_uhd_source_hint.setText("\n".join(self.t(f"prep_hint_{n}") for n in notes))
         if is_uhd:
             self.row_kind.setVisible(False)
-            for w in (self.row_scan, self.lbl_scan_hint, self.row_resolution, self.row_25p, self.lbl_25p_hint, self.row_conform, self.lbl_conform_hint,
+            for w in (self.row_aspect, self.lbl_aspect_hint, self.row_scan, self.lbl_scan_hint, self.row_resolution,
+                      self.row_25p, self.lbl_25p_hint, self.row_conform, self.lbl_conform_hint,
                       self.lbl_conform_tip, self.lbl_ntsc_hint):
                 w.setVisible(False)
             self._refresh_uhd(sel)
@@ -405,35 +415,54 @@ class PrepareInspector(QScrollArea):
             self.switch_kind.set_value(kind)
             self.switch_kind.buttons[tasks.KIND_3D].setEnabled(bool(single.layout))
         mixed = [(MIXED, self.t("prep_mixed"))]
+        is_2d = kind == tasks.KIND_2D
+        resolutions = {tasks.resolution_of(t) for t in sel} if is_2d else set()
+        only_sd = resolutions == {tasks.RES_SD}
+        self.row_bitrate.setVisible(only_sd or tasks.RES_SD not in resolutions)     # SD hat eigene Stufen
         if kind == tasks.KIND_3D:
             value = _common([t.total_kbps for t in sel])
             entries = [(k, self.t("prep_bitrate_3d", n=k // 1000)) for k in tasks.BUDGETS_3D]
+        elif only_sd:
+            value = _common([t.bitrate_sd for t in sel])
+            entries = [(b, self.t("prep_bitrate_2d", n=b)) for b in tasks.BITRATES_SD]
         else:
             value = _common([t.bitrate_2d for t in sel])
             entries = [(b, self.t("prep_bitrate_2d", n=b)) for b in tasks.BITRATES_2D]
         fill_combo(self.combo_bitrate, (mixed if value == MIXED else []) + entries, value)
 
-        is_2d = kind == tasks.KIND_2D
-        choices = {tasks.resolution_choice(t) for t in sel}
-        self.row_resolution.setVisible(is_2d and len(choices) == 1)
-        choice = next(iter(choices))
-        self.switch_resolution.setVisible(choice is None)
-        self.lbl_resolution_fixed.setVisible(choice is not None)
-        resolution = _common([t.target_720p for t in sel])
-        if resolution == MIXED:
-            self.switch_resolution.clear()
-        else:
-            self.switch_resolution.set_value("720" if resolution else "1080")
-        if choice is not None and single is not None:
-            self.lbl_resolution_fixed.setText(self.t("prep_resolution_fixed", res="720p" if choice else "1080",
+        choices = {tasks.resolution_options(t) for t in sel} if is_2d else set()
+        self.row_resolution.setVisible(len(choices) == 1)
+        options = next(iter(choices)) if len(choices) == 1 else ()
+        self.switch_resolution.setVisible(len(options) > 1)
+        self.lbl_resolution_fixed.setVisible(len(options) == 1)
+        heights = {jobs.sd_height(t.video) for t in sel} if is_2d else set()
+        sd_name = f"{next(iter(heights))}i" if len(heights) == 1 and None not in heights else "SD"
+        names = {tasks.RES_1080: "1080", tasks.RES_720: "720p", tasks.RES_SD: sd_name}
+        if len(options) > 1:
+            self.switch_resolution.set_available(options)
+            self.switch_resolution.set_texts(names)
+            if len(resolutions) > 1:
+                self.switch_resolution.clear()
+            else:
+                self.switch_resolution.set_value(next(iter(resolutions)))
+        elif options and (single is None or options[0] == tasks.RES_SD):
+            self.lbl_resolution_fixed.setText(names[options[0]])
+        elif options:
+            self.lbl_resolution_fixed.setText(self.t("prep_resolution_fixed", res=names[options[0]],
                                                      fps=self.fps(single.video.fps_str)))
-        elif choice is not None:
-            self.lbl_resolution_fixed.setText("720p" if choice else "1080")
+        aspects = [tasks.aspect_of(t) for t in sel] if is_2d else [""]
+        self.row_aspect.setVisible(all(aspects))
+        if _common(aspects) == MIXED:
+            self.switch_aspect.clear()
+        else:
+            self.switch_aspect.set_value(aspects[0])
+        self.lbl_aspect_hint.setVisible(is_2d and any(jobs.assumed_4_3(t.video) and not t.aspect for t in sel))
+        self.lbl_aspect_hint.setText(self.t("prep_hint_assumed_4_3"))
 
         # 25 fps: PsF oder nativ; 30/60 fps: Hinweis auf die Anpassung – bei allen markierten mit derselben Bildrate
         fps_values = {t.video.fps_str for t in sel}
         fps = next(iter(fps_values)) if len(fps_values) == 1 else None
-        in_1080 = not any(t.target_720p for t in sel)
+        in_1080 = resolutions == {tasks.RES_1080}
         scans = {tasks.scan_of(t) for t in sel} if is_2d else {jobs.SCAN_PROGRESSIVE}
         self._refresh_scan(sel if is_2d else [])
         full_frames = scans == {jobs.SCAN_PROGRESSIVE}
@@ -460,8 +489,9 @@ class PrepareInspector(QScrollArea):
                                                  seconds=seconds))
             self.lbl_conform_tip.setText(self.t("prep_conform_tip", bd=self.fps(conform[2])))
         ntsc = is_2d and fps in ("29.97", "30") and in_1080 and full_frames
-        self.lbl_ntsc_hint.setVisible(ntsc)
-        self.lbl_ntsc_hint.setText(self.t("prep_hint_ntsc_psf"))
+        sd_psf = only_sd and full_frames
+        self.lbl_ntsc_hint.setVisible(ntsc or sd_psf)
+        self.lbl_ntsc_hint.setText(self.t("prep_hint_sd_psf") if sd_psf else self.t("prep_hint_ntsc_psf"))
         self.lbl_no_audio.setVisible(any(t.video.has_audio for t in sel))
         self.lbl_no_audio.setText(self.t("prep_hint_no_audio"))
 
@@ -728,6 +758,8 @@ class PrepareInspector(QScrollArea):
             return
         kind = self.selection[0].kind if self.selection else None
         field = {tasks.KIND_3D: "total_kbps", tasks.KIND_UHD: "uhd_bitrate"}.get(kind, "bitrate_2d")
+        if kind == tasks.KIND_2D and tasks.resolution_of(self.selection[0]) == tasks.RES_SD:
+            field = "bitrate_sd"
         self._set(field, value)
 
     def _on_track(self, _index: int):
@@ -774,7 +806,7 @@ class PrepareInspector(QScrollArea):
         self.switch_kind.set_texts({tasks.KIND_2D: "2D", tasks.KIND_3D: "3D"})
         self.lbl_bitrate.setText(self.t("prep_bitrate"))
         self.lbl_resolution.setText(self.t("prep_resolution"))
-        self.switch_resolution.set_texts({"1080": "1080", "720": "720p"})
+        self.lbl_aspect.setText(self.t("prep_aspect"))
         self.lbl_scan.setText(self.t("prep_scan"))
         self.lbl_25p.setText(self.t("prep_25p"))
         self.lbl_conform.setText(self.t("prep_frame_rate"))

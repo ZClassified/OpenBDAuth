@@ -55,7 +55,7 @@ class TestTasks(unittest.TestCase):
         task = tasks.create_task(src)
         self.assertEqual((task.kind, task.target_720p, task.out_dir),
                          (tasks.KIND_2D, False, self.path(tasks.OUT_DIR_NAME)))
-        self.assertEqual(tasks.resolution_choice(task), None)              # 24 fps: 720p und 1080 wählbar
+        self.assertEqual(tasks.resolution_options(task), ("1080", "720"))         # 24 fps: 720p und 1080 wählbar
         self.assertEqual(tasks.planned_outputs(task), [self.path(os.path.join("Disc-fertig", "Trailer.264"))])
         bg, log = run(task)
         self.assertIsNone(bg.error, "\n".join(log[-20:]))

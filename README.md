@@ -49,7 +49,7 @@ Before burning many discs, test one on your player – a BD-RE is ideal for that
 ### Three workspaces
 
 - **Prepare** – turns any material into disc-ready files:
-  - 2D video (H.264, Blu-ray compliant; 720p/1080, 25p as PsF, 30/60 fps adjusted to 29.97/59.94)
+  - 2D video (H.264, Blu-ray compliant; 720p/1080, 1080i and SD in 576i/480i with the fields preserved, 25p as PsF, 30/60 fps adjusted to 29.97/59.94)
   - Ultra HD video (10-bit HEVC, 2160p or 1080p, SDR and HDR10), see [Ultra HD Blu-ray](#ultra-hd-blu-ray)
   - 3D video from Full-TAB (1920 × 2160) or Full-SBS (3840 × 1080) as MVC (`.264` + `.mvc`), with its own cross-platform MVC path
   - Audio (AC-3, DTS, LPCM; passed through 1:1 where possible)

@@ -61,9 +61,9 @@ class MetaBuilder:
             except Exception:
                 pass
 
-        # Bei 1080i: falls fälschlicherweise Halbbildrate (50 / 59.94) übergeben wurde,
+        # Bei 1080i, 576i und 480i: falls fälschlicherweise Halbbildrate (50 / 59.94) übergeben wurde,
         # auf echte Vollbildrate für tsMuxeR normalisieren (25 / 29.97)
-        if is_interlaced and height == 1080:
+        if is_interlaced and height in (1080, 576, 480):
             if 49.0 <= fps_float <= 50.5:
                 fps_float = 25.0
             elif 59.0 <= fps_float <= 60.1:

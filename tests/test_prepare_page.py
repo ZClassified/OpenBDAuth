@@ -292,9 +292,9 @@ class TestTakeOver(PrepareCase):
 class TestFrameRateOptions(PrepareCase):
     """25 fps und 30/60 fps: je zwei sichtbare Optionen statt eines Häkchens (v1.24)."""
 
-    def _source(self, name, rate, size="1920x1080"):
+    def _source(self, name, rate, size="1920x1080", picture="testsrc2"):
         path = os.path.join(self.media, name)
-        ffmpeg('-f', 'lavfi', '-i', f'testsrc2=s={size}:r={rate}:d=1', '-pix_fmt', 'yuv420p', '-c:v', 'libx264',
+        ffmpeg('-f', 'lavfi', '-i', f'{picture}=s={size}:r={rate}:d=1', '-pix_fmt', 'yuv420p', '-c:v', 'libx264',
                '-preset', 'ultrafast', path)
         (task,) = self.page.add_files([path])
         return task, self.page.inspector
@@ -317,7 +317,7 @@ class TestFrameRateOptions(PrepareCase):
         inspector = self.page.inspector
         self.assertTrue(inspector.row_scan.isVisibleTo(inspector))
         self.assertEqual(inspector.combo_scan.currentData(), "tff")
-        self.assertIn("1080i", inspector.lbl_scan_hint.text())
+        self.assertIn("bleiben erhalten", inspector.lbl_scan_hint.text())
         self.assertFalse(inspector.row_25p.isVisibleTo(inspector))
         inspector.combo_scan.setCurrentIndex(inspector.combo_scan.findData("prog"))
         inspector.combo_scan.activated.emit(inspector.combo_scan.currentIndex())
@@ -326,6 +326,26 @@ class TestFrameRateOptions(PrepareCase):
         _task, inspector = self._source("PAL2.mp4", 25)
         self.assertFalse(inspector.row_scan.isVisibleTo(inspector))
         self.assertFalse(inspector.lbl_scan_hint.isVisibleTo(inspector))
+
+    def test_sd(self):
+        """SD: 1080 oder 576i, eigene Datenraten, Seitenverhältnis umstellbar mit Hinweis, wenn es fehlt."""
+        task, inspector = self._source("SD.mp4", 25, size="720x576", picture="testsrc")      # testsrc2 misst idet in SD falsch
+        self.assertEqual([v for v, b in inspector.switch_resolution.buttons.items() if b.isVisibleTo(inspector)],
+                         ["1080", "sd"])
+        self.assertEqual((inspector.switch_resolution.value(), inspector.switch_aspect.value()), ("1080", "4:3"))
+        self.assertTrue(inspector.lbl_aspect_hint.isVisibleTo(inspector))
+        inspector.switch_resolution.buttons["sd"].click()
+        self.assertEqual(tasks.resolution_of(task), "sd")
+        self.assertEqual(inspector.switch_resolution.buttons["sd"].text(), "576i")
+        self.assertEqual(inspector.combo_bitrate.currentData(), 8)
+        self.assertFalse(inspector.row_25p.isVisibleTo(inspector))
+        inspector.switch_aspect.buttons["16:9"].click()
+        self.assertEqual(task.aspect, "16:9")
+        self.assertFalse(inspector.lbl_aspect_hint.isVisibleTo(inspector))
+        _task, inspector = self._source("HD.mp4", 24)
+        self.assertEqual([v for v, b in inspector.switch_resolution.buttons.items() if b.isVisibleTo(inspector)],
+                         ["1080", "720"])
+        self.assertFalse(inspector.row_aspect.isVisibleTo(inspector))
 
     def test_30_fps_is_always_adapted_with_clear_warning(self):
         task, inspector = self._source("NTSC.mp4", 30)

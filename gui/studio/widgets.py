@@ -283,6 +283,15 @@ class SegmentedSwitch(QWidget):
             btn.setChecked(False)
             btn.setAutoExclusive(True)
 
+    def set_available(self, values):
+        """Nur diese Werte anbieten; die übrigen Schaltflächen verschwinden, die Ecken bleiben außen rund."""
+        shown = [v for v in self.buttons if v in values]
+        for value, btn in self.buttons.items():
+            btn.setVisible(value in shown)
+            if value in shown:
+                btn.setStyleSheet(SEGMENT_QSS.format(left="8px" if value == shown[0] else "0px",
+                                                     right="8px" if value == shown[-1] else "0px"))
+
     def set_texts(self, texts: dict, tooltips: dict = None):
         for value, btn in self.buttons.items():
             btn.setText(texts.get(value, ""))

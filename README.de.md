@@ -49,7 +49,7 @@ Bevor du viele Discs brennst, teste eine auf deinem Player – dafür eignet sic
 ### Drei Arbeitsbereiche
 
 - **Vorbereiten** – macht aus beliebigem Material Disc-fertige Dateien:
-  - 2D-Video (H.264, Blu-ray-konform; 720p/1080, 25p als PsF, 30/60 fps werden auf 29,97/59,94 angepasst)
+  - 2D-Video (H.264, Blu-ray-konform; 720p/1080, 1080i sowie SD in 576i/480i mit erhaltenen Halbbildern, 25p als PsF, 30/60 fps werden auf 29,97/59,94 angepasst)
   - Ultra-HD-Video (HEVC 10 Bit, 2160p oder 1080p, SDR und HDR10), siehe [Ultra HD Blu-ray](#ultra-hd-blu-ray)
   - 3D-Video aus Full-TAB (1920 × 2160) oder Full-SBS (3840 × 1080) als MVC (`.264` + `.mvc`), eigener plattformübergreifender MVC-Weg
   - Ton (AC-3, DTS, LPCM; 1:1-Übernahme, wo möglich)

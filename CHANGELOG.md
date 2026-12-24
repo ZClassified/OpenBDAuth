@@ -14,7 +14,11 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   - **Immer oberes Halbbild zuerst:** Beim unteren zuerst vergibt tsMuxeR falsche Zeitstempel (0/40/80 ms statt 40 ms). Quellen mit dieser Reihenfolge werden um eine Zeile verschoben. Skaliert wird nur waagerecht, die Farben der beiden Halbbilder bleiben getrennt.
   - **Im Inspektor:** Auswahl „Halbbilder“ mit Hinweis, was erkannt wurde; von Hand umstellbar.
   - Nach dem Encoding prüft der Auftrag, ob der Strom wirklich 1080i mit oberem Halbbild zuerst ist.
-  - SD mit Halbbildern, 3D und Ultra HD lehnen Interlaced weiterhin ab.
+  - 3D und Ultra HD lehnen Interlaced weiterhin ab.
+- **Natives SD** (Issue #21): 576i und 480i kommen ohne Umrechnen auf die Disc, in 16:9 und 4:3, mit SD-Farbraum (BT.601) und eigenen Datenraten (10 / 8 / 6 Mbit/s, Vorgabe 8). Das Hochrechnen übernimmt der Player.
+  - SD mit Halbbildern (DV, DVCPRO) läuft immer so. Bei progressivem SD mit 25 bzw. 29,97 fps ist es eine Auswahl, Vorgabe bleibt 1080.
+  - **Seitenverhältnis** im Inspektor umstellbar (4:3 / 16:9), auch beim Hochrechnen. Fehlt die Angabe in der Datei oder steht dort 1:1, gilt 4:3, mit Hinweis.
+  - 704 Pixel Breite wird aufgefüllt, 486 Zeilen (NTSC-Studio) werden auf 480 beschnitten.
 
 ## [1.51.1] - 2026-12-24
 

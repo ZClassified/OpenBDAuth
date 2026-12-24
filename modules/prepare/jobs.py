@@ -48,6 +48,7 @@ COLOR_BT709 =['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace',
 
 # 2D-Bitraten-Voreinstellungen: Mittel -> Spitze (Mbit/s)
 BITRATE_2D_MAX = {25: 40, 20: 35, 15: 30}
+BITRATE_SD_MAX = {10: 18, 8: 15, 6: 12}      # 576i/480i
 
 # Bildraten, die Blu-ray nicht kennt -> nächstgelegene BD-Rate (Zähler, Nenner, Anzeige).
 # Angepasst wird per fps-Filter (einzelne Bilder entfallen), der Ton bleibt dadurch unverändert synchron.
@@ -300,7 +301,14 @@ def probe_video(path):
                       codec_tag=video.get('codec_tag_string', ''), sar=video.get('sample_aspect_ratio', ''))
 
 
-SD_SIZES = ((720, 576), (720, 480))     # Größen ohne quadratische Pixel, gespeichert für 4:3 oder 16:9
+# SD: Größen ohne quadratische Pixel, gespeichert für 4:3 oder 16:9 → Zeilen auf der Disc. 704 Pixel sind das Bild ohne
+# die Randspalten, 486 Zeilen das volle NTSC-Studiobild.
+SD_SIZES = {(720, 576): 576, (704, 576): 576, (720, 480): 480, (704, 480): 480, (720, 486): 480}
+SD_FPS = {576: ("25",), 480: ("29.97", "30")}
+# Pixel-Seitenverhältnis auf der Disc und Farbkennzeichnung (x264-Name, ffmpeg-Name der Übertragungskurve)
+SD_SAR = {(576, "4:3"): "12/11", (576, "16:9"): "16/11", (480, "4:3"): "10/11", (480, "16:9"): "40/33"}
+SD_COLOUR = {576: ("bt470bg", "gamma28"), 480: ("smpte170m", "smpte170m")}
+ASPECTS = ("4:3", "16:9")
 
 
 def _parse_sar(sar):
@@ -313,8 +321,10 @@ def _parse_sar(sar):
 
 
 def assumed_4_3(src):
-    """True bei SD ohne Angabe zum Seitenverhältnis: Dann gilt 4:3 (Quadratpixel gibt es in diesen Größen nicht)."""
-    return (src.width, src.height) in SD_SIZES and _parse_sar(src.sar) is None
+    """True bei SD ohne brauchbare Angabe zum Seitenverhältnis: Dann gilt 4:3. Quadratpixel („1:1“) gibt es in diesen
+    Größen nicht, das schreiben Programme, die es nicht wissen."""
+    sar = _parse_sar(src.sar)
+    return (src.width, src.height) in SD_SIZES and (sar is None or abs(sar - 1) < 0.005)
 
 
 def display_aspect(src):
@@ -334,6 +344,23 @@ def display_aspect(src):
     return dar
 
 
+def sd_height(src):
+    """576 oder 480, wenn die Quelle ohne Umrechnen als SD auf die Disc kann (Größe und Bildrate passen); sonst None."""
+    height = SD_SIZES.get((src.width, src.height))
+    return height if height and src.fps_str in SD_FPS[height] else None
+
+
+def sd_aspect(src):
+    """„4:3“ oder „16:9“, mehr kennt die Blu-ray bei SD nicht."""
+    return "16:9" if (display_aspect(src) or 4 / 3) > 1.55 else "4:3"
+
+
+def with_aspect(src, aspect):
+    """SD-Quelle mit von Hand gewähltem Seitenverhältnis („4:3“/„16:9“); alles andere unverändert."""
+    height = SD_SIZES.get((src.width, src.height))
+    return replace(src, sar=SD_SAR[height, aspect].replace("/", ":")) if height and aspect in ASPECTS else src
+
+
 def fit_size(dar, width, height):
     """Größtes Bild (gerade Werte) mit dem Seitenverhältnis dar, das in width × height passt."""
     return min(width, 2 * round(height * dar / 2)), min(height, 2 * round(width / dar / 2))
@@ -342,7 +369,7 @@ def fit_size(dar, width, height):
 # --- Halbbilder (Interlaced, docs/plaene/interlaced-und-sd.md) ---------------------------------------
 
 SCAN_TFF, SCAN_BFF, SCAN_PROGRESSIVE = "tff", "bff", "prog"     # oberes bzw. unteres Halbbild zuerst, Vollbilder
-# Quellen, deren Halbbilder unverändert auf die Disc kommen: 1080 Zeilen, nur waagerecht skaliert
+# Full-HD-Quellen, deren Halbbilder unverändert auf die Disc kommen (nur waagerecht skaliert); dazu SD_SIZES
 INTERLACED_SIZES = ((1920, 1080), (1440, 1080), (1280, 1080))
 INTERLACED_FPS = ("25", "29.97", "30")
 SCAN_SAMPLES = (0.1, 0.35, 0.6, 0.85)       # Stellen im Film
@@ -376,11 +403,10 @@ def detect_scan(src):
     """Misst an mehreren Stellen, ob die Halbbilder verschiedene Zeitpunkte zeigen; gibt src mit scan zurück.
 
     Die Kennzeichnung sagt nur, wie die Datei verpackt ist: Kameras speichern 25p und 30p oft als interlaced.
-    Gemessen wird bei interlaced gekennzeichneten Quellen und bei 1080 mit 25/29,97/30 fps. Reicht die Bewegung nicht,
+    Gemessen wird bei interlaced gekennzeichneten Quellen und bei 1080 und SD mit 25/29,97/30 fps. Reicht die Bewegung nicht,
     gilt die Kennzeichnung (Vollbilder als Halbbilder zu behandeln schadet nicht)."""
     flagged = flagged_scan(src)
-    if flagged == SCAN_PROGRESSIVE and not ((src.width, src.height) in INTERLACED_SIZES
-                                            and src.fps_str in INTERLACED_FPS):
+    if flagged == SCAN_PROGRESSIVE and not interlaced_possible(src):
         return src
     seconds = SCAN_FRAMES / max(src.fps_val, 1.0)
     if src.duration > 4 * len(SCAN_SAMPLES) * seconds:
@@ -396,17 +422,19 @@ def detect_scan(src):
     fields = top + bottom
     scan = flagged
     if fields >= 5 and fields >= 0.1 * (fields + full):
-        # 24p in 60i hat nur zwei von fünf Bildern mit gemischten Halbbildern und muss interlaced bleiben. Eine
-        # progressiv gekennzeichnete Datei gilt erst bei deutlicher Mehrheit als interlaced.
+        # 24p in 60i hat nur zwei von fünf Bildern mit gemischten Halbbildern und muss interlaced bleiben. Ohne
+        # Kennzeichnung muss die Mehrheit gemischt sein. Steht ausdrücklich „progressiv“ in der Datei, müssen es vier
+        # von fünf sein: Feine waagerechte Muster in SD misst idet sonst als Halbbilder.
         clear = max(top, bottom) >= 4 * min(top, bottom)
-        if clear and (flagged != SCAN_PROGRESSIVE or fields > full):
+        needed = 0 if flagged != SCAN_PROGRESSIVE else 4 * full if src.field_order == "progressive" else full
+        if clear and fields > needed:
             scan = SCAN_TFF if top > bottom else SCAN_BFF
     elif full >= 5:
         scan = SCAN_PROGRESSIVE
     if scan != SCAN_PROGRESSIVE:
         if src.fps_str in ("23.976", "24"):
             scan = SCAN_PROGRESSIVE         # Halbbilder gibt es nur bei 25 und 29,97; das hier ist 24 PsF
-        elif src.height == 1080 and src.fps_str in ("50", "59.94", "60"):
+        elif (src.height == 1080 or (src.width, src.height) in SD_SIZES) and src.fps_str in ("50", "59.94", "60"):
             # Manche Dateien nennen die Halbbildrate
             half = {"50": "25/1", "59.94": "30000/1001", "60": "30/1"}[src.fps_str]
             fps_val, fps_str, gop = parse_fps({"avg_frame_rate": half})
@@ -416,7 +444,7 @@ def detect_scan(src):
 
 def interlaced_possible(src):
     """True, wenn die Halbbilder dieser Quelle auf die Disc übernommen werden können."""
-    return (src.width, src.height) in INTERLACED_SIZES and src.fps_str in INTERLACED_FPS
+    return ((src.width, src.height) in INTERLACED_SIZES and src.fps_str in INTERLACED_FPS) or sd_height(src) is not None
 
 
 def stereo_layout(width, height):
@@ -449,7 +477,8 @@ def source_problems(src, mode):
     if mode == "3d":
         if src.field_order in INTERLACED:
             problems.append(("interlaced", {"order": src.field_order}))
-    elif scan_type(src) != SCAN_PROGRESSIVE and (src.width, src.height) not in INTERLACED_SIZES:
+    elif (scan_type(src) != SCAN_PROGRESSIVE and (src.width, src.height) not in INTERLACED_SIZES
+          and sd_height(src) is None):
         problems.append(("interlaced_size", {"size": f"{src.width}x{src.height}"}))
     return problems
 
@@ -629,26 +658,52 @@ def interlaced_filters(src, scan):
     return filters + ["setsar=1/1"]
 
 
-def check_interlaced(path, log=print):
-    """True, wenn der fertige Strom 1080i mit dem oberen Halbbild zuerst ist."""
+def sd_filters(src, scan):
+    """Filter für 576i/480i: Zeilen und Farben bleiben, wie sie sind; nur die Größe wird durch Beschneiden oder
+    Auffüllen passend gemacht. setsar trägt das Seitenverhältnis ein (ffmpeg übergeht sar= in den x264-Parametern)."""
+    height = sd_height(src)
+    interlaced = scan != SCAN_PROGRESSIVE
+    interl = "interl=1" if interlaced else "interl=0"
+    filters = []
+    if src.height != height:
+        filters.append(f"crop=720:{height}:0:4")       # gerade Zeilenzahl, sonst tauschen die Halbbilder
+    if interlaced:
+        filters.append(f"setfield={scan}")
+        if scan == SCAN_BFF:
+            filters += [f"scale={interl}", "format=yuv422p", "fieldorder=tff"]
+    # HD-Farbmatrix in einer SD-Datei: zurück nach BT.601, das der Player bei SD erwartet
+    matrix = ":in_color_matrix=bt709:out_color_matrix=bt601" if src.color_space == "bt709" else ""
+    filters += [f"scale={interl}{matrix}", "format=yuv420p"]
+    if src.width != 720:
+        filters.append(f"pad=720:{height}:(ow-iw)/2:0")
+    return filters + [f"setsar={SD_SAR[height, sd_aspect(src)]}"]
+
+
+def check_interlaced(path, log=print, size=(1920, 1080)):
+    """True, wenn der fertige Strom die richtige Größe hat und das obere Halbbild zuerst kommt."""
     try:
         video = _video_stream(probe(path)) or {}
     except (OSError, ValueError):
         video = {}
-    ok = video.get('field_order') == "tt" and (video.get('width'), video.get('height')) == (1920, 1080)
-    log(tr("prep_log_fields_ok" if ok else "prep_log_fields_wrong", order=video.get('field_order') or "?"))
+    ok = video.get('field_order') == "tt" and (video.get('width'), video.get('height')) == size
+    log(tr("prep_log_fields_ok" if ok else "prep_log_fields_wrong", format=f"{size[1]}i",
+           order=video.get('field_order') or "?"))
     return ok
 
 
-def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=True, out_dir=None, scan=None):
+def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=True, out_dir=None, scan=None,
+                 target_sd=False, aspect=None):
     """Blu-ray-konformes H.264 (.264) aus einem 2D-Video. bitrate: 25 / 20 / 15 Mbit/s (Mittel).
     psf_25: 25p als 1080i50 PsF statt nativ 1080p25. 29.97/30p wird immer PsF (BD-Spec).
     conform_fps: 30/60 fps (nicht BD-konform) per fps-Filter an 29.97/59.94 anpassen und danach prüfen.
-    scan: Bildart (SCAN_…), wenn sie von der erkannten abweichen soll. Bei Halbbildern wird es echtes 1080i.
+    scan: Bildart (SCAN_…), wenn sie von der erkannten abweichen soll. Bei Halbbildern wird es echtes 1080i bzw. SD.
+    target_sd: SD ohne Umrechnen als 576i/480i (bitrate dann 10 / 8 / 6); SD mit Halbbildern immer.
+    aspect: „4:3“/„16:9“, wenn das Seitenverhältnis einer SD-Quelle nicht stimmt.
     target_720p muss zur Bildrate passen (forced_720p: 50/60 fps nur 720p, 25/29,97/30 fps nur 1080).
     ValueError bei nicht Blu-ray-tauglichen Quellen (source_problems) oder unpassender Auflösung."""
     if scan:
         src = replace(src, scan=scan)
+    src = with_aspect(src, aspect)
     problems = source_problems(src, "2d")
     if problems:
         raise ValueError(describe_problems(problems))
@@ -659,14 +714,20 @@ def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=Tr
     forced = forced_720p(src.fps_str)
     if forced is not None and forced != target_720p:
         raise ValueError(tr("prep_fps_only_in", fps=src.fps_str, res="720p" if forced else "1080"))
-    b_val = bitrate if bitrate in BITRATE_2D_MAX else 20
-    max_val = BITRATE_2D_MAX[b_val]
-    target_w, target_h = (1280, 720) if target_720p else (1920, 1080)
+    sd = sd_height(src) if target_sd or interlaced else None
+    if target_sd and sd is None:
+        raise ValueError(tr("prep_problem_interlaced_size", size=f"{src.width}x{src.height}"))
+    rates, default = (BITRATE_SD_MAX, 8) if sd else (BITRATE_2D_MAX, 20)
+    b_val = bitrate if bitrate in rates else default
+    max_val = rates[b_val]
+    target_w, target_h = (720, sd) if sd else (1280, 720) if target_720p else (1920, 1080)
     conform = NON_BD_FPS.get(src.fps_str) if conform_fps else None
     # Bildraten-Anpassung zuerst (weniger Bilder zu skalieren), dann Skalierung
     filters = [f"fps={conform[0]}/{conform[1]}"] if conform else []
     dar = display_aspect(src)
-    if interlaced:
+    if sd:
+        filters += sd_filters(src, scan)
+    elif interlaced:
         filters += interlaced_filters(src, scan)
     elif (src.width, src.height) != (target_w, target_h) or dar:
         if dar:
@@ -680,9 +741,15 @@ def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=Tr
         filters.append(f"{scale},pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2,setsar=1/1")
     vf = ['-vf', ",".join(filters)] if filters else []
 
+    sar, colour, colour_args = "1/1", X264_BT709, COLOR_BT709
+    if sd:
+        sar = SD_SAR[sd, sd_aspect(src)]
+        name, transfer = SD_COLOUR[sd]
+        colour = f"colorprim={name}:transfer={name}:colormatrix={name}"
+        colour_args = ['-color_primaries', name, '-color_trc', transfer, '-colorspace', name]
     # Blu-ray-konforme x264-Parameter mit dynamischem VBV-Limit
     x264_opts = (f"bluray-compat=1:open-gop=0:slices=4:keyint={src.gop}:min-keyint=1:"
-                 f"vbv-maxrate={max_val}000:vbv-bufsize=30000:nal-hrd=vbr:b-pyramid=strict:sar=1/1:{X264_BT709}")
+                 f"vbv-maxrate={max_val}000:vbv-bufsize=30000:nal-hrd=vbr:b-pyramid=strict:sar={sar}:{colour}")
     notes = []
     if conform:
         notes.append(tr("prep_note_conform", fps=src.fps_str, target=conform[2]))
@@ -691,9 +758,13 @@ def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=Tr
     fps = src.fps_val
     if interlaced:
         x264_opts += ":tff=1:weightp=0:pic-struct=1"
-        notes.append(tr("prep_note_interlaced", rate="50" if abs(fps - 25.0) < 0.05 else "59.94"))
+        notes.append(tr("prep_note_interlaced", format=f"{target_h}i", rate="50" if abs(fps - 25.0) < 0.05 else "59.94"))
         if scan == SCAN_BFF:
             notes.append(tr("prep_note_field_order"))
+    elif sd:
+        # SD gibt es auf der Blu-ray nur als 576i/480i: Vollbilder als PsF verpackt
+        x264_opts += ":fake-interlaced=1:weightp=0:pic-struct=1"
+        notes.append(tr("prep_note_sd_psf", format=f"{sd}i"))
     elif not target_720p and (abs(fps - 29.97) < 0.05 or abs(fps - 30.0) < 0.05):
         # NTSC-Raten: immer PsF (kein natives 1080p29.97/30 auf BD-Spec)
         x264_opts += ":fake-interlaced=1:weightp=0:pic-struct=1"
@@ -712,7 +783,9 @@ def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=Tr
     cmd = [tool('ffmpeg'), '-y', '-stats', '-i', filename, *vf, '-map', '0:v:0', '-an', '-sn', '-pix_fmt', 'yuv420p',
            '-fps_mode', 'cfr', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1',
            *(['-flags', '+ildct+ilme'] if interlaced else []), '-b:v', f'{b_val}M', '-maxrate', f'{max_val}M', '-bufsize', '30M',
-           '-x264-params', x264_opts, *COLOR_BT709, '-f', 'h264', out_arg]
+           '-x264-params', x264_opts, *colour_args, '-f', 'h264', out_arg]
+    if sd:
+        notes.append(tr("prep_note_sd_aspect", aspect=sd_aspect(src)))
     steps = [Step(tr("prep_step_2d", mbps=b_val), (0.0, 1.0), cmd=cmd)]
     if conform:
         def check(ctx):
@@ -721,7 +794,7 @@ def build_2d_job(src, bitrate=20, target_720p=False, psf_25=True, conform_fps=Tr
         steps.append(Step(tr("prep_step_fps_check"), (1.0, 1.0), func=check))
     if interlaced:
         steps.append(Step(tr("prep_step_fields_check"), (1.0, 1.0),
-                          func=lambda ctx: 0 if check_interlaced(out, ctx.log) else 1))
+                          func=lambda ctx: 0 if check_interlaced(out, ctx.log, (target_w, target_h)) else 1))
     # Ergebnis plus x264-Pass-Statistik ist im 1-Pass-Weg klein; 10 % Reserve auf die mittlere Bitrate
     space = int(src.duration * b_val * 125_000 * 1.1)
     return Job("2d", work_dir, src.duration, steps, outputs=[out], notes=notes, space_needed=space)

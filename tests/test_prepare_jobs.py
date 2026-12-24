@@ -308,7 +308,8 @@ class SourceChecks(unittest.TestCase):
     def test_interlaced(self):
         for order in ("tt", "bb", "tb", "bt"):
             self.assertEqual(self.codes(field_order=order), [], order)             # 1080i geht (v1.52)
-            self.assertEqual(self.codes(w=720, h=576, field_order=order), ["interlaced_size"], order)
+            self.assertEqual(self.codes(w=720, h=576, field_order=order), ["interlaced_size"], order)     # 23,976
+            self.assertEqual(self.codes(w=720, h=576, rate="25/1", field_order=order), [], order)
             self.assertEqual(self.codes(w=720, h=576, field_order=order, scan="prog"), [], order)
         self.assertEqual(self.codes(field_order="unknown"), [])
         with self.assertRaises(ValueError):

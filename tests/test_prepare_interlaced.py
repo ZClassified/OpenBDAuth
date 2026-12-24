@@ -1,5 +1,5 @@
 """Echtes 1080i im Vorbereiten (v1.52, docs/plaene/interlaced-und-sd.md): Halbbilder erkennen, unverändert kodieren und
-mit dem oberen zuerst auf die Disc bringen."""
+mit dem oberen zuerst auf die Disc bringen. Dazu natives SD (576i/480i)."""
 
 import os
 import shutil
@@ -70,9 +70,64 @@ class Commands(unittest.TestCase):
         self.assertNotIn("-flags", cmd)
 
     def test_only_full_hd(self):
-        for kw in (dict(width=720, height=576), dict(width=3840, height=2160)):
+        for kw in (dict(width=720, height=608), dict(width=720, height=576, fps_str="24.5"), dict(width=3840, height=2160)):
             with self.assertRaises(ValueError):
                 jobs.build_2d_job(self.source(**kw))
+
+
+class SdCommands(unittest.TestCase):
+    def source(self, w=720, h=576, **kw):
+        fps = {576: ("25", 25.0, 25), 480: ("29.97", 30000 / 1001, 30), 486: ("29.97", 30000 / 1001, 30)}[h]
+        values = dict(path=os.path.join("C:\\Filme", "a.avi"), width=w, height=h, fps_str=fps[0], fps_val=fps[1],
+                      gop=fps[2], duration=10.0, field_order="bb")
+        values.update(kw)
+        return jobs.SourceInfo(**values)
+
+    def test_aspect(self):
+        for (w, h, sar), aspect in (((720, 576, "64:45"), "16:9"), ((720, 576, "16:11"), "16:9"),
+                                    ((720, 576, "16:15"), "4:3"), ((720, 480, "8:9"), "4:3"),
+                                    ((720, 480, "32:27"), "16:9"), ((720, 480, "40:33"), "16:9"),
+                                    ((720, 576, ""), "4:3"), ((720, 576, "1:1"), "4:3"), ((704, 576, "16:11"), "16:9")):
+            src = self.source(w, h, sar=sar)
+            self.assertEqual(jobs.sd_aspect(src), aspect, (w, h, sar))
+            for other in jobs.ASPECTS:
+                self.assertEqual(jobs.sd_aspect(jobs.with_aspect(src, other)), other)
+
+    def test_filters(self):
+        self.assertEqual(jobs.sd_filters(self.source(sar="64:45"), "bff"),
+                         ["setfield=bff", "scale=interl=1", "format=yuv422p", "fieldorder=tff", "scale=interl=1",
+                          "format=yuv420p", "setsar=16/11"])
+        self.assertEqual(jobs.sd_filters(self.source(704, 576), "tff"),
+                         ["setfield=tff", "scale=interl=1", "format=yuv420p", "pad=720:576:(ow-iw)/2:0", "setsar=12/11"])
+        self.assertEqual(jobs.sd_filters(self.source(720, 486), "tff")[0], "crop=720:480:0:4")
+
+    def test_interlaced_is_always_sd(self):
+        for src, name in ((self.source(), "bt470bg"), (self.source(h=480), "smpte170m")):
+            cmd = jobs.build_2d_job(src).steps[0].cmd
+            self.assertEqual(cmd[cmd.index('-b:v') + 1:cmd.index('-b:v') + 4], ['8M', '-maxrate', '15M'])
+            self.assertEqual(cmd[cmd.index('-colorspace') + 1], name)
+            self.assertIn(f"colorprim={name}:transfer={name}:colormatrix={name}", cmd[cmd.index('-x264-params') + 1])
+
+    def test_progressive_choice(self):
+        src = self.source(field_order="progressive", sar="64:45")
+        task = tasks.PrepareTask(id="a", source=src.path, kind=tasks.KIND_2D, video=src)
+        self.assertEqual(tasks.resolution_options(task), ("1080", "sd"))
+        self.assertIn("scale=1920:1080", " ".join(tasks.build_job(task).steps[0].cmd))      # Vorgabe wie bisher
+        tasks.set_resolution(task, "sd")
+        cmd = tasks.build_job(task).steps[0].cmd
+        self.assertIn("setsar=16/11", cmd[cmd.index('-vf') + 1])
+        self.assertIn("fake-interlaced=1", cmd[cmd.index('-x264-params') + 1])
+        task.aspect = "4:3"
+        cmd = tasks.build_job(task).steps[0].cmd
+        self.assertIn("setsar=12/11", cmd[cmd.index('-vf') + 1])
+        tasks.set_resolution(task, "1080")
+        self.assertIn("scale=1440:1080", " ".join(tasks.build_job(task).steps[0].cmd))      # gilt auch beim Hochrechnen
+
+    def test_wrong_rate_has_no_sd(self):
+        src = self.source(field_order="progressive", fps_str="23.976", fps_val=24000 / 1001, gop=24)
+        self.assertIsNone(jobs.sd_height(src))
+        with self.assertRaises(ValueError):
+            jobs.build_2d_job(src, target_sd=True)
 
 
 @needs_ffmpeg
@@ -98,6 +153,12 @@ class Clips(unittest.TestCase):
         for kw, expected in cases:
             make_clip(self.clip, **kw)
             self.assertEqual(jobs.scan_type(jobs.detect_scan(jobs.probe_video(self.clip))), expected, kw)
+
+    def test_fine_patterns_are_no_fields(self):
+        """testsrc2 in SD: Die feinen Muster misst idet bei rund zwei Dritteln der Bilder als Halbbilder."""
+        ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=720x576:r=25:d=2', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset',
+               'ultrafast', self.clip)
+        self.assertEqual(jobs.scan_type(jobs.detect_scan(jobs.probe_video(self.clip))), "prog")
 
     def test_film_in_60i_stays_interlaced(self):
         """24p in 60i: Nur zwei von fünf Bildern sind gemischt, trotzdem muss es interlaced bleiben."""
@@ -167,6 +228,35 @@ class Clips(unittest.TestCase):
             self.assertGreaterEqual(len(times), SECONDS * 25)
             for a, b in zip(times, times[1:]):
                 self.assertAlmostEqual(b - a, step, delta=0.001)
+
+    @unittest.skipUnless(find_tsmuxer(), "tsMuxeR nicht gefunden")
+    def test_sd_on_the_disc(self):
+        """576i und 480i, 16:9 und 4:3, Halbbilder und Vollbilder: Format und Seitenverhältnis in der Clip-Info."""
+        cases = [("bff", "720x576", "64/45", "50", 0x23, 0x30), ("bff", "720x576", "16/15", "50", 0x23, 0x20),
+                 ("bff", "720x480", "32/27", "60000/1001", 0x14, 0x30), ("tff", "720x480", "8/9", "60000/1001", 0x14, 0x20),
+                 ("prog", "720x576", "64/45", "25", 0x23, 0x30), ("bff", "720x486", "9/10", "60000/1001", 0x14, 0x20)]
+        for i, (order, size, sar, rate, attribute, aspect) in enumerate(cases):
+            with self.subTest(size=size, sar=sar, order=order):
+                make_clip(self.clip, order, size=size, sar=sar, rate=rate)
+                out = self.encode(target_sd=True)
+                if order != "prog":
+                    top, bottom, _full = field_counts(out)
+                    self.assertGreater(top, 40)
+                    self.assertEqual(bottom, 0)
+                details = VideoTools().probe_video_details(out)
+                self.assertTrue(details["is_interlaced"])
+                self.assertEqual((details["width"], details["height"]), (720, 576 if attribute == 0x23 else 480))
+                self.assertEqual(details["warnings"], [])
+                title = MediaTitle(name="Film")
+                title.video_base, title.video_details, title.fps = out, details, details["fps"]
+                meta, disc = os.path.join(self.dir, "sd.meta"), os.path.join(self.dir, f"sd{i}")
+                with open(meta, "w", encoding="utf-8") as f:
+                    f.write(MetaBuilder(ProjectState()).generate_title_meta_content(title))
+                subprocess.run([find_tsmuxer(), meta, disc], check=True, capture_output=True,
+                               creationflags=jobs.NO_WINDOW)
+                folder = os.path.join(disc, "BDMV", "CLIPINF")
+                with open(os.path.join(folder, os.listdir(folder)[0]), "rb") as f:
+                    self.assertIn(bytes([0x1B, attribute, aspect]), f.read())
 
     def test_task_from_file(self):
         make_clip(self.clip, "bff")
