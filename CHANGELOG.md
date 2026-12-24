@@ -42,7 +42,7 @@ Vorabversion zum Testen, vor allem mit alten SD-Aufnahmen (DV, Capture-Karten) u
 
 ### Geprüft
 
-- Brenntests mit 1080i50, 1080i59,94, 576i und 480i in 16:9 und 4:3 auf dem Sony UBP-X700 und dem Panasonic DMP-BDT111. Echte Aufnahmen (DV-AVI, MJPEG 768×576, unkomprimiert) laufen auf dem Sony UBP-X700 und dem BDP-S5100; auf dem Panasonic startet die Disc, die Filme sind dort noch nicht einzeln geprüft (`HARDWARE_TESTS.md`).
+- Brenntests mit 1080i50, 1080i59,94, 576i und 480i in 16:9 und 4:3 auf dem Sony UBP-X700 und dem Panasonic DMP-BDT111. Echte Aufnahmen (DV-AVI, MJPEG 768×576, unkomprimiert) laufen auf dem Sony UBP-X700 und dem BDP-S5100; auf dem Panasonic läuft die DV-Aufnahme, die beiden anderen sind dort nicht getestet (`HARDWARE_TESTS.md`).
 
 ### Bekannte Grenzen
 

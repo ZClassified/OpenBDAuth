@@ -53,7 +53,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | Sony UBP-X700 | nicht erfasst | ✅ | Rohling B, noch mit den 11 falschen Stellen: Alle drei Filme laufen problemlos, Ton synchron. |
 | Sony BDP-S5100 | nicht erfasst | ✅ | Rohling B, fehlerfrei gebrannt: läuft problemlos. |
 | Panasonic DMP-BDT111EG | nicht erfasst | ❌ Rohling B | Direkt beim Einlegen „Disc nicht kompatibel“, vor und nach dem fehlerfreien Brand, auch nach Trennen vom Strom. |
-| Panasonic DMP-BDT111EG | nicht erfasst | ✅ Rohling A | Dieselbe ISO startet problemlos. Die einzelnen Filme wurden nicht gemeldet. |
+| Panasonic DMP-BDT111EG | nicht erfasst | ✅ Rohling A | Dieselbe ISO startet problemlos, der erste Film (DV) läuft. MJPEG und unkomprimiert dort nicht getestet. |
 
 - **Folgerung:** Die Meldung lag am einzelnen Rohling, nicht am Inhalt. B ist eine Verbatim BD-RE 25 GB, eine andere vom selben Hersteller liest der Panasonic. Meldet ein Player eine Disc als inkompatibel, zuerst dieselbe ISO auf einem anderen Rohling versuchen.
 - **Brennen:** Brenner direkt am PC anschließen, nicht über USB-Hubs, und die Prüfung nach dem Brennen einschalten.
