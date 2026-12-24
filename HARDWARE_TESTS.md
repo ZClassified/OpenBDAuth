@@ -27,6 +27,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | Sony UBP-X700 (2018) | Player | 4K-UHD-Player, Blu-ray 3D |
 | LG UP970 | Player | 4K-UHD-Player; beim Linux-Tester |
 | Sony BDP-S4200 (2014) | Player | Blu-ray 3D |
+| Sony BDP-S5100 | Player | – |
 | Panasonic DMP-BDT111EG | Player | Blu-ray 3D, strenge Prüfung |
 | Sony PlayStation 3 | Spielkonsole als Player | Modell und Firmware nicht erfasst |
 | Samsung BD-E5300 | Player | beim Nutzer aus Issue #2; Firmware BSP-E5300WWB-1009.2 |
@@ -41,11 +42,27 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 
 ## Testläufe (neueste zuerst)
 
+### 2026-12-24 · v1.52.0 (Entwicklungsstand, `7b7e198`) · `SD_REAL_TEST.iso` · echte SD-Aufnahmen des Linux-Testers
+
+- **Inhalt:** Drei Aufnahmen in PAL 4:3 mit Halbbildern, durch Vorbereiten als 576i mit AC-3 192 kbit/s. 1: DV-AVI vom Typ 1, unteres Halbbild zuerst (19:44 min). 2: MJPEG 768×576 von einer Capture-Karte, Helligkeit 16–235, aber als 0–255 gekennzeichnet (4:50 min). 3: unkomprimiert UYVY 720×576 ohne Angabe zum Seitenverhältnis (3:27 min). Hauptmenü mit Text-Buttons, Kapitel alle zwei Minuten bzw. jede Minute.
+- **Simulator:** alle drei Titel erreicht, 0 Fehler, 0 Warnungen, 0 Hinweise.
+- **Brennen:** BD-RE im HL-DT-ST BP40NS20 (IMAPI2, 2x), hinter drei USB-Hubs. Die Prüfung meldete eine Abweichung. Beim vollständigen Rücklesen waren 11 Stellen falsch, jeweils nur die ersten 4 Bytes eines 64-KB-Blocks, beim zweiten Lesen genauso. Alle liegen im Videostrom. Das passt nicht zu einer schadhaften Disc. **Gegenprobe am direkten PC-Anschluss:** dieselbe ISO, derselbe Brenner und derselbe Rohling (B), Prüfung fehlerfrei. Auch der Rohling der ersten Test-Disc (A) ließ sich dort fehlerfrei brennen. Ursache waren also sehr wahrscheinlich die Hubs.
+
+| Player | Fernseher | Ergebnis | Beobachtung |
+|---|---|---|---|
+| Sony UBP-X700 | nicht erfasst | ✅ | Rohling B, noch mit den 11 falschen Stellen: Alle drei Filme laufen problemlos, Ton synchron. |
+| Sony BDP-S5100 | nicht erfasst | ✅ | Rohling B, fehlerfrei gebrannt: läuft problemlos. |
+| Panasonic DMP-BDT111EG | nicht erfasst | ❌ Rohling B | Direkt beim Einlegen „Disc nicht kompatibel“, vor und nach dem fehlerfreien Brand, auch nach Trennen vom Strom. |
+| Panasonic DMP-BDT111EG | nicht erfasst | ✅ Rohling A | Dieselbe ISO startet problemlos. Die einzelnen Filme wurden nicht gemeldet. |
+
+- **Folgerung:** Die Meldung lag am einzelnen Rohling, nicht am Inhalt. B ist eine Verbatim BD-RE 25 GB, eine andere vom selben Hersteller liest der Panasonic. Meldet ein Player eine Disc als inkompatibel, zuerst dieselbe ISO auf einem anderen Rohling versuchen.
+- **Brennen:** Brenner direkt am PC anschließen, nicht über USB-Hubs, und die Prüfung nach dem Brennen einschalten.
+
 ### 2026-12-24 · v1.52.0 (Entwicklungsstand, `eff25bc`) · `INTERLACED_SD_TEST.iso` · 1080i und natives SD
 
 - **Inhalt:** Hauptmenü mit zehn Text-Buttons. Neun kurze Filme aus Vorbereiten mit Testkarte (Kreis, Farbbalken, laufender Balken, gelbes Viereck mit Piepton jede Sekunde), zum Teil mit angehängtem Kameraclip: 1080i50, 1080i59,94, 576i 16:9 und 4:3, 480i 16:9 und 4:3, 576p als PsF, SD auf 1080 hochgerechnet, 24p als Referenz. SRT-Untertitel bei 1080i50, 576i 16:9, 576i 4:3 und 480i 4:3. Dazu ein Clip von 14:49 min in 1080i50 (aus 1080p50 erzeugt) mit AC-3 5.1 und Kapiteln alle zwei Minuten.
 - **Simulator:** alle zehn Titel erreicht, keine Befunde.
-- **Brennen:** BD-RE mit OpenBDAuth (IMAPI2, 2x). Im MATSHITA BD-MLT UJ272 S blieb das Schreiben 24 min bei 0 % und wurde abgebrochen. Im HL-DT-ST BP40NS20 lief es durch (0,2x bis 0,9x), die Prüfung meldete aber eine **Abweichung ab Sektor 388288 (0,80 GB)**. Vermutlich ist die Disc verschlissen oder verschmutzt. Getestet wurde trotzdem mit dieser Disc.
+- **Brennen:** BD-RE mit OpenBDAuth (IMAPI2, 2x). Im MATSHITA BD-MLT UJ272 S blieb das Schreiben 24 min bei 0 % und wurde abgebrochen. Im HL-DT-ST BP40NS20 lief es durch (0,2x bis 0,9x), die Prüfung meldete aber eine **Abweichung ab Sektor 388288 (0,80 GB)**. Lag beim zweiten Brand sehr wahrscheinlich an USB-Hubs, nicht an der Disc (siehe Eintrag zu `SD_REAL_TEST.iso`). Getestet wurde trotzdem mit dieser Disc.
 
 | Player | Fernseher | Ergebnis | Beobachtung |
 |---|---|---|---|
@@ -53,7 +70,7 @@ Der Panasonic hat sich in früheren Versionen als besonders strenger Player erwi
 | Panasonic DMP-BDT111EG | nicht erfasst | ✅ | 1080i und SD werden abgespielt. 4:3 zuerst auf 16:9 gezogen: Der Player stand auf „16:9 Vollbild“, mit „16:9“ stimmt das Bild. Ton etwas hinter dem Bild, auch bei „Referenz 24p“, also unabhängig von 1080i und SD. Vermutlich Verzögerung in Player oder Fernseher (auf dem Sony an einem anderen Fernseher synchron). Kapiteltaste ohne Wirkung, bei einer Kaufdisc ebenso: liegt nicht an der Disc. |
 
 - **Folgerung:** 1080i und natives SD laufen auf beiden Playern. Wird 4:3 verzerrt gezeigt, zuerst das Bildformat im Player prüfen.
-- **Offen:** Kapitelsprung auf dem Panasonic, 4:3-Interlaced-Material aus einer anderen Quelle (Linux-Tester).
+- **Offen:** Kapitelsprung auf dem Panasonic.
 
 ### 2026-12-13 bis 2026-12-15 · v1.50.0-beta.11 und beta.12 (Issue #2) · überschneidende Untertitel auf dem Samsung BD-E5300
 
